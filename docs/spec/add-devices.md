@@ -151,7 +151,7 @@ imports: `AddDevicesViewModel.ShowsHostNames`). The MAC address is slightly dimm
 address (no switching later, the grid shows it). Add manually and Import from file keep the typed address. Tests:
 `DiscoveryServiceTests` (fake lookup), `AddDevicesServiceTests`, `AddDevicesPageTests`.
 
-List: checkbox (40 px; shown only for rows that can be added), category icon (36 px), Address (200), MAC address (150),
+List: checkbox (40 px; shown only for rows that can be added), device kind icon (36 px), Address (200), MAC address (150),
 Model (160), Site (130, shown once a device answers through a site), Login (status, star: takes the rest so status and detail sit right after Model; rows grow so the reason
 shows on up to two lines, grid class `wrapRows`), Action (auto, at the right edge). An empty list says what to do first ("Enter a range and press Scan.", "Enter an address and press Find."). Scan
 and Find are filled secondary buttons. A page error (Add or discovery failed) stands directly below the list. The scan

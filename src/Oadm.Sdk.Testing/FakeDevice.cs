@@ -31,6 +31,9 @@ public sealed record FakeDevice : IDeviceInfo
     public DeviceCategory Category { get; init; } = DeviceCategory.Camera;
 
     /// <inheritdoc />
+    public string? ProductType { get; init; }
+
+    /// <inheritdoc />
     public bool HasVideo => Category is DeviceCategory.Camera or DeviceCategory.Encoder or DeviceCategory.Intercom;
 
     /// <inheritdoc />

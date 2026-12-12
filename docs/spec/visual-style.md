@@ -378,7 +378,7 @@ Every shared control (Coding Rules: "reuse UI components") and what it is for.
   button with the devices icon in a page toolbar), All devices / tags / chosen devices resolved now, the Devices page
   selection to start with, the last choice kept on this computer (Action Rule Editor, Applications, Edge storage, Image
   Health Dashboard, Hardening scan, Load test, Snapshot report).
-- `DeviceIcon`: every device icon in a list. The category icon `Icon.device.*`, neutral when OK, amber for Credentials
+- `DeviceIcon`: every device icon in a list. The icon of the device kind (`Kind`, else the category) `Icon.device.*`, neutral when OK, amber for Credentials
   required / Password not set / Certificate changed, red for Unreachable, `ShowStatusToolTip` = the status message on
   hover (device grid, `DeviceTree`, Compliance, Edge Recording Export).
 - `DeviceTree` + `DeviceTreeModel`: every devices-by-tag tree. Tag groups in name order with a chevron, "No tag" last, a

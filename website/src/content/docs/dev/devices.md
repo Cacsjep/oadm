@@ -16,6 +16,7 @@ sees each device as a read-only `IDeviceInfo` and talks to it through an `IVapix
 | `Model`, `FirmwareVersion` | Product number (`P3265-V`) and AXIS OS version (`12.11.77`) |
 | `Status` | `Ok`, `Unreachable`, `CredentialsRequired`, `PasswordNotSet`, `CertificateChanged`, `Unknown`, `SiteOffline` (its site node is not connected) |
 | `Category`, `HasVideo`, `HasLiveVideo` | Camera, encoder, speaker, intercom, I/O module, ...; `HasVideo` for cameras, encoders and intercoms; `HasLiveVideo` adds security radars (live video only) |
+| `ProductType`, `Kind` | SDK 0.18.0: the product type as the device reports it ("Dome Camera") and the kind of device for its icon (`DeviceKind`: dome, PTZ, thermal, radar, horn speaker, door controller, ...; `DeviceKinds.IconKey` and `Text`). Decide what your plugin does with `Category`, never with `Kind` |
 | `Apis` | The VAPIX API list of the last full refresh, see [API checks](#api-checks) |
 | `Tags` | The tag names the user gave the device, sorted ("Building A", "PTZ"); empty without tags. Compare them without case. Colors are not in the SDK |
 | `SiteId`, `SiteName` | The site OADM reaches the device through ("Building B"); null on the server's own network. Two sites may use the same addresses: key devices by `Id` |

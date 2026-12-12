@@ -1,7 +1,7 @@
 {
   "id": "oadm.app-management",
   "version": "0.1.0",
-  "minSdkVersion": "0.17.0",
+  "minSdkVersion": "0.18.0",
   "displayName": "Development Center",
   "enabledByDefault": false,
   "description": "The applications of many devices, cameras of the AXIS Virtual Loan Tool and Developer Mode.",

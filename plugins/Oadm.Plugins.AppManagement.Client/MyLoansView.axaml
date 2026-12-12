@@ -27,7 +27,7 @@
             <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:MyLoanRow">
-                  <ui:DeviceIcon Category="{Binding Category}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <ui:DeviceIcon Kind="{Binding Kind}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>

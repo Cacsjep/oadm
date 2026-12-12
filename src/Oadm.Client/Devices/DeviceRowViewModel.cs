@@ -130,6 +130,9 @@ public sealed partial class DeviceRowViewModel : ObservableObject, IDeviceInfo, 
     public partial DeviceCategory Category { get; private set; }
     [ObservableProperty] public partial string? ProductType { get; private set; }
 
+    /// <summary>The kind of device for the shared <c>ui:DeviceIcon</c> and the icon's tooltip (<see cref="DeviceKinds"/>).</summary>
+    [ObservableProperty] public partial DeviceKind Kind { get; private set; }
+
     /// <summary>SoC of the device, "ARTPEC-8" (<see cref="Oadm.Sdk.Client.DeviceTexts.Soc"/>); null until the server read it.</summary>
     [ObservableProperty] public partial string? Soc { get; private set; }
 
@@ -251,8 +254,9 @@ public sealed partial class DeviceRowViewModel : ObservableObject, IDeviceInfo, 
         ClockDetail = DeviceClockText.Detail(clockOffsetMs, device.NtpState, device.ClockBeyondTolerance);
         ClockTooltip = DeviceClockText.Tooltip(clockOffsetMs, device.NtpState);
         ClockSortKey = DeviceClockText.SortKey(clockOffsetMs);
-        CategoryIconKey = DeviceCategoryInfo.ToIconKey(device.Category);
-        CategoryTooltip = DeviceCategoryInfo.ToTooltip(device.Category, ProductType);
+        Kind = DeviceKinds.Of(ProductType, Model, DeviceCategoryInfo.ToSdk(device.Category));
+        CategoryIconKey = DeviceKinds.IconKey(Kind);
+        CategoryTooltip = DeviceCategoryInfo.ToTooltip(Kind, ProductType);
         HasVideo = device.HasVideo;
         if (!Tags.SequenceEqual(device.Tags, StringComparer.Ordinal))
         {

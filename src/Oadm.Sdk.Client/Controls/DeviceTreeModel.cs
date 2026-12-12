@@ -45,6 +45,9 @@ public sealed partial class DeviceTreeDevice(IDeviceInfo device, string groupKey
     /// <summary>For the shared device icon: the category icon, colored and explained by the status.</summary>
     public DeviceCategory Category => Device.Category;
 
+    /// <summary>For the shared device icon: the kind of device (SDK 0.18.0).</summary>
+    public DeviceKind Kind => Device.Kind;
+
     /// <summary>Its status, for the device icon.</summary>
     public DeviceStatus Status => Device.Status;
 
