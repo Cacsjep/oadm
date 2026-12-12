@@ -1,6 +1,6 @@
 ---
 title: OADM
-description: Free, open source alternative to AXIS Device Manager for Windows, Linux and macOS. Add Axis devices, upgrade AXIS OS, manage certificates and watch live video.
+description: Open source alternative to AXIS Device Manager for Windows, Linux and macOS. Add Axis devices, upgrade AXIS OS, manage certificates and watch live video.
 template: splash
 editUrl: false
 head:
@@ -15,46 +15,16 @@ head:
       property: og:title
       content: OADM - Open source AXIS Device Manager alternative for Windows, Linux and macOS
 hero:
-  title: Extensible. Feature-rich. Cross‑platform.<br />Open source AXIS device management.
-  tagline: Built by Professionals. For Professionals.
+  title: Open source device management for AXIS devices.
+  tagline: Alternative to AXIS Device Manager for Windows, Linux and macOS. Add Axis devices, upgrade AXIS OS, manage certificates and watch live video.
 ---
 
+import Catalog from '../../community/Catalog.astro';
 import Downloads from '../../components/Downloads.astro';
-import HeroMotion from '../../components/HeroMotion.astro';
-import PluginCards from '../../components/PluginCards.astro';
-import TrustBands from '../../components/TrustBands.astro';
-import SiteFooter from '../../components/SiteFooter.astro';
 import StructuredData from '../../components/StructuredData.astro';
-import IntroVideo from '../../components/IntroVideo.astro';
-import TrustedBy from '../../components/TrustedBy.astro';
 
-<HeroMotion />
+<Catalog />
 
 <Downloads />
-
-<TrustedBy />
-
-<IntroVideo />
-
-<div class="landing-head not-content">
-	<h2 class="landing-title">Explore</h2>
-</div>
-
-<PluginCards />
-
-<TrustBands />
-
-<section class="plugins-section">
-	<h2 class="landing-title">Extend OADM with plugins</h2>
-	<p class="landing-lead">Anyone can write a plugin. Plugins use the same SDK as the built-in features: device tasks in the context menu, own pages and toolbar buttons.</p>
-	<div class="plugin-points">
-		<div><strong>Start from a working plugin</strong><span>Create one from a template, or copy a built-in plugin and change what you need.</span></div>
-		<div><strong>Build it with AI</strong><span>Every plugin template and the repository include the rules an AI assistant needs to write a plugin with you. <a href="dev/ai-plugins/">How it works</a></span></div>
-		<div><strong>Reviewed before it ships</strong><span>Every plugin contributed to OADM is reviewed for quality and security before it becomes part of a release.</span></div>
-	</div>
-	<a class="dl" href="dev/overview/">Plugin guide</a>
-</section>
-
-<SiteFooter />
 
 <StructuredData />

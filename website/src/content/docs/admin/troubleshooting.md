@@ -73,4 +73,4 @@ Another program holds the port. The page names it when it can, for example the W
 The device does not support it, for example its AXIS OS is too old. The task's **Details** show the step and the reason.
 
 Still stuck? Create a support report (administrators: **Settings** > **Support** > **Create support report**) and attach it to a
-[GitHub issue](https://github.com/Cacsjep/oadm/issues/new/choose). For [Enterprise Support](https://blickholm.com/contact), send it to Blickholm instead.
+[GitHub issue](https://github.com/Cacsjep/oadm/issues/new/choose). For [Enterprise Support](https://blickholm.com/products/oadm-sla), send it to Blickholm instead.

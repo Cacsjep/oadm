@@ -1,82 +1,5 @@
-/* OADM's own parts. Colours, type and the frame come from the community look (src/community/community.css, purple as
-   primary: the app's violet #6C5CE7), which is loaded first. */
-
-/* Landing page: the OADM mark very large behind the whole page, off to the side, so only a part of it shows. */
-.hero {
-	padding-block: clamp(3rem, 10vw, 7rem);
-}
-
-/* ::before = the hexagons, dimmed; ::after = the violet lens on top, at full strength. */
-html[data-has-hero] body::before,
-html[data-has-hero] body::after {
-	content: '';
-	position: fixed;
-	z-index: -1;
-	top: 80%;
-	left: 8%;
-	width: 45vmax;
-	aspect-ratio: 1;
-	transform: translate(-50%, -50%);
-	background: url('../assets/hex-mark.svg') center / contain no-repeat;
-	opacity: 0.14;
-	pointer-events: none;
-}
-
-html[data-has-hero] body::after {
-	background-image: url('../assets/hex-lens.svg');
-	opacity: 1;
-}
-
-/* Turns with the page scroll where the browser supports scroll-driven animations; static elsewhere. */
-@keyframes oadm-mark-turn {
-	from {
-		transform: translate(-50%, -50%) rotate(0deg);
-	}
-	to {
-		transform: translate(-50%, -50%) rotate(180deg);
-	}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	@supports (animation-timeline: scroll()) {
-		html[data-has-hero] body::before,
-		html[data-has-hero] body::after {
-			/* Longhands and a variable: the build minifier would otherwise merge the timeline into the animation
-			   shorthand, which browsers reject, and the mark would not turn. */
-			--oadm-mark-timeline: scroll(root block);
-			animation-name: oadm-mark-turn;
-			animation-timing-function: linear;
-			animation-fill-mode: both;
-			animation-timeline: var(--oadm-mark-timeline);
-		}
-	}
-}
-
-:root[data-theme='light'][data-has-hero] body::before {
-	opacity: 0.09;
-}
-
-/* Without a hero image: one centered column at every width. */
-.hero {
-	grid-template-columns: 100%;
-}
-
-.hero .stack {
-	text-align: center;
-}
-
-.hero .copy {
-	align-items: center;
-}
-
-.hero .actions {
-	justify-content: center;
-}
-
-.hero h1 {
-	max-width: none;
-	font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 3.6vw), var(--sl-text-5xl));
-}
+/* OADM's own parts. Colours, type, the frame, the header, the start page and the footer come from the community look
+   (src/community/community.css, purple as primary: the app's violet #6C5CE7), which is loaded first. */
 
 /* Screenshots: rounded, framed, never wider than the content column. */
 .screen {
@@ -85,7 +8,6 @@ html[data-has-hero] body::after {
 	height: auto;
 	border-radius: 12px;
 	border: 1px solid var(--sl-color-gray-5);
-	box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
 }
 
 /* Dialog screenshots (first start): 70 % of the column; a click opens them full size. */
@@ -97,64 +19,6 @@ html[data-has-hero] body::after {
 .screen.fit {
 	width: auto;
 	max-width: 100%;
-}
-
-/* Landing page feature rows: text and screenshot side by side, stacked on phones. */
-.feature {
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: 1.5rem;
-	align-items: center;
-	margin-block: 3rem;
-}
-
-@media (min-width: 50rem) {
-	.feature {
-		grid-template-columns: 2fr 3fr;
-	}
-	.feature.flip > :first-child {
-		order: 2;
-	}
-}
-
-.feature h3 {
-	margin-top: 0;
-}
-
-.download-row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.75rem;
-}
-
-.small-note {
-	font-size: var(--sl-text-sm);
-	color: var(--sl-color-gray-3);
-}
-
-/* Landing page: one heading and intro style for every section (plugins, security, scale, extend). */
-.sl-markdown-content .landing-title,
-.landing-title {
-	margin: 0;
-	color: var(--sl-color-white);
-	font-size: var(--sl-text-3xl);
-	text-align: center;
-}
-
-.sl-markdown-content .landing-lead,
-.landing-lead {
-	max-width: 44rem;
-	margin: 0 auto;
-	color: var(--sl-color-gray-2);
-	text-align: center;
-}
-
-.landing-head {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 1rem;
-	margin-block: 5rem 1.75rem;
 }
 
 /* Screenshots open at full size (public/lightbox.js). */
@@ -202,126 +66,6 @@ img.screen {
 	cursor: pointer;
 }
 
-/* Landing page download row: one compact button per system, Linux with its two packages. */
-.hero {
-	padding-bottom: 0;
-}
-
-/* The animation is the hero: Starlight's hero keeps the page title as the heading for search engines and screen
-   readers, but is not shown (the animation's first scene says the same). */
-html[data-has-hero] .hero {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-/* The first content panel after the hero adds its own top padding; the animation follows the header closely. The
-   hidden hero's own panel takes no room. */
-html[data-has-hero] .content-panel:has(.motion) {
-	padding-top: 0;
-}
-
-html[data-has-hero] .content-panel:has(.hero) {
-	padding: 0;
-	border: 0;
-}
-
-.downloads {
-	margin-top: 2rem;
-}
-
-.downloads {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.75rem;
-	margin-bottom: 3rem;
-}
-
-.dl {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	height: 44px;
-	box-sizing: border-box;
-	padding: 0 20px;
-	border: 0;
-	border-radius: 22px;
-	background: var(--surface);
-	color: var(--sl-color-white);
-	font-size: var(--sl-text-sm);
-	font-weight: 600;
-	text-decoration: none;
-	cursor: pointer;
-	list-style: none;
-	transition: background 0.15s, transform 0.15s;
-}
-
-.dl:hover {
-	background: var(--surface-hover);
-}
-
-.dl:active {
-	transform: scale(0.96);
-}
-
-.dl svg {
-	width: 1.1rem;
-	height: 1.1rem;
-}
-
-/* No theme switch after the social icons, so no divider either. */
-header .social-icons::after {
-	display: none;
-}
-
-/* Landing page: plugins section after the screenshots. */
-.plugins-section {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 1rem;
-	margin-top: 5rem;
-	text-align: center;
-}
-
-.sl-markdown-content .plugins-section > * {
-	margin: 0;
-}
-
-.plugin-points {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-	gap: 0.75rem;
-	width: 100%;
-	margin-block: 0.5rem !important;
-	text-align: start;
-}
-
-.plugin-points > div {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	margin: 0 !important;
-	padding: 1rem 1.1rem;
-	border: 0;
-	border-radius: var(--r);
-	background: var(--group);
-}
-
-.plugin-points strong {
-	color: var(--sl-color-white);
-}
-
-.plugin-points span {
-	color: var(--sl-color-gray-3);
-	font-size: var(--sl-text-sm);
-}
-
 /* Project > Changelog: smaller text and tighter spacing, so more releases fit on the screen. The doubled class outranks
    Starlight's spacing between markdown blocks. */
 .sl-markdown-content .changelog.changelog {
@@ -360,159 +104,6 @@ header .social-icons::after {
 
 .sl-markdown-content .changelog.changelog li + li {
 	margin-top: 0.2rem;
-}
-
-/* Intro video on the landing page, between the downloads and "Explore". */
-.intro-video {
-	position: relative;
-	max-width: 1080px;
-	margin: 3rem auto 0;
-	padding: 0 16px;
-}
-
-.intro-video video {
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 16 / 9;
-	border-radius: 12px;
-	background: #000;
-	box-shadow: 0 12px 48px rgb(0 0 0 / 0.45);
-}
-
-/* The play button over the preview image; gone once the video plays (its own controls take over). */
-.intro-play {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 54px;
-	height: 54px;
-	display: grid;
-	place-items: center;
-	border: 0;
-	border-radius: 50%;
-	background: var(--sl-color-accent);
-	color: #fff;
-	cursor: pointer;
-	transform: translate(-50%, -50%);
-	box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
-	transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.intro-play:hover {
-	background: #7d6ef0;
-	transform: translate(-50%, -50%) scale(1.06);
-}
-
-.intro-play:focus-visible {
-	outline: 3px solid var(--sl-color-accent-high);
-	outline-offset: 4px;
-}
-
-.intro-play svg {
-	width: 24px;
-	height: 24px;
-	margin-left: 3px; /* the triangle looks centered */
-	fill: currentColor;
-}
-
-.intro-video.playing .intro-play {
-	display: none;
-}
-
-@media (max-width: 640px) {
-	.intro-play {
-		width: 44px;
-		height: 44px;
-	}
-
-	.intro-play svg {
-		width: 18px;
-		height: 18px;
-	}
-}
-
-/* Download and, right of it, the Firmware Downloader extension as the secondary button; they stack on narrow screens. */
-.downloads .dl-actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.75rem;
-}
-
-/* Firmware Downloader opens a small info dialog (the download dialog's frame) with the store link as its accent button. */
-.dl-dialog.fw-dialog {
-	max-width: 26rem;
-}
-
-.fw-body {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 1rem;
-	padding: 0.25rem 1.25rem 1.25rem;
-}
-
-.fw-body p {
-	margin: 0;
-	color: var(--sl-color-gray-2);
-	font-size: var(--sl-text-sm);
-	line-height: 1.6;
-}
-
-.downloads .fw-store {
-	background: var(--fill);
-	color: var(--on-fill);
-}
-
-.downloads .fw-store:hover {
-	background: color-mix(in srgb, var(--sl-color-accent) 85%, white);
-}
-
-/* The one Download button of the landing page (accent), with the version of the latest release. */
-.downloads .dl-main {
-	background: var(--fill);
-	color: var(--on-fill);
-}
-
-.downloads .dl-main:hover {
-	background: var(--fill-hover);
-}
-
-/* The arrow of the Download icon bounces into its tray now and then, faster on hover; still for reduced motion. */
-.downloads .dl-main .dl-arrow {
-	animation: dl-bounce 2.4s ease-in-out infinite;
-}
-
-.downloads .dl-main:hover .dl-arrow {
-	animation-duration: 0.8s;
-}
-
-@keyframes dl-bounce {
-	0%,
-	60%,
-	100% {
-		transform: translateY(0);
-	}
-	70% {
-		transform: translateY(-3px);
-	}
-	80% {
-		transform: translateY(3px);
-	}
-	90% {
-		transform: translateY(-1px);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.downloads .dl-main .dl-arrow {
-		animation: none;
-	}
-}
-
-.downloads .dl-version-text[hidden] {
-	display: none;
 }
 
 /* The download dialog: one tab per system, the files grouped (OADM, OADM Site Node, Portable). */
@@ -664,10 +255,8 @@ header .social-icons::after {
 .dl-group h3 {
 	margin: 0 0 0.15rem;
 	color: var(--sl-color-gray-3);
-	font-size: var(--sl-text-xs);
+	font-size: var(--sl-text-sm);
 	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
 .dl-row {
@@ -677,14 +266,14 @@ header .social-icons::after {
 	padding: 0.6rem 0.85rem;
 	border: 0;
 	border-radius: var(--r);
-	background: var(--strip);
+	background: var(--face);
 	color: var(--sl-color-white);
 	text-decoration: none;
-	transition: background 0.15s;
+	transition: background var(--t1) var(--ease);
 }
 
 .dl-row:hover {
-	background: var(--strip-hover);
+	background: var(--face-hover);
 }
 
 .dl-row-text {
@@ -770,46 +359,3 @@ header .social-icons::after {
 	}
 }
 
-/* Below the downloads: GitHub issues, YouTube and docs as one quiet row of grey links, no boxes. */
-.downloads .dl-links {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.25rem 1.5rem;
-	margin-top: 0.75rem;
-}
-
-.downloads .dl-links a,
-.downloads .dl-links button {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--sl-color-gray-3);
-	font: inherit;
-	font-size: var(--sl-text-sm);
-	text-decoration: none;
-	cursor: pointer;
-	transition: color 0.15s;
-}
-
-.downloads .dl-links a:hover,
-.downloads .dl-links button:hover,
-.downloads .dl-links button[aria-expanded='true'] {
-	color: var(--sl-color-white);
-}
-
-
-/* Landing page: its own footer (SiteFooter) has the Blickholm line, so the bottom-right note and the footer links
-   under the page are left out there. The not-affiliated note stays, as on every page: bottom left, or under the page
-   on narrow screens. */
-html[data-has-hero] :is(.notch.cl.br, .cl-foot .footlinks) {
-	display: none;
-}
-
-/* The note under the page follows the landing page's own footer closely. */
-html[data-has-hero] .cl-foot {
-	margin-top: 0;
-}

@@ -79,8 +79,9 @@ export default defineConfig({
 			description: 'Open source alternative to AXIS Device Manager for Windows, Linux and macOS.',
 			logo: { src: './src/assets/logo.png', alt: 'OADM' },
 			favicon: '/favicon.png',
-			// The community look (src/community, copied from ax-library's design folder by its design/sync.mjs), then OADM's own.
-			customCss: ['./src/community/community.css', './src/styles/oadm.css'],
+			// Inter (as on blickholm.com), the community look (src/community, copied from ax-library's design folder by its
+			// design/sync.mjs), then OADM's own.
+			customCss: ['@fontsource-variable/inter', './src/community/community.css', './src/styles/oadm.css'],
 			head: [
 				{ tag: 'script', attrs: { src: '/lightbox.js', defer: true } },
 				// The picture a shared link shows (LinkedIn, Teams, X, Slack): 1200 x 630, absolute URL.
@@ -95,18 +96,20 @@ export default defineConfig({
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Cacsjep/oadm' },
 				{ icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/christoph-acs-70150795/' },
 				{ icon: 'discord', label: 'Discord', href: 'https://discord.gg/j4FNjg5VvK' },
-				{ icon: 'youtube', label: 'YouTube', href: 'https://www.youtube.com/@oadm-ca' },
+				{ icon: 'youtube', label: 'YouTube', href: 'https://www.youtube.com/@blickholm' },
 			],
 			// Offline (client Help) no "Edit page" link: it needs GitHub.
 			...(offline ? {} : { editLink: { baseUrl: 'https://github.com/Cacsjep/oadm/edit/main/website/' } }),
 			lastUpdated: false,
 			components: {
-				ThemeProvider: './src/components/DarkTheme.astro',
+				// Light and dark: Starlight's ThemeProvider sets the stored choice before the first paint; the header's
+				// switch (src/community/Header.astro) replaces Starlight's theme select.
 				ThemeSelect: './src/components/NoThemeSelect.astro',
 				SiteTitle: './src/components/SiteTitle.astro',
 				Header: './src/community/Header.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageFrame: './src/community/PageFrame.astro',
+				Hero: './src/community/Hero.astro',
 				Footer: './src/community/Footer.astro',
 			},
 			sidebar: offlineSidebar([
