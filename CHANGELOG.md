@@ -24,6 +24,7 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 ### Removed
 
 - The OADM PRO license, its 30-day trial and the Activate license page.
+- The Support Forum: questions and bugs go to GitHub issues.
 
 ## [5.4.3] - 2026-11-25
 
