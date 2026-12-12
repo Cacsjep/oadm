@@ -145,6 +145,13 @@ jobs:
       # The add-on ZIPs of this platform (docs/spec/add-ons.md "Release files"): each add-on with server and client part
       # and the native libraries of this platform only. Before the packages: their SHA-256 goes into this platform's
       # server (rule 2), so a ZIP is never rebuilt after this step.
+      # The ZIP checks (packaging/addons/check-addon-zip.sh, check-server-hash.sh) run in Git Bash and need unzip, which
+      # the Windows runner does not have.
+      - name: Install unzip (Windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: choco install unzip --no-progress -y
+
       - name: Build add-on archives (Windows)
         if: matrix.target == 'windows'
         shell: pwsh
