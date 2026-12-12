@@ -14,7 +14,6 @@
   <a href="https://blickholm.com/"><img src="https://img.shields.io/badge/web-blickholm.com-6C5CE7" alt="Website: blickholm.com"></a>
   <a href="https://www.youtube.com/@blickholm"><img src="https://img.shields.io/badge/YouTube-blickholm-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
   <a href="https://www.linkedin.com/in/christoph-acs-70150795/"><img src="https://img.shields.io/badge/LinkedIn-Christoph-0A66C2?logo=linkedin&amp;logoColor=white" alt="LinkedIn"></a>
-  <a href="https://discord.gg/j4FNjg5VvK"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&amp;logoColor=white" alt="Discord"></a>
 </p>
 
 **OADM is an independent open source project. Not affiliated with or endorsed by Axis Communications AB. AXIS is a trademark of Axis AB.**
