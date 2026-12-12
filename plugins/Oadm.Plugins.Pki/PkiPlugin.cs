@@ -114,7 +114,10 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
     internal static bool MakesServerCertificates(PkiService service) =>
         service.Policies.ServerPluginsKnown && !service.Policies.AnyServerTurnedOn;
 
-    /// <summary>In the background: never holds up the start; errors are logged by the service.</summary>
+    /// <summary>
+    /// In the background: never holds up the start; errors are logged by the service. After the first-start root CA: the server
+    /// plugins usually start while it is still being made, and without a CA the service makes nothing and nothing asks again.
+    /// </summary>
     private static void EnsureServerCertificates(PkiService service)
     {
         if (MakesServerCertificates(service))
@@ -123,6 +126,7 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
             {
                 try
                 {
+                    await service.Background.ConfigureAwait(false); // never throws: a failed CA is shown in the status
                     await service.EnsureServerCertificatesAsync(null, CancellationToken.None).ConfigureAwait(false);
                 }
 #pragma warning disable CA1031 // A failure only means the servers make it on Turn on.
