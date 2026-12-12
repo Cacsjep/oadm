@@ -183,4 +183,16 @@ public sealed class CorePluginRunTaskTests
         await Assert.ThrowsAsync<ObjectDisposedException>(() => context.RevealCredentialAsync(id, CancellationToken.None));
         await api.Received(1).RevealCredentialAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Show_devices_selects_the_known_devices_in_the_grid()
+    {
+        using DevicesFixture f = await CreateAsync(new FakeDialog(Acap, "{}"), A, B);
+        using var context = new CorePluginClientContext(f.Api, "oadm.app-management", f.Devices.ToolbarContext);
+
+        // Open in OADM of a loan camera: B selected, an id the client does not know is left out.
+        await context.ShowDevicesAsync([Guid.Parse(B), Guid.NewGuid()]);
+
+        Assert.Equal([B], f.Devices.SelectedDevices.Select(d => d.Id).ToArray());
+    }
 }

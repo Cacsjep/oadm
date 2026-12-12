@@ -202,6 +202,17 @@ public sealed class ToolbarContext : IToolbarContext
         return _openPage(hostPage);
     }
 
+    /// <summary>The Devices page's selection of device ids in the grid (set by the Devices page); null: none.</summary>
+    public Action<IEnumerable<string>>? SelectInGrid { get; set; }
+
+    /// <summary>The Devices page with <paramref name="deviceIds"/> selected (devices the client does not know are left out).</summary>
+    public async Task ShowDevicesAsync(IReadOnlyList<Guid> deviceIds)
+    {
+        ArgumentNullException.ThrowIfNull(deviceIds);
+        await _openPage(HostPages.Devices).ConfigureAwait(true);
+        SelectInGrid?.Invoke(deviceIds.Select(id => id.ToString()));
+    }
+
     public Task RemoveDevicesAsync(IReadOnlyCollection<Guid> deviceIds, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(deviceIds);

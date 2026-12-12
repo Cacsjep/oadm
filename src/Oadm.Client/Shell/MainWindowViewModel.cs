@@ -1418,6 +1418,9 @@ internal sealed class CorePluginClientContext : ICorePluginClientContext, IDispo
 
     public Task OpenAsync(string hostPage) => _host.OpenAsync(hostPage);
 
+    public Task ShowDevicesAsync(IReadOnlyList<Guid> deviceIds) =>
+        _host is Oadm.Client.Devices.Toolbar.ToolbarContext devices ? devices.ShowDevicesAsync(deviceIds) : _host.OpenAsync(HostPages.Devices);
+
     /// <summary>The Devices page's run of a task plugin (<see cref="Oadm.Client.Devices.Toolbar.ToolbarContext.RunTaskAsync(string, IReadOnlyList{Guid}, CancellationToken)"/>); a closed page starts nothing.</summary>
     public Task<IReadOnlyList<string>?> RunTaskAsync(string pluginId, IReadOnlyList<Guid> deviceIds, CancellationToken ct) =>
         RunTaskAsync(pluginId, deviceIds, null, ct);

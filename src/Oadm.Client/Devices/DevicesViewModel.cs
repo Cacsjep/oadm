@@ -96,6 +96,7 @@ public sealed partial class DevicesViewModel : ObservableObject
             Session = session,
         };
         ToolbarContext.Work = Work;
+        ToolbarContext.SelectInGrid = SelectInGrid;
         tasks.UseTaskActions(() => toolbar.TaskActions, ToolbarContext);
         toolbar.TaskActionsChanged += (_, _) => tasks.UpdateActions();
         Columns = columns;
