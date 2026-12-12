@@ -264,7 +264,8 @@ Every shared control (Coding Rules: "reuse UI components") and what it is for.
 - `FilterButton`, `FilterBar`, `FilterSet`, `FilterKind`: the filters of a list as chips (decision 2026-11-27, License Plate
   Center's log): the command button **Filter** (filter icon) in the toolbar lists the kinds; a chosen kind becomes a chip
   (`Border.chatChip` with class `filterChip`: the text, which opens the kind's editor in a flyout, and an x "Remove
-  filter") in one row below the toolbar, with **Clear filters** last; the row exists only while a chip shows. The page gives
+  filter") in the toolbar row right after Filter (decision 2026-12-12; they wrap when the row is full), with **Clear
+  filters** last; they show only while a filter is set. The page gives
   each kind's editor a DataTemplate. A chip whose editor closes without a value goes; a filter set elsewhere gets its chip.
   `CheckChoicePanel` is the editor of a kind with check boxes (the DataTemplate of `ui:CheckChoiceList`: License Plate
   Center's Result and Tags, Development Center's product filters).

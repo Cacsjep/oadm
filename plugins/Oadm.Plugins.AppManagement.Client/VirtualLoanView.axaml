@@ -4,8 +4,8 @@
              xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
              x:Class="Oadm.Plugins.AppManagement.Client.VirtualLoanView"
              x:DataType="vm:VirtualLoanViewModel">
-  <!-- The Virtual Loan tab (docs/spec/development-center.md "Virtual Loan tab"): the toolbar (Loan, Refresh, Filter; Only
-       available and the search right), the filter chips (only while a filter is set), the sign-in or Axis's message, the
+  <!-- The Virtual Loan tab (docs/spec/development-center.md "Virtual Loan tab"): the toolbar (Loan, Refresh, Filter; then the filter
+       chips while a filter is set; Only available and the search right), the sign-in or Axis's message, the
        virtualized product grid. -->
   <UserControl.DataTemplates>
     <DataTemplate DataType="ui:CheckChoiceList">
@@ -13,27 +13,29 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Border Classes="card" Padding="{StaticResource Oadm.GridCardPadding}">
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <ui:ToolbarOverflowPanel Grid.Column="0" Spacing="4">
-          <ui:ToolbarButton x:Name="LoanButton" IconKey="add" Text="Loan" Command="{Binding LoanCommand}"
-                            ToolTip.Tip="{Binding LoanBlockedReason}" ToolTip.ShowOnDisabled="True" />
-          <ui:ToolbarButton x:Name="RefreshButton" IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" />
-          <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
-        </ui:ToolbarOverflowPanel>
+        <DockPanel Grid.Column="0">
+          <ui:ToolbarOverflowPanel DockPanel.Dock="Left" Spacing="4">
+            <ui:ToolbarButton x:Name="LoanButton" IconKey="add" Text="Loan" Command="{Binding LoanCommand}"
+                              ToolTip.Tip="{Binding LoanBlockedReason}" ToolTip.ShowOnDisabled="True" />
+            <ui:ToolbarButton x:Name="RefreshButton" IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" />
+            <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
+          </ui:ToolbarOverflowPanel>
+          <!-- The filter chips right after Filter (its text opens its editor, x removes it), Clear filters last. -->
+          <ui:FilterBar x:Name="FilterRow" Margin="8,0,0,0" VerticalAlignment="Center" Filters="{Binding Filters}" />
+        </DockPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
           <CheckBox x:Name="OnlyAvailableBox" VerticalAlignment="Center" Content="Only available" IsChecked="{Binding OnlyAvailable}" />
           <ui:SearchBox Width="240" VerticalAlignment="Center" Text="{Binding SearchText}" Placeholder="Search products" />
         </StackPanel>
       </Grid>
 
-      <ui:FilterBar x:Name="FilterRow" Grid.Row="1" Filters="{Binding Filters}" />
-
-      <StackPanel Grid.Row="2" Spacing="6">
+      <StackPanel Grid.Row="1" Spacing="6">
         <ui:StatusChip x:Name="MessageChip" Text="{Binding Message}" IsWarning="True" MaxLines="2" IsVisible="{Binding HasMessage}" />
       </StackPanel>
 
-      <Panel Grid.Row="3">
+      <Panel Grid.Row="2">
         <DataGrid x:Name="ProductsGrid" ItemsSource="{Binding Products}" IsReadOnly="True" SelectionMode="Extended"
                   CanUserSortColumns="True" CanUserReorderColumns="True" CanUserResizeColumns="True">
           <DataGrid.Columns>

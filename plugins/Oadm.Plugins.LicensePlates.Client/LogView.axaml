@@ -49,17 +49,21 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Border Classes="card" Padding="{StaticResource Oadm.GridCardPadding}">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <ui:ToolbarOverflowPanel Grid.Column="0" Spacing="4">
-          <ui:ToolbarButton x:Name="CameraChoiceButton" IconKey="devices" Text="{Binding CameraChoiceText}" Command="{Binding ChooseCamerasCommand}" />
-          <ui:ToolbarSeparator />
-          <ui:ToolbarButton x:Name="PauseButton" IconKey="{Binding PauseIcon}" Text="{Binding PauseText}" Command="{Binding TogglePauseCommand}" />
-          <ui:ToolbarButton x:Name="AddToPlatesButton" IconKey="add" Text="{x:Static vm:PageTexts.AddToPlates}" Command="{Binding AddToPlatesCommand}"
-                            IsVisible="{Binding MayAddToPlates}" ToolTip.Tip="{x:Static vm:PageTexts.AddToPlatesTip}" ToolTip.ShowOnDisabled="True" />
-          <ui:ExportButton x:Name="ExportButton" CsvCommand="{Binding ExportCsvCommand}" PdfCommand="{Binding ExportPdfCommand}" IsVisible="{Binding MayExport}" />
-          <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
-        </ui:ToolbarOverflowPanel>
+        <DockPanel Grid.Column="0">
+          <ui:ToolbarOverflowPanel DockPanel.Dock="Left" Spacing="4">
+            <ui:ToolbarButton x:Name="CameraChoiceButton" IconKey="devices" Text="{Binding CameraChoiceText}" Command="{Binding ChooseCamerasCommand}" />
+            <ui:ToolbarSeparator />
+            <ui:ToolbarButton x:Name="PauseButton" IconKey="{Binding PauseIcon}" Text="{Binding PauseText}" Command="{Binding TogglePauseCommand}" />
+            <ui:ToolbarButton x:Name="AddToPlatesButton" IconKey="add" Text="{x:Static vm:PageTexts.AddToPlates}" Command="{Binding AddToPlatesCommand}"
+                              IsVisible="{Binding MayAddToPlates}" ToolTip.Tip="{x:Static vm:PageTexts.AddToPlatesTip}" ToolTip.ShowOnDisabled="True" />
+            <ui:ExportButton x:Name="ExportButton" CsvCommand="{Binding ExportCsvCommand}" PdfCommand="{Binding ExportPdfCommand}" IsVisible="{Binding MayExport}" />
+            <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
+          </ui:ToolbarOverflowPanel>
+          <!-- The filter chips right after Filter (its text opens its editor, x removes it), Clear filters last. -->
+          <ui:FilterBar x:Name="FilterRow" Margin="8,0,0,0" VerticalAlignment="Center" Filters="{Binding Filters}" />
+        </DockPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
           <ui:ColumnChooserButton x:Name="ColumnChooser" Columns="{Binding Columns.Choosable}" />
           <StackPanel Spacing="2" VerticalAlignment="Center">
@@ -70,17 +74,13 @@
         </StackPanel>
       </Grid>
 
-
-      <!-- The filter chips: a chip per set filter (its text opens its editor, x removes it), Clear filters last. -->
-      <ui:FilterBar x:Name="FilterRow" Grid.Row="1" Filters="{Binding Filters}" />
-
-      <StackPanel Grid.Row="2" Spacing="6">
+      <StackPanel Grid.Row="1" Spacing="6">
         <ui:StatusChip x:Name="ProblemChip" Text="{Binding Problem}" IsWarning="True" MaxLines="2" IsVisible="{Binding HasProblem}" />
         <ui:ProgressRow Text="{x:Static vm:PageTexts.Exporting}" IsVisible="{Binding IsExporting}" />
         <ui:ProgressRow Text="{x:Static vm:PageTexts.ReadingLog}" IsVisible="{Binding IsLoadingOlder}" />
       </StackPanel>
 
-      <Panel Grid.Row="3">
+      <Panel Grid.Row="2">
         <DataGrid x:Name="LogGrid" ItemsSource="{Binding Rows}" IsReadOnly="True" SelectionMode="Extended" CanUserSortColumns="False" CanUserReorderColumns="True">
           <DataGrid.Columns>
             <DataGridTextColumn Tag="time" Header="{x:Static vm:PageTexts.Time}" Width="160*" MinWidth="155" Binding="{Binding TimeText}" x:DataType="vm:LogRow" />
@@ -161,7 +161,7 @@
         <ui:LoadingOverlay Text="{x:Static vm:PageTexts.ReadingLog}" IsVisible="{Binding IsLoading}" />
       </Panel>
 
-      <Grid Grid.Row="4" ColumnDefinitions="*,Auto">
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
         <TextBlock x:Name="FooterText" Classes="secondary" Text="{Binding Footer}" VerticalAlignment="Center" />
         <TextBlock Grid.ColumnSpan="2" Classes="error" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextWrapping="Wrap" HorizontalAlignment="Right" />
       </Grid>
