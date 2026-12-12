@@ -84,12 +84,16 @@ export default defineConfig({
 			customCss: ['@fontsource-variable/inter', './src/community/community.css', './src/styles/oadm.css'],
 			head: [
 				{ tag: 'script', attrs: { src: '/lightbox.js', defer: true } },
-				// The picture a shared link shows (LinkedIn, Teams, X, Slack): 1200 x 630, absolute URL.
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://oadm.app/og-image.png' } },
+				// The card a shared link shows (LinkedIn, X, WhatsApp, Slack, Teams, Discord): public/og/oadm.png, 1200 x 630,
+				// absolute URL. Starlight writes og:title, og:description and og:url per page.
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://oadm.app/og/oadm.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
 				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'OADM: open source AXIS device management for Windows, Linux and macOS' } },
-				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://oadm.app/og-image.png' } },
+				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://oadm.app/og/oadm.png' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'OADM: open source AXIS device management for Windows, Linux and macOS' } },
 			],
 			// The offline docs (client Help) have no links to the social sites.
 			social: offline ? [] : [

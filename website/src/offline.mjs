@@ -49,7 +49,7 @@ async function linkOnline(out) {
 
 // Files of public/ only the online site uses (the shared-link picture is read from oadm.app): removed from the offline
 // output, public/ itself stays as it is.
-const landingFiles = ['og-image.png'];
+const landingFiles = ['og'];
 
 export const offlineIntegrations = offline
 	? [
@@ -58,7 +58,7 @@ export const offlineIntegrations = offline
 				hooks: {
 					'astro:build:done': async ({ dir, logger }) => {
 						const out = fileURLToPath(dir);
-						for (const f of landingFiles) await rm(join(out, f), { force: true });
+						for (const f of landingFiles) await rm(join(out, f), { force: true, recursive: true });
 						const changed = await linkOnline(out);
 						logger.info(`removed ${landingFiles.join(', ')}; ${changed} links to oadm.app`);
 					},
