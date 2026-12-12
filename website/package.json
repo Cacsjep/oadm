@@ -3,10 +3,10 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "screens": "node scripts/screens.mjs",
+    "screens": "node scripts/screens.mjs",
     "dev": "node scripts/changelog.mjs && astro dev",
-    "start": "astro dev",
-    "build": "node scripts/changelog.mjs && astro build",
+    "start": "astro dev",
+    "build": "node src/community/check.mjs && node scripts/changelog.mjs && astro build",
     "build:offline": "node scripts/build-offline.mjs",
     "preview": "astro preview",
     "astro": "astro"

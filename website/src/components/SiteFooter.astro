@@ -1,6 +1,6 @@
 ---
 // The landing page's footer: the product, the docs, developer and project links in four columns, then the copyright,
-// the license, the current version and the trademark note.
+// the license, the current version, the Blickholm line with imprint and privacy (blickholm.com) and the trademark note.
 import { Icon } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 
@@ -70,6 +70,7 @@ const columns = [
 	</div>
 	<div class="footer-bottom">
 		<span>© {year} The OADM contributors · <a href={`${base}project/license/`}>Apache-2.0</a>{version && <> · <a href={releaseUrl}>{version}</a></>}</span>
+		<span>An open-source project powered by <a href="https://blickholm.com">Blickholm GmbH</a> · <a href="https://blickholm.com/imprint">Imprint</a> · <a href="https://blickholm.com/privacy">Privacy</a></span>
 		<span>Not affiliated with or endorsed by Axis Communications AB. AXIS is a trademark of Axis AB.</span>
 	</div>
 </footer>
@@ -78,9 +79,6 @@ const columns = [
 	.site-footer {
 		position: relative;
 		margin-top: 6rem;
-		box-shadow: 0 0 0 100vmax var(--sl-color-black);
-		clip-path: inset(0 -100vmax -100vmax);
-		background: var(--sl-color-black);
 		padding-top: 2.5rem;
 		border-top: 1px solid var(--sl-color-gray-5);
 		font-size: var(--sl-text-sm);

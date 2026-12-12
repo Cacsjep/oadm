@@ -77,7 +77,8 @@ export default defineConfig({
 			description: 'Open source alternative to AXIS Device Manager for Windows, Linux and macOS.',
 			logo: { src: './src/assets/logo.png', alt: 'OADM' },
 			favicon: '/favicon.png',
-			customCss: ['./src/styles/oadm.css'],
+			// The community look (src/community, copied from ax-library's design folder by its design/sync.mjs), then OADM's own.
+			customCss: ['./src/community/community.css', './src/styles/oadm.css'],
 			head: [
 				{ tag: 'script', attrs: { src: '/lightbox.js', defer: true } },
 				// The picture a shared link shows (LinkedIn, Teams, X, Slack): 1200 x 630, absolute URL.
@@ -102,6 +103,8 @@ export default defineConfig({
 				ThemeSelect: './src/components/NoThemeSelect.astro',
 				SiteTitle: './src/components/BackHome.astro',
 				Sidebar: './src/components/Sidebar.astro',
+				PageFrame: './src/community/PageFrame.astro',
+				Footer: './src/community/Footer.astro',
 			},
 			sidebar: offlineSidebar([
 				{

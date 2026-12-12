@@ -88,9 +88,8 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 		gap: 1rem;
 		margin-top: 6rem;
 		padding: 3.5rem clamp(1rem, 4vw, 3rem) 3rem;
-		border: 1px solid color-mix(in srgb, var(--sl-color-accent) 45%, var(--sl-color-gray-5));
-		border-radius: 20px;
-		box-shadow: 0 0 80px -20px color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+		border-radius: calc(var(--r) + 6px);
+		background: var(--label);
 		text-align: center;
 		/* The fixed top bar must not cover the panel after the Support link. */
 		scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
@@ -123,9 +122,9 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 		flex-direction: column;
 		gap: 0.35rem;
 		padding: 1.2rem 1.2rem 1.3rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 14px;
-		background: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+		border: 0;
+		border-radius: var(--r);
+		background: var(--group);
 		transition: border-color 0.2s, transform 0.2s;
 	}
 	.plans-card:hover {
@@ -177,11 +176,9 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 		grid-template-rows: subgrid;
 		row-gap: 0.35rem;
 		padding: 1.5rem 1.4rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 16px;
-		background:
-			linear-gradient(180deg, transparent, transparent),
-			color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+		border: 1px solid transparent;
+		border-radius: var(--r);
+		background: var(--group);
 		transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s, background 0.25s;
 	}
 	.plans-plan:hover,
@@ -189,7 +186,7 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 		border-color: var(--sl-color-accent);
 		background:
 			linear-gradient(180deg, color-mix(in srgb, var(--sl-color-accent) 18%, transparent), transparent 60%),
-			color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+			var(--group);
 		box-shadow: 0 10px 40px -12px color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
 		transform: translateY(-4px);
 	}
@@ -240,9 +237,8 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 	.plans-plan:hover .plans-quote,
 	.plans-quote:focus-visible,
 	.plans-quote:hover {
-		border-color: var(--sl-color-accent);
-		background: var(--sl-color-accent);
-		color: #fff;
+		background: var(--fill);
+		color: var(--on-fill);
 	}
 
 	.plans-plan li a {
@@ -281,9 +277,8 @@ const notCovered = ['Problems of the devices themselves (Axis support)', 'Work o
 		font-size: var(--sl-text-sm);
 	}
 	.plans-other .plans-quote {
-		border-color: var(--sl-color-accent);
-		background: var(--sl-color-accent);
-		color: #fff;
+		background: var(--fill);
+		color: var(--on-fill);
 	}
 
 	/* SLA */

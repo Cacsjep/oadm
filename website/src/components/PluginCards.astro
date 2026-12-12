@@ -132,14 +132,14 @@ const large = await Promise.all(plugins.map(async (p) => (await getImage({ src: 
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 12px;
-		background: transparent;
+		border: 0;
+		border-radius: var(--r);
+		background: var(--group);
 		text-decoration: none;
-		transition: border-color 0.15s;
+		transition: background 0.15s;
 	}
 	.plugin-card:hover {
-		border-color: var(--sl-color-accent);
+		background: var(--group-hover);
 	}
 	/* The top left of the page: its title and toolbar say what it is */
 	.plugin-shot {
@@ -202,9 +202,9 @@ const large = await Promise.all(plugins.map(async (p) => (await getImage({ src: 
 		max-width: none;
 		max-height: calc(100vh - 2rem);
 		padding: 0;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 12px;
-		background: var(--sl-color-gray-6);
+		border: 0;
+		border-radius: calc(var(--r) + 6px);
+		background: var(--panel);
 		color: var(--sl-color-gray-2);
 		overflow: auto;
 	}
@@ -245,9 +245,9 @@ const large = await Promise.all(plugins.map(async (p) => (await getImage({ src: 
 		right: 0.75rem;
 		width: 2.25rem;
 		height: 2.25rem;
-		border: 1px solid var(--sl-color-gray-5);
+		border: 0;
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--sl-color-black) 80%, transparent);
+		background: var(--surface);
 		color: var(--sl-color-white);
 		font-size: 1.4rem;
 		line-height: 1;
