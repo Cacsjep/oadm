@@ -508,6 +508,22 @@ and runs after the user agreed.
 | `oadm_license_trial_preview` | Preview | Says whether the 30-day trial of OADM PRO can start on this server (once per server); nothing is changed. Then call oadm_license_trial_run with the handle. |
 | `oadm_license_trial_run` | Run (changes) | Starts the 30-day trial of OADM PRO. It runs once per server. |
 
+## Loan
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `oadm_loan_products` | Read | Lists the products of the AXIS Virtual Loan Tool with your MyAxis sign-in: model, type, AXIS OS versions to choose, platform and availability. Filter by text, type, AXIS OS or only available ones. |
+
+## Loans
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `oadm_loans_create_preview` | Preview | Loans products of the AXIS Virtual Loan Tool, one loan per product, for 2 hours, 24 hours or a number of hours or days, now or later. Ready cameras are added to OADM with the tag Virtual Loan; on AXIS OS 13 Developer Mode is turned on. Nothing is changed. Call oadm_loans_create_run with the handle to apply it. |
+| `oadm_loans_create_run` | Run (changes) | Applies the plan of oadm_loans_create_preview, which checks everything again. |
+| `oadm_loans_list` | Read | Lists your loans of the AXIS Virtual Loan Tool: status, start, end, address, user name, whether the camera is in OADM and Developer Mode. Never a password. |
+| `oadm_loans_return_preview` | Preview | Returns one of your loans early; its camera is removed from OADM. Nothing is changed. Call oadm_loans_return_run with the handle to apply it. |
+| `oadm_loans_return_run` | Run (changes) | Applies the plan of oadm_loans_return_preview, which checks everything again. |
+
 ## Mcp
 
 | Tool | Kind | What it does |

@@ -132,7 +132,9 @@ public sealed class LoanServerTests : IAsyncLifetime
         Assert.Equal("The device is not available.", reply.Results.Single(r => r.ProductId == 13).Error);
         var request = Assert.Single(_loans.Requests, r => r.ProductId == 12);
         Assert.Equal(("13.1.8", 3, AxisLoanUnit.Days, "AXIS OS Test"), (request.AxisOs, request.Count, request.Unit, request.Reason));
-        Assert.Single(_ctx.DeviceList); // ready at once: the watch added it
+        Assert.Empty(_ctx.DeviceList); // never inside the page call
+        await _plugin.Watch!.TickAsync(CancellationToken.None);
+        Assert.Single(_ctx.DeviceList); // ready at once: the watch's next look added it
     }
 
     [Theory]
@@ -181,10 +183,31 @@ public sealed class LoanServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task My_loans_asks_Axis_once_and_Refresh_at_most_once_a_minute()
+    {
+        _loans.Add(_loans.Loan(1062, "M3138-LVE", "12.6.97", AxisLoanStatus.Active, Now, Now + TimeSpan.FromHours(2)));
+        int Reads() => _loans.Calls.Count(c => c == "loans");
+        string Refresh() => AppManagementJson.Serialize(new LoansRequest { Refresh = true });
+
+        await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.Loans, "{}");
+        await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.Loans, "{}");
+        Assert.Equal(1, Reads()); // the second read is the server's copy
+
+        await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.Loans, Refresh());
+        Assert.Equal(1, Reads()); // the last call to Axis was less than a minute ago
+
+        _time.Advance(LoanInfo.RefreshLimit);
+        var json = await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.Loans, Refresh());
+        Assert.Equal(2, Reads());
+        Assert.Single(AppManagementJson.Deserialize<LoansReply>(json).Loans);
+    }
+
+    [Fact]
     public async Task Return_ends_ones_own_loan_and_removes_its_camera()
     {
         _loans.Add(_loans.Loan(1061, "M3138-LVE", "12.6.97", AxisLoanStatus.Active, Now, Now + TimeSpan.FromHours(2)));
         await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.Loans, "{}");
+        await _plugin.Watch!.TickAsync(CancellationToken.None);
         Assert.Single(_ctx.DeviceList);
 
         await _ctx.InvokeAsync(_plugin, _anna, AppManagementMethods.LoanReturn, AppManagementJson.Serialize(new LoanIdRequest { LoanId = 1061 }));

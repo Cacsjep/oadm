@@ -90,8 +90,9 @@ public sealed class LoanService
         bool ask;
         lock (_asked)
         {
-            ask = (kept is null || refresh)
-                && (!_asked.TryGetValue(caller.UserName, out var last) || now - last >= LoanInfo.RefreshLimit);
+            // No list yet: Axis once (the watch keeps it, also without open loans). Refresh: at most once a minute.
+            ask = kept is null
+                || (refresh && (!_asked.TryGetValue(caller.UserName, out var last) || now - last >= LoanInfo.RefreshLimit));
             if (ask)
             {
                 _asked[caller.UserName] = now;
@@ -101,11 +102,7 @@ public sealed class LoanService
         IReadOnlyList<AxisLoan> loans;
         if (!ask)
         {
-            loans = kept?.Loans ?? [];
-            if (kept is null)
-            {
-                return new LoansReply { Loans = RowsOfWatch(caller) };
-            }
+            loans = kept!.Value.Loans;
         }
         else
         {

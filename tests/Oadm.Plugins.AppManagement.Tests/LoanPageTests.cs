@@ -293,11 +293,23 @@ public sealed class LoanPageTests
     public async Task My_loans_reads_every_30_seconds_while_shown_and_only_the_first_read_covers_the_tab()
     {
         var ctx = Context();
+        var gate = new TaskCompletionSource();
+        var calls = 0;
+        ctx.AnswersAsync[AppManagementMethods.Loans] = async _ =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                await gate.Task; // the first read waits: the overlay shows meanwhile
+            }
+
+            return AppManagementJson.Serialize(new LoansReply { Loans = Loans() });
+        };
         using var vm = new MyLoansViewModel(ctx, _time);
         Assert.Equal(0, ctx.CallsOf(AppManagementMethods.Loans));
 
         vm.Shown();
         Assert.True(vm.ShowOverlay);
+        gate.SetResult();
         await vm.Loading;
         Assert.False(vm.ShowOverlay);
 
