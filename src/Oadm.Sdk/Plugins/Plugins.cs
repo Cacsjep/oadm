@@ -437,6 +437,12 @@ public interface ITaskExecutionContext
     IAxisDownloads? AxisDownloads => null;
 
     /// <summary>
+    /// ACAP Developer Mode with the MyAxis sign-in of the user who started the task (SDK 0.17.0,
+    /// docs/spec/development-center.md). Null on older hosts, for plugins that are not bundled and for tasks the system started.
+    /// </summary>
+    IAxisDeveloperMode? AxisDeveloperMode => null;
+
+    /// <summary>
     /// Keeps a file the task made as its result (SDK 0.13.0, docs/spec/mcp.md "Files"): an exported configuration, a report.
     /// The host keeps it for a day (or until it restarts) for the user who started the task, who fetches it with the task
     /// (an agent's download link, the assistant's file card); one file per task, a second call replaces it. At most

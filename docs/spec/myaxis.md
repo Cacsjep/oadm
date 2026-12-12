@@ -19,9 +19,12 @@ Each OADM user can sign in to their own MyAxis account. With it, Upgrade AXIS OS
    [security.md](security.md)): never logged, never in a gRPC answer, never in a backup. It lasts across client and
    server restarts until the user signs out, Axis ends it or the user is deleted.
 4. **Sent only to axis.com.** Only over HTTPS to `www.axis.com`, only as the one `Cookie` header of an AXIS OS download
-   below `/ftp/pub_soft/MPQT/` or `/ftp/pub_soft/PACS/` and of the sign-in check. The HTTP handler keeps no cookies
-   (`UseCookies = false`) and follows no redirect.
-5. **Plugins never get the session.** They ask the host to download a file (see "For plugins").
+   below `/ftp/pub_soft/MPQT/` or `/ftp/pub_soft/PACS/` and of the sign-in check; since 2026-12-12 also to the Virtual
+   Loan Tool (`www.axis.com/partner_pages/adp_virtual_loan_tool/api/`) and the Developer Mode service
+   (`acap-sp-ext-api.axis.com/ebizz-acap-web/api/developermode/`) of [development-center.md](development-center.md).
+   The HTTP handler keeps no cookies (`UseCookies = false`) and follows no redirect.
+5. **Plugins never get the session.** They ask the host to download a file (see "For plugins") or use the host's
+   typed loan and Developer Mode calls (`AxisLoans`, `AxisDeveloperMode`).
 6. **Every sign-in and sign-out is in the audit log** (user, time; never the session).
 
 ## In the client

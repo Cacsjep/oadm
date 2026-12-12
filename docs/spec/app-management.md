@@ -4,6 +4,9 @@ Status: **built 2026-10-28**.
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 
+Planned 2026-12-12: the page becomes the Applications tab of **Development Center**
+([development-center.md](development-center.md)).
+
 One page with the applications (ACAP) of many devices: which apps run where, in which version, with which license, and
 the actions of the Applications task plugin for the selected rows at once.
 

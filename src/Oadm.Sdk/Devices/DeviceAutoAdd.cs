@@ -135,6 +135,14 @@ public interface IDeviceAutoAdd
     IDisposable WatchFactoryNew(Action<FactoryNewDevice> found) =>
         throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
 
+    /// <summary>
+    /// SDK 0.17.0: removes a device this plugin added (a loan camera at the loan's end) like Remove device in the grid: its
+    /// running tasks are cancelled first. Answers false when no such device exists. Audited with <paramref name="source"/>.
+    /// Older hosts: <see cref="NotSupportedException"/>.
+    /// </summary>
+    Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct) =>
+        throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
+
     /// <summary>SDK 0.15.0: the entries of the credential list, without passwords, in the order they are tried.</summary>
     /// <param name="ct">Cancels the read.</param>
     Task<IReadOnlyList<DeviceCredentialName>> ListCredentialsAsync(CancellationToken ct) =>

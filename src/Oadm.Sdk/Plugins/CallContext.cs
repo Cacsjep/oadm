@@ -80,6 +80,15 @@ public interface ICallContext
     /// upload link, the assistant's Attach file). Another user's or session's upload answers like an unknown id. Default: none.
     /// </summary>
     IUploadedFiles Uploads => NoUploads.Instance;
+
+    /// <summary>
+    /// The AXIS Virtual Loan Tool with this user's MyAxis sign-in (SDK 0.17.0, docs/spec/development-center.md). Null on
+    /// older hosts and for plugins that are not bundled.
+    /// </summary>
+    IAxisLoans? AxisLoans => null;
+
+    /// <summary>ACAP Developer Mode with this user's MyAxis sign-in (SDK 0.17.0). Null on older hosts and for plugins that are not bundled.</summary>
+    IAxisDeveloperMode? AxisDeveloperMode => null;
 }
 
 /// <summary>The <see cref="ICallContext.Uploads"/> of hosts before SDK 0.13.0: no file.</summary>

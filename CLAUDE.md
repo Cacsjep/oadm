@@ -241,6 +241,10 @@ must never break.
 - **[Application management](docs/spec/app-management.md)** (core plugin `oadm.app-management`, free, off by default):
   the chosen devices and the applications of the selected ones; every change is a task of `oadm.acap` with its checks
   and permissions; reads only on demand, kept in server memory.
+- **[Development Center](docs/spec/development-center.md)** (spec, not built; the Applications page of
+  `oadm.app-management` renamed, tabs Applications, Virtual Loan, My loans): loans of the AXIS Virtual Loan Tool and ACAP
+  Developer Mode (AXIS OS 13) with the user's own MyAxis sign-in, the host makes the calls and plugins never see the
+  session; loan cameras added when ready and removed at the loan's end; Developer Mode only through Axis's signed app.
 - **[Text overlays](docs/spec/overlays.md)** (package `oadm.overlays`, free, on by default; context menu group Overlays:
   Add, Replace, Remove matching and, last, Remove all overlays): the text overlays of every sensor (its first view area) on many cameras, Read
   from a camera copies one camera's; text only (image overlays, widgets, privacy masks, other view areas never touched);
