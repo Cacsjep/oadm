@@ -141,7 +141,7 @@ Developer Mode on, install an app and return the camera.
 
 ## Built 2026-12-12: choices of the build
 
-- The picture column shows the device kind's icon (camera, speaker, intercom, encoder), never a picture from axis.com: the
+- The picture column shows the device kind's icon (`DeviceKinds.Of(type, model)`, the same as the device grid: a radar is a radar), never a picture from axis.com: the
   client loads nothing from Axis.
 - Loan limits: at most 20 products at once, 720 hours or 30 days, a start within 90 days.
 - Open in OADM: client SDK `ICorePluginClientContext.ShowDevicesAsync` (0.17.0; older hosts open the Devices page only).

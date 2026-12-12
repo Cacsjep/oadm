@@ -305,8 +305,9 @@ public sealed partial class DiscoveredRowViewModel : ObservableObject
         Status = device.Status;
         if (device.Category != DeviceCategory.Unknown || CategoryTooltip.Length == 0)
         {
-            CategoryIconKey = DeviceCategoryInfo.ToIconKey(device.Category);
-            CategoryTooltip = DeviceCategoryInfo.ToTooltip(device.Category, device.ProductType);
+            var kind = Oadm.Sdk.Devices.DeviceKinds.Of(device.ProductType, Model, DeviceCategoryInfo.ToSdk(device.Category));
+            CategoryIconKey = Oadm.Sdk.Devices.DeviceKinds.IconKey(kind);
+            CategoryTooltip = DeviceCategoryInfo.ToTooltip(kind, device.ProductType);
         }
 
         AuthState = device.AlreadyManaged ? AuthState.AlreadyAdded : device.AuthState;

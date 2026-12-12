@@ -67,7 +67,7 @@ Add the namespace `xmlns:ui="using:Oadm.Sdk.Client.Controls"` to your XAML.
 | `ui:ProgressRing` | A spinning ring in place while a list or card loads |
 | `ui:LoadingOverlay Text` | A dialog or page that waits for a read: a ring and text in the middle. Bind `IsVisible`; keep the footer free, so Cancel stays usable |
 | `ui:OffState Icon Title Text` | A page or tab whose feature is off: a large icon, the title ("Site nodes are off"), one or two sentences and your controls below (the Turn on button, the line for users who may not), centered |
-| `ui:DeviceIcon Category Status ShowStatusToolTip` | Every device icon in a list: the category's icon, amber or red by status, the status as the tooltip |
+| `ui:DeviceIcon Kind Category Status ShowStatusToolTip` | Every device icon in a list: the icon of its kind (`DeviceKinds.Of(productType, model)` or `IDeviceInfo.Kind`, SDK 0.18.0), else of its category; amber or red by status, the status as the tooltip |
 | `ui:DeviceTree` + `DeviceTreeModel` | Devices grouped by tag, with search, an optional `Filter` and `DeviceInvoked` (Web View, Live View, Dashboards) |
 | `ui:PageTab Title IsActive ActivateCommand CloseCommand Count` | Every tab of a page with tabs: the active one underlined. `Count` above 0 shows a badge; without `CloseCommand` the tab is fixed (no X) |
 | `ui:NodeChainCanvas Chain` | A straight chain of nodes top to bottom (`NodeChain` of `NodeChainNode`: name, icon, colour, a line, a status icon, a message below), pan, zoom and select. Its look, `NodeCanvasPainter` and `NodeCanvasGeometry`, is the one of every node canvas; `CanvasTheme` for your own drawing |
@@ -269,8 +269,12 @@ task's menu icon, a toolbar button) takes the key without `Icon.` (`IconKey="ref
 `squareB`, `squareFunction`, `star`, `start`, `stop`, `tag`, `tasks`, `text`, `thermometer`, `timer`, `toggle`, `triangleAlert`, `undo`, `upload`, `user`,
 `users`, `video`, `workflow`, `wrench`, `zap`.
 
-Device categories: `device.camera`, `device.encoder`, `device.speaker`, `device.audio`, `device.intercom`,
-`device.radar`, `device.io`, `device.door`, `device.generic`.
+Device kinds (`DeviceKinds.IconKey`, SDK 0.18.0): `device.camera` (fixed camera), `device.dome`, `device.ptz`,
+`device.panoramic`, `device.modular`, `device.thermal`, `device.explosionProtected`, `device.bodyWorn`, `device.radar`,
+`device.radarFusion`, `device.speaker`, `device.horn`, `device.audio` (microphone), `device.audioInterface`,
+`device.paging`, `device.intercom`, `device.doorController`, `device.reader`, `device.io`, `device.encoder`,
+`device.decoder`, `device.recorder`, `device.switch`, `device.siren`, `device.peopleCounter`, `device.airQuality`,
+`device.generic` (other or unknown). `device.door` is a plain door.
 
 Statuses: `status.ok`, `status.warning`, `status.error`, `status.info`, `status.neutral`, `status.running`.
 

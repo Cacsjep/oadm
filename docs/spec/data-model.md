@@ -119,6 +119,20 @@ Verified: AXIS P3265-V on AXIS OS 12.11 reports ProdType `Dome Camera` (also ano
 `HasLiveVideo` (SDK default member, not sent) adds Radar: security radars stream their radar picture (AXIS D2122-VE,
 `Image.I0.Type=Source,Radar`); only live view, Live view, Dashboards and the RTSP port use it, everything else (snapshots,
 exposure, optics, Image Health) stays on `HasVideo`.
+
+Device kind (`Oadm.Sdk.Devices.DeviceKind`, SDK 0.18.0): finer than the category and only for the device icon and its
+tooltip, never stored and never sent (the client computes it). One place finds it, `Oadm.Sdk.Devices.DeviceKinds.Of(productType,
+model)`, used by the device grid, Compliance, the add page, Hardening scan, the Web View tree and the Development Center
+loan lists (the loan tool's type is its product type). Keyword rules on the product type, case-insensitive, first match wins
+(fusion and radar with camera before radar, decoder before encoder, siren and strobe before speaker, thermal and
+explosion-protected before PTZ and dome, "camera" last but one); a product type that says only "camera" ("Network Camera",
+not Bullet, Box or Cube) takes the camera kind of the model prefix (AXIS Q60 to Q63, Q86, P55, P56, M50, M55 PTZ; P37,
+P38, Q37, Q38 panoramic; M30, M32, P32, P33, Q35, Q36 dome; Q19, Q29, Q87 thermal; X explosion-protected; F modular; W1
+body worn; Q1656-DL fusion); without a product type the model prefix decides (also D2 radar, C13 horn, C1 speaker, C8 audio,
+C61 paging, A1 door controller, A4 reader, A8 and I8 intercom, A9 I/O, M7, P7, Q7 encoder, D1 and T87 decoder, S recorder,
+D41 and D42 siren, D63 air quality, P88 people counter, T85 and D82 switch). Nothing known is `Unknown`, nothing matched
+`Other`; both fall back to the kind of the category (`DeviceKinds.FromCategory`). The 27 kinds and their icons were approved
+on 2026-12-12; the product types not yet seen on a device follow Axis's naming and are checked on a device or a loan.
 Filled by the anonymous probe on the add page (discovered list shows the icon), on add and on
 every device information poll (basicdeviceinfo, or its parameters on older AXIS OS versions).
 

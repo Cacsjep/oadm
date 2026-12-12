@@ -132,6 +132,7 @@ public sealed class DeviceTree : UserControl
     {
         var icon = new DeviceIcon { ShowStatusToolTip = true, Width = 16, Height = 16 };
         icon.Bind(DeviceIcon.CategoryProperty, new Binding(nameof(DeviceTreeDevice.Category)));
+        icon.Bind(DeviceIcon.KindProperty, new Binding(nameof(DeviceTreeDevice.Kind)));
         icon.Bind(DeviceIcon.StatusProperty, new Binding(nameof(DeviceTreeDevice.Status)));
         var address = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         address.Bind(TextBlock.TextProperty, new Binding(nameof(DeviceTreeDevice.Address)));

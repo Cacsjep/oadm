@@ -89,7 +89,8 @@ public sealed class LoanPageTests
         vm.Apply(new LoanProductsReply { Products = Products() });
         Assert.Equal(["AXIS C1410", "AXIS M3138-LVE", "AXIS P3265-LVE", "AXIS Q1656-LE"], vm.Products.Select(p => p.Model));
         Assert.Equal("Available in 15 h", vm.All.Single(p => p.Id == 13).Availability);
-        Assert.Equal(Oadm.Sdk.Devices.DeviceCategory.Speaker, DeviceCategoryOf(vm, 15));
+        Assert.Equal(Oadm.Sdk.Devices.DeviceKind.Speaker, KindOf(vm, 15));
+        Assert.Equal(Oadm.Sdk.Devices.DeviceKind.DomeCamera, KindOf(vm, 12));
 
         vm.OnlyAvailable = true;
         Assert.DoesNotContain(vm.Products, p => p.Id == 13);
@@ -116,7 +117,23 @@ public sealed class LoanPageTests
         Assert.Equal(VirtualLoanViewModel.NothingMatches, vm.EmptyText);
     }
 
-    private static Oadm.Sdk.Devices.DeviceCategory DeviceCategoryOf(VirtualLoanViewModel vm, int id) => vm.All.Single(p => p.Id == id).Category;
+    [Theory]
+    [InlineData("AXIS D2210-VE", "Radar", Oadm.Sdk.Devices.DeviceKind.Radar)] // recorded: vlt_get_loans_radar.json
+    [InlineData("AXIS Q6225-LE", "PTZ Camera", Oadm.Sdk.Devices.DeviceKind.PtzCamera)]
+    [InlineData("AXIS Q8752-E", "Bispectral Zoom PTZ Camera", Oadm.Sdk.Devices.DeviceKind.ThermalCamera)]
+    [InlineData("AXIS P1377-LE", "Network Camera", Oadm.Sdk.Devices.DeviceKind.FixedCamera)]
+    [InlineData("AXIS A1601", "Network Door Controller", Oadm.Sdk.Devices.DeviceKind.DoorController)]
+    [InlineData("AXIS A9188", "Network I/O Relay Module", Oadm.Sdk.Devices.DeviceKind.IoModule)]
+    [InlineData("AXIS I8016-LVE", "Network Intercom", Oadm.Sdk.Devices.DeviceKind.Intercom)]
+    public void Loan_rows_show_the_kind_of_device(string model, string type, Oadm.Sdk.Devices.DeviceKind kind)
+    {
+        var product = new AxisLoanProduct(30, model, type, null, "12.6.97", ["12.6.97"], "ARTPEC-8", "aarch64", null, false, null, 2024, true, null);
+        Assert.Equal(kind, new LoanProductRow(product, Now).Kind);
+        var loan = new LoanRow { Id = 2000, ProductId = 30, Model = model, Type = type, AxisOs = "12.6.97", Status = AxisLoanStatus.Active, Start = Now, End = Now + TimeSpan.FromHours(2), Address = "195.60.68.14:41070", UserName = "vlt-user" };
+        Assert.Equal(kind, new MyLoanRow(loan, Now).Kind);
+    }
+
+    private static Oadm.Sdk.Devices.DeviceKind KindOf(VirtualLoanViewModel vm, int id) => vm.All.Single(p => p.Id == id).Kind;
 
     private static void Tick(CheckChoiceList list, string value) => list.Items.Single(i => Equals(i.Value, value)).Chosen = true;
 

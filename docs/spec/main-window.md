@@ -184,7 +184,7 @@ is found by its ADM name:
 
 | Column | Source |
 |---|---|
-| (icon) | category icon (camera, encoder, speaker, audio, intercom, radar, I/O module, door controller, generic), tooltip "Camera (Dome Camera)" |
+| (icon) | the icon of the device kind (data-model.md "Device kind": dome, PTZ, thermal, radar, horn speaker, door controller, ...), tooltip the kind plus the product type when it says more ("Camera (Network Camera)") |
 | Address | IP or host name, hyperlink opens device web UI in default browser |
 | Model | ProdNbr |
 | Status | computed, see enum |

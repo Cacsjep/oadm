@@ -11,14 +11,11 @@ public static class DeviceCategoryInfo
     /// <summary>The shared text of <see cref="Oadm.Sdk.Client.Controls.DeviceIcon.CategoryText"/>.</summary>
     public static string ToText(DeviceCategory category) => Oadm.Sdk.Client.Controls.DeviceIcon.CategoryText(ToSdk(category));
 
-    /// <summary>Tooltip of the icon: category, plus the raw ProdType when it adds information ("Camera (Dome Camera)").</summary>
-    public static string ToTooltip(DeviceCategory category, string? productType)
-    {
-        string text = ToText(category);
-        return string.IsNullOrWhiteSpace(productType) || string.Equals(productType, text, StringComparison.OrdinalIgnoreCase)
-            ? text
-            : $"{text} ({productType})";
-    }
+    /// <summary>
+    /// Tooltip of the icon: the kind, plus the raw ProdType when it adds information ("Camera (Network Camera)");
+    /// <see cref="Oadm.Sdk.Devices.DeviceKinds.Tooltip"/>.
+    /// </summary>
+    public static string ToTooltip(Oadm.Sdk.Devices.DeviceKind kind, string? productType) => Oadm.Sdk.Devices.DeviceKinds.Tooltip(kind, productType);
 
     public static Oadm.Sdk.Devices.DeviceCategory ToSdk(DeviceCategory category) => category switch
     {

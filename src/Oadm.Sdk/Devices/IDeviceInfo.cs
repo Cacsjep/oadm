@@ -21,6 +21,15 @@ public interface IDeviceInfo
     /// <summary>Kind of Axis device, mapped from basicdeviceinfo ProdType. Unknown until read.</summary>
     DeviceCategory Category { get; }
 
+    /// <summary>The product type as the device reports it (basicdeviceinfo ProdType, "Dome Camera"); null when not known. SDK 0.18.0.</summary>
+    string? ProductType => null;
+
+    /// <summary>
+    /// The kind of device for its icon and tooltip (<see cref="DeviceKinds"/>): from <see cref="ProductType"/> and
+    /// <see cref="Model"/>, else from <see cref="Category"/>. SDK 0.18.0.
+    /// </summary>
+    DeviceKind Kind => DeviceKinds.Of(ProductType, Model, Category);
+
     /// <summary>The device produces video (camera, encoder, video intercom). Use it in <c>CanRun</c>, e.g. for snapshots.</summary>
     bool HasVideo { get; }
 

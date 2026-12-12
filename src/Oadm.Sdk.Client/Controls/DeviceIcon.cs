@@ -7,14 +7,18 @@ using Oadm.Sdk.Devices;
 namespace Oadm.Sdk.Client.Controls;
 
 /// <summary>
-/// The icon of a device everywhere a device is listed (the device grid, the Web View tree): the icon of its category
-/// (<c>Icon.device.*</c>), neutral while the device is OK, amber when it needs attention (Credentials required, Password
-/// not set, Certificate changed), red when it does not answer. <see cref="ShowStatusToolTip"/> puts the reason on hover.
+/// The icon of a device everywhere a device is listed (the device grid, the Web View tree): the icon of its kind
+/// (<see cref="Kind"/>, SDK 0.18.0), else of its category (<c>Icon.device.*</c>), neutral while the device is OK, amber
+/// when it needs attention (Credentials required, Password not set, Certificate changed), red when it does not answer. <see cref="ShowStatusToolTip"/> puts the reason on hover.
 /// </summary>
 public sealed class DeviceIcon : Decorator
 {
     public static readonly StyledProperty<DeviceCategory> CategoryProperty =
         AvaloniaProperty.Register<DeviceIcon, DeviceCategory>(nameof(Category), DeviceCategory.Unknown);
+
+    /// <summary>SDK 0.18.0.</summary>
+    public static readonly StyledProperty<DeviceKind> KindProperty =
+        AvaloniaProperty.Register<DeviceIcon, DeviceKind>(nameof(Kind), DeviceKind.Unknown);
 
     public static readonly StyledProperty<DeviceStatus> StatusProperty =
         AvaloniaProperty.Register<DeviceIcon, DeviceStatus>(nameof(Status), DeviceStatus.Ok);
@@ -38,6 +42,19 @@ public sealed class DeviceIcon : Decorator
         set => SetValue(CategoryProperty, value);
     }
 
+    /// <summary>
+    /// The kind of device (<see cref="DeviceKinds.Of(string, string)"/>, SDK 0.18.0): picks the icon and the tooltip.
+    /// Unknown or Other: the icon of <see cref="Category"/>.
+    /// </summary>
+    public DeviceKind Kind
+    {
+        get => GetValue(KindProperty);
+        set => SetValue(KindProperty, value);
+    }
+
+    /// <summary>The kind the icon shows: <see cref="Kind"/>, else the kind of <see cref="Category"/>.</summary>
+    public DeviceKind ShownKind => DeviceKinds.OrCategory(Kind, Category);
+
     /// <summary>Colors the icon: neutral when OK, amber or red for a problem.</summary>
     public DeviceStatus Status
     {
@@ -52,19 +69,8 @@ public sealed class DeviceIcon : Decorator
         set => SetValue(ShowStatusToolTipProperty, value);
     }
 
-    /// <summary>The theme geometry key of a category, without "Icon.": "device.camera".</summary>
-    public static string IconKey(DeviceCategory category) => category switch
-    {
-        DeviceCategory.Camera => "device.camera",
-        DeviceCategory.Encoder => "device.encoder",
-        DeviceCategory.Speaker => "device.speaker",
-        DeviceCategory.Audio => "device.audio",
-        DeviceCategory.Intercom => "device.intercom",
-        DeviceCategory.Radar => "device.radar",
-        DeviceCategory.IoModule => "device.io",
-        DeviceCategory.DoorController => "device.door",
-        _ => "device.generic",
-    };
+    /// <summary>The theme geometry key of a category, without "Icon.": "device.camera" (the icon of <see cref="DeviceKinds.FromCategory"/>).</summary>
+    public static string IconKey(DeviceCategory category) => DeviceKinds.IconKey(DeviceKinds.FromCategory(category));
 
     /// <summary>The category in words: "Camera", "I/O module".</summary>
     public static string CategoryText(DeviceCategory category) => category switch
@@ -99,8 +105,8 @@ public sealed class DeviceIcon : Decorator
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == CategoryProperty || change.Property == StatusProperty || change.Property == ShowStatusToolTipProperty
-            || change.Property == WidthProperty || change.Property == HeightProperty)
+        if (change.Property == CategoryProperty || change.Property == KindProperty || change.Property == StatusProperty
+            || change.Property == ShowStatusToolTipProperty || change.Property == WidthProperty || change.Property == HeightProperty)
         {
             Apply();
         }
@@ -116,7 +122,7 @@ public sealed class DeviceIcon : Decorator
     {
         _icon.Width = double.IsNaN(Width) ? 18 : Width;
         _icon.Height = double.IsNaN(Height) ? 18 : Height;
-        if (this.TryFindResource("Icon." + IconKey(Category), ActualThemeVariant, out var found) && found is Geometry geometry)
+        if (this.TryFindResource("Icon." + DeviceKinds.IconKey(ShownKind), ActualThemeVariant, out var found) && found is Geometry geometry)
         {
             _icon.Data = geometry;
         }
@@ -125,7 +131,8 @@ public sealed class DeviceIcon : Decorator
         _icon.Classes.Set("error", Status == DeviceStatus.Unreachable);
         if (ShowStatusToolTip)
         {
-            ToolTip.SetTip(this, StatusMessage(Status) ?? CategoryText(Category));
+            ToolTip.SetTip(this, StatusMessage(Status)
+                ?? (Kind is DeviceKind.Unknown or DeviceKind.Other ? CategoryText(Category) : DeviceKinds.Text(Kind)));
         }
     }
 }

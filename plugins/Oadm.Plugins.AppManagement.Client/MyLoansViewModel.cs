@@ -30,7 +30,7 @@ public sealed class MyLoanRow
 
     public LoanRow Loan { get; }
 
-    public DeviceCategory Category => LoanCategory.Of(Loan.Type);
+    public DeviceKind Kind => DeviceKinds.Of(Loan.Type, Loan.Model);
 
     public int Id => Loan.Id;
 

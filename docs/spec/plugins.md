@@ -523,15 +523,15 @@ for server reports.
 
 ## SDK versions
 
-`SdkInfo.Version` (0.17.0) is the SDK version, `SdkInfo.CallContextVersion` (0.4.0) the first one with the call context.
+`SdkInfo.Version` (0.18.0) is the SDK version, `SdkInfo.CallContextVersion` (0.4.0) the first one with the call context.
 Both are constants: a plugin that reads them gets the value of the SDK it was built against, not the host's. The table of
 what each version added is `website/src/content/docs/dev/compatibility.md`.
 
-- `Oadm.Plugin.Versions.props` sets `OadmMinSdkVersion` 0.17.0: a plugin rebuilt on this SDK writes `minSdkVersion` 0.17.0
+- `Oadm.Plugin.Versions.props` sets `OadmMinSdkVersion` 0.18.0: a plugin rebuilt on this SDK writes `minSdkVersion` 0.18.0
   into `plugin.json`, so an older host refuses it. A plugin that uses no newer member may set a lower `OadmMinSdkVersion`
   in its project to stay loadable on older hosts; below 0.4.0 it is refused for users with a device group. The bundled
   packages keep their own hand-written `plugin.json`: 0.4.0, or the version of the newest member a package uses at run time
-  (0.16.0: Schedules (`IUserCalls`); 0.15.0: DHCP server (`IDhcpServerLeases`), PKI (`IIssuingPolicies`), Provisioning (`IDeviceAutoAdd` first set up, `TaskAudit`) and the node canvas of Vision Center and Text recognition; 0.13.0, the members for MCP: Applications (ACAP), Upgrade AXIS OS, Network, DHCP server, NTP server, Hardening
+  (0.18.0: Application management (`DeviceKinds` for the loan lists) and Hardening scan (`IDeviceInfo.Kind`); 0.16.0: Schedules (`IUserCalls`); 0.15.0: DHCP server (`IDhcpServerLeases`), PKI (`IIssuingPolicies`), Provisioning (`IDeviceAutoAdd` first set up, `TaskAudit`) and the node canvas of Vision Center and Text recognition; 0.13.0, the members for MCP: Applications (ACAP), Upgrade AXIS OS, Network, DHCP server, NTP server, Hardening
   scan (payload schemas or plugin tools), PKI with the EST and 802.1X servers (also `IServerCertificates`), Date and time
   (`ValidatePayload`), Users (`Secret`), Action Rule Editor, Device configuration and Edge storage (task inputs for agents,
   `PagePermissions`); 0.12.0: `PluginJson` or `ByteSize` in Application

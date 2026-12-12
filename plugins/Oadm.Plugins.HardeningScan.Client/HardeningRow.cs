@@ -102,7 +102,7 @@ public sealed class HardeningRow : INotifyPropertyChanged
         var address = string.IsNullOrEmpty(device.HostName) || !string.IsNullOrEmpty(device.Address) ? device.Address : device.HostName;
         var model = device.Model ?? string.Empty;
         var firmware = device.FirmwareVersion ?? string.Empty;
-        var icon = IconFor(device.Category);
+        var icon = DeviceKinds.IconKey(device.Kind);
         if (address == Address && model == Model && firmware == Firmware && device.Serial == Serial && icon == IconKey)
         {
             return false;
@@ -233,19 +233,6 @@ public sealed class HardeningRow : INotifyPropertyChanged
 
         return text.ToString();
     }
-
-    public static string IconFor(DeviceCategory category) => category switch
-    {
-        DeviceCategory.Camera => "device.camera",
-        DeviceCategory.Encoder => "device.encoder",
-        DeviceCategory.Speaker => "device.speaker",
-        DeviceCategory.Audio => "device.audio",
-        DeviceCategory.Intercom => "device.intercom",
-        DeviceCategory.Radar => "device.radar",
-        DeviceCategory.IoModule => "device.io",
-        DeviceCategory.DoorController => "device.door",
-        _ => "device.generic",
-    };
 
     /// <summary>"just now", "5 min ago", "3 h ago", "2 days ago", then the date.</summary>
     public static string Ago(DateTimeOffset when, DateTimeOffset now)

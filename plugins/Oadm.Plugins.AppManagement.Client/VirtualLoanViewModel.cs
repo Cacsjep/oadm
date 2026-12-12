@@ -11,20 +11,6 @@ using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.AppManagement.Client;
 
-/// <summary>The icon of a loan product by its type ("Box camera", "Network speaker").</summary>
-public static class LoanCategory
-{
-    public static DeviceCategory Of(string? type)
-    {
-        var t = type ?? string.Empty;
-        return t.Contains("speaker", StringComparison.OrdinalIgnoreCase) ? DeviceCategory.Speaker
-            : t.Contains("intercom", StringComparison.OrdinalIgnoreCase) || t.Contains("door", StringComparison.OrdinalIgnoreCase) ? DeviceCategory.Intercom
-            : t.Contains("encoder", StringComparison.OrdinalIgnoreCase) ? DeviceCategory.Encoder
-            : t.Contains("audio", StringComparison.OrdinalIgnoreCase) || t.Contains("microphone", StringComparison.OrdinalIgnoreCase) ? DeviceCategory.Audio
-            : DeviceCategory.Camera;
-    }
-}
-
 /// <summary>One product of the Virtual Loan Tool as the grid shows it.</summary>
 public sealed class LoanProductRow
 {
@@ -44,7 +30,7 @@ public sealed class LoanProductRow
     public AxisLoanProduct Product { get; }
 
     /// <summary>The picture column: the product's kind as the device grid's icon (no pictures from axis.com in the client).</summary>
-    public DeviceCategory Category => LoanCategory.Of(Product.Type);
+    public DeviceKind Kind => DeviceKinds.Of(Product.Type, Product.Model);
 
     public int Id => Product.Id;
 

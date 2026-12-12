@@ -101,8 +101,9 @@ public sealed class CertificateAndCategoryDisplayTests
         Assert.Equal(new ChipInfo("300 days", PillKind.Ok), row.CertExpires);
         Assert.Equal(new ChipInfo("Self-signed", PillKind.Warning), row.CertTrust);
         Assert.Contains("Issuer: CN=axis-b8a44f631339", row.CertTooltip, StringComparison.Ordinal);
-        Assert.Equal("device.camera", row.CategoryIconKey);
-        Assert.Equal("Camera (Dome Camera)", row.CategoryTooltip);
+        Assert.Equal("device.dome", row.CategoryIconKey);
+        Assert.Equal("Dome camera", row.CategoryTooltip);
+        Assert.Equal(Oadm.Sdk.Devices.DeviceKind.DomeCamera, row.Kind);
         IDeviceInfo info = row;
         Assert.Equal(Oadm.Sdk.Devices.DeviceCategory.Camera, info.Category);
         Assert.True(info.HasVideo);
@@ -122,11 +123,11 @@ public sealed class CertificateAndCategoryDisplayTests
     [InlineData(DeviceCategory.Camera, "device.camera")]
     [InlineData(DeviceCategory.Encoder, "device.encoder")]
     [InlineData(DeviceCategory.Speaker, "device.speaker")]
-    [InlineData(DeviceCategory.Audio, "device.audio")]
+    [InlineData(DeviceCategory.Audio, "device.audioInterface")]
     [InlineData(DeviceCategory.Intercom, "device.intercom")]
     [InlineData(DeviceCategory.Radar, "device.radar")]
     [InlineData(DeviceCategory.IoModule, "device.io")]
-    [InlineData(DeviceCategory.DoorController, "device.door")]
+    [InlineData(DeviceCategory.DoorController, "device.doorController")]
     [InlineData(DeviceCategory.Other, "device.generic")]
     [InlineData(DeviceCategory.Unknown, "device.generic")]
     public void Category_icon_keys(DeviceCategory category, string key)

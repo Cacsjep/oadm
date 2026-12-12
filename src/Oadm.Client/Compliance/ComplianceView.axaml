@@ -104,7 +104,7 @@
             <DataGridTemplateColumn Tag="icon" Width="44" CanUserResize="False" CanUserSort="False" CanUserReorder="False">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate x:DataType="dev:IDeviceGridItem">
-                  <ui:DeviceIcon Category="{Binding Row.SdkCategory}" Status="{Binding Row.SdkStatus}" ShowStatusToolTip="True"
+                  <ui:DeviceIcon Category="{Binding Row.SdkCategory}" Kind="{Binding Row.Kind}" Status="{Binding Row.SdkStatus}" ShowStatusToolTip="True"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
