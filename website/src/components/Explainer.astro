@@ -7,9 +7,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <section class="ex-video not-content">
-	<video controls playsinline preload="none" poster={`${base}${poster}`} aria-label={title}>
-		<source src={`${base}${src}`} type="video/mp4" />
-	</video>
+	<div class="cl-container">
+		<video controls playsinline preload="none" poster={`${base}${poster}`} aria-label={title}>
+			<source src={`${base}${src}`} type="video/mp4" />
+		</video>
+	</div>
 </section>
 
 <style>
