@@ -73,6 +73,8 @@ export default defineConfig({
 			},
 		}),
 		starlight({
+			// No Previous / Next cards under the pages.
+			pagination: false,
 			title: 'OADM',
 			description: 'Open source alternative to AXIS Device Manager for Windows, Linux and macOS.',
 			logo: { src: './src/assets/logo.png', alt: 'OADM' },
