@@ -25,6 +25,7 @@ public sealed class McpScaleTests(ITestOutputHelper output)
     public async Task EveryToolAt100000DevicesAnd50000TasksStaysFastAndUnder32Kb()
     {
         await using var server = await McpTestServer.StartAsync();
+        await ServerScale.StopPollingAsync(server.Host); // the status counts below are the seeded ones
         var ids = await ServerScale.SeedDevicesAsync(server.Host);
         var start = DateTimeOffset.UtcNow.AddDays(-1);
         var tasks = Enumerable.Range(0, ServerScale.Tasks).Select(i => new TaskRecord(
