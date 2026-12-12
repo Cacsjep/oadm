@@ -165,7 +165,7 @@ public static class EapZip
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(budget);
         var source = await entry.OpenAsync(ct).ConfigureAwait(false);
-        return new BoundedStream(source, entry.Length, budget, zipName);
+        return new BoundedStream(source, entry.Length, entry.Crc32, budget, zipName);
     }
 
     /// <summary>The mapping file's text, at most 64 KB however large the ZIP says it is.</summary>
@@ -294,10 +294,16 @@ public static class EapZip
         return cut < 0 ? string.Empty : path[..cut];
     }
 
-    /// <summary>Reads at most the entry's declared size and the shared budget; ending short of the declared size is a damaged ZIP.</summary>
-    private sealed class BoundedStream(Stream inner, long declared, StrongBox<long> budget, string zipName) : Stream
+    /// <summary>
+    /// Reads at most the entry's declared size and the shared budget; ending short of the declared size, or with content whose
+    /// CRC-32 is not the declared one, is a damaged ZIP. The CRC catches an entry that lies about its size also where .NET
+    /// itself stops reading at the declared size (newer .NET 10 runtimes): the content then ends early but looks complete.
+    /// </summary>
+    private sealed class BoundedStream(Stream inner, long declared, uint crc, StrongBox<long> budget, string zipName) : Stream
     {
+        private static readonly uint[] Table = MakeTable();
         private long _read;
+        private uint _crc = 0xFFFFFFFF;
 
         public override bool CanRead => true;
 
@@ -313,10 +319,17 @@ public static class EapZip
         {
         }
 
-        public override int Read(byte[] buffer, int offset, int count) => Count(inner.Read(buffer, offset, count), count);
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = inner.Read(buffer, offset, count);
+            return Count(buffer.AsSpan(offset, Math.Max(read, 0)), read, count);
+        }
 
-        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            Count(await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false), buffer.Length);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return Count(buffer.Span[..Math.Max(read, 0)], read, buffer.Length);
+        }
 
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
             ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
@@ -343,8 +356,30 @@ public static class EapZip
             await base.DisposeAsync().ConfigureAwait(false);
         }
 
-        private int Count(int read, int asked)
+        private static uint[] MakeTable()
         {
+            var table = new uint[256];
+            for (uint n = 0; n < 256; n++)
+            {
+                var c = n;
+                for (var k = 0; k < 8; k++)
+                {
+                    c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+                }
+
+                table[n] = c;
+            }
+
+            return table;
+        }
+
+        private int Count(ReadOnlySpan<byte> bytes, int read, int asked)
+        {
+            foreach (var b in bytes)
+            {
+                _crc = Table[(_crc ^ b) & 0xFF] ^ (_crc >> 8);
+            }
+
             _read += read;
             budget.Value -= read;
             if (_read > declared || budget.Value < 0)
@@ -352,7 +387,7 @@ public static class EapZip
                 throw new InvalidEapException(TooLarge(zipName));
             }
 
-            if (read == 0 && asked > 0 && _read != declared)
+            if (read == 0 && asked > 0 && (_read != declared || ~_crc != crc))
             {
                 throw new InvalidEapException(Broken(zipName));
             }

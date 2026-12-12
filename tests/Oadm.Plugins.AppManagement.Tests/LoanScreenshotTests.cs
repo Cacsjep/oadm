@@ -62,6 +62,7 @@ public sealed class LoanScreenshotTests
             Headless.Capture(window, $"development-center-applications-{suffix}.png");
             window.Close();
             vm.Dispose();
+            return true; // a value: Dispatch waits for the whole lambda
         }, CancellationToken.None);
     }
 
@@ -96,6 +97,7 @@ public sealed class LoanScreenshotTests
             Assert.NotNull(dialog.ErrorOf(nameof(LoanDialogViewModel.CountText)));
             Headless.Capture(window, $"loan-dialog-errors-{suffix}.png");
             window.Close();
+            return true; // a value: Dispatch waits for the whole lambda
         }, CancellationToken.None);
     }
 }
