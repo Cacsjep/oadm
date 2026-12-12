@@ -467,7 +467,7 @@ header .social-icons::after {
 	}
 }
 
-/* The Support Forum icon of the top bar in the accent color. */
+/* The GitHub issue icon of the top bar's Bug report menu in the accent color. */
 .support-icon {
 	color: var(--sl-color-accent);
 }
@@ -812,7 +812,7 @@ header .social-icons::after {
 	}
 }
 
-/* Below the downloads: forum, YouTube and docs as one quiet row of grey links, no boxes. */
+/* Below the downloads: GitHub issues, YouTube and docs as one quiet row of grey links, no boxes. */
 .downloads .dl-links {
 	display: flex;
 	flex-wrap: wrap;

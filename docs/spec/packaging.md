@@ -299,9 +299,8 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   `website/scripts/screens.json` (website name to test output name; every image of the folder must be in it); they are
   committed by hand after a look, never in CI; click to enlarge; dark only (no theme switch).
 - **Top bar** of the landing page (`TopBar.astro`, instead of the docs header): GitHub, LinkedIn, Discord and YouTube left
-  (the docs header the same); **Support plans** (to `#support`), Support Forum
-  (https://support.oadm.app/), Documentation and Bug report right (a menu: Support Forum for users, GitHub issue for
-  developers); phones narrower than 40rem see icons only; fixed, no border.
+  (the docs header the same); **Support plans** (to `#support`), Documentation
+  and Bug report right (a menu: GitHub issue for questions and bugs, Support plans for paid support); phones narrower than 40rem see icons only; fixed, no border.
 - **Download** (`Downloads.astro`): one accent button "Download <version>" that opens a dialog with every file of the
   latest release: tabs Windows, Linux x64, Linux ARM64, macOS (the visitor's system first, each icon in the system's
   color), each a plain list of its OADM files (Windows "Server and Client Installer", "Site Node Installer", without a
@@ -318,10 +317,10 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   outside close it; without JavaScript the link opens the store.
 - Below the button: the intro video (`IntroVideo.astro`, `public/intro.mp4` with the preview image `intro-poster.jpg` and
   a play button in the middle; loaded on click, with sound and controls), then one quiet row of grey links without boxes
-  or headings (`.dl-links`): **Support Forum**, **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation**
+  or headings (`.dl-links`): **Questions and bugs** (GitHub issues), **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation**
   (`start/install`).
-- No forum check and no newsletter (removed with OADM PRO, `G:\blickholm\MERGE-PLAN.md` step 12); the forum links move to
-  GitHub Discussions with step 16.
+- Questions and bugs go to GitHub issues (https://github.com/Cacsjep/oadm/issues/new/choose); paid support to the
+  Support plans section.
 - **Tools:** "Explore", one card per page with a screenshot (`PluginCards.astro`, Compliance first, then the
   plugins in rail order; folded by `Reveal.astro`: about
   one row fading out, "Show all N tools", without JavaScript all). Then Security (three points) and "Extend OADM with

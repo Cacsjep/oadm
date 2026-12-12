@@ -8,7 +8,7 @@ import { latestRelease, releasePage, repo } from '../lib/release';
 
 const { assets, version } = await latestRelease();
 
-const forum = 'https://support.oadm.app/';
+const issues = 'https://github.com/Cacsjep/oadm/issues/new/choose';
 const youtube = 'https://www.youtube.com/@oadm-ca';
 // The Chrome extension that downloads AXIS OS for OADM.
 const firmwareDownloader = 'https://chromewebstore.google.com/detail/ecpnmknfgnpkndjcnjfbihfnfhhekfcg';
@@ -191,7 +191,7 @@ const checksums = asset('^SHA256SUMS\\.txt$')?.browser_download_url ?? releasePa
 		</div>
 	</dialog>
 	<nav class="dl-links" aria-label="Community and learning">
-		<a class="forum-link" href={forum}><Icon name="comment-alt" />Support Forum</a>
+		<a href={issues}><Icon name="github" />Questions and bugs</a>
 		<a href={youtube}><Icon name="youtube" />YouTube</a>
 		<a href={`${base}start/install/`}><Icon name="open-book" />Documentation</a>
 	</nav>
