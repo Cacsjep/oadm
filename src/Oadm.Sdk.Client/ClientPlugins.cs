@@ -202,6 +202,12 @@ public interface ICorePluginClientContext
     Task OpenAsync(string hostPage) => Task.CompletedTask;
 
     /// <summary>
+    /// SDK 0.17.0: opens the Devices page with <paramref name="deviceIds"/> selected in the device grid (Development Center's
+    /// Open in OADM of a loan camera). Devices the user cannot see are left out. Default (older hosts): the Devices page only.
+    /// </summary>
+    Task ShowDevicesAsync(IReadOnlyList<Guid> deviceIds) => OpenAsync(HostPages.Devices);
+
+    /// <summary>
     /// The pages of other core plugins shown as tabs of this page (SDK 0.4.0, <see cref="ICorePluginPage.TabOf"/>), in the
     /// server's order, only those the user's role may show; see <see cref="TabsChanged"/>. Default (older hosts): none.
     /// </summary>

@@ -1,6 +1,6 @@
 ---
-title: Applications
-description: The applications of many devices at once, with their versions, licenses, log and settings.
+title: Development Center
+description: The applications of many devices, cameras of the AXIS Virtual Loan Tool and Developer Mode.
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
@@ -11,11 +11,12 @@ import licensesShot from '../../../assets/screens/app-management-licenses.png';
 import logShot from '../../../assets/screens/app-management-log.png';
 import settingsShot from '../../../assets/screens/app-management-settings.png';
 
-The **Applications** page shows the applications (ACAP) of the chosen devices: which application runs where, in which
-version and with which license. Install, start, stop or remove them and install their licenses on many devices at once.
+**Development Center** has three tabs. **Applications** shows the applications (ACAP) of the chosen devices: which
+application runs where, in which version and with which license. Install, start, stop or remove them and install their
+licenses on many devices at once. **Virtual Loan** and **My loans** loan cameras from the AXIS Virtual Loan Tool.
 
 <Aside>
-The Applications page is off by default. An administrator turns it on on the **Plugins** page.
+Development Center is off by default. An administrator turns it on on the **Plugins** page.
 </Aside>
 
 <Image src={pageShot} alt="The Applications page with the Devices card left and the Apps card right" class="screen" />
@@ -24,7 +25,7 @@ The Applications page is off by default. An administrator turns it on on the **P
 
 <Steps>
 
-1. Open **Applications** in the navigation rail and choose the devices with **Choose devices**: all devices, tags or
+1. Open **Development Center** in the navigation rail, tab **Applications**, and choose the devices with **Choose devices**: all devices, tags or
    single devices. OADM reads their applications. **Refresh** reads them again.
 2. The **Devices** card on the left shows one row per device: address, model, MAC address, AXIS OS, SoC, architecture,
    how many applications it has and what needs attention ("1 license problem, 2 not running").
@@ -102,6 +103,38 @@ The ⋯ menu of an application shows **Settings** or **Open app page**, whicheve
 
 <Image src={settingsShot} alt="The settings of an application on four devices" class="screen" />
 
+## Developer Mode
+
+Developer Mode lets a camera with AXIS OS 13 or later run your own unsigned apps. The **Developer Mode** column shows
+On, Off or Not available (below AXIS OS 13).
+
+Select devices and click **Turn on Developer Mode**, or use **Turn on Developer Mode** in the **Applications** group of
+the device context menu. OADM reads the camera's key, gets the camera's Developer Mode app from Axis with your MyAxis
+sign-in and installs it. The task log ends with the vendor ID your apps must use.
+
+<Aside type="caution">
+The camera needs direct internet access to axis.com. Removing the Developer Mode app removes every unsigned app on the
+camera too.
+</Aside>
+
+## Loan cameras
+
+Sign in to MyAxis first (the cloud in the title bar). Each user loans with their own account and sees only their own loans.
+
+<Steps>
+
+1. Open the **Virtual Loan** tab. Search, use **Filter** (type, AXIS OS, platform, architecture, SD card, audio in,
+   year) or **Only available**.
+2. Select one or more products and click **Loan**.
+3. Choose the AXIS OS per product, the duration (2 hours, 24 hours, or a number of hours or days), the start (now or
+   at a time) and the reason, then click **Loan**. A product Axis refuses keeps the reason in its row.
+
+</Steps>
+
+The **My loans** tab shows your loans with their status, end, time left, address and user name. When a loan is ready,
+OADM adds the camera with the tag **Virtual Loan**; on AXIS OS 13 it turns on Developer Mode. When the loan ends, OADM
+removes the camera. The ⋯ menu of a loan has **Open in OADM**, **Copy password** and **Return**.
+
 ## Good to know
 
 - OADM reads the applications only when you choose devices, click **Refresh** or a task of the page ends. The list
@@ -109,6 +142,7 @@ The ⋯ menu of an application shows **Settings** or **Open app page**, whicheve
 - Devices with a problem (for example **Credentials required**) are not read; their row says why.
 
 <Aside>
-Seeing the page needs the permission **View applications**, which operators have. Each action needs its own permission
+The **Applications** tab needs the permission **View applications**, the loan tabs **Loan devices**, and **Turn on
+Developer Mode** its own; operators have all three. Each action needs its own permission
 of **Applications (ACAP)**; setting values are shown only to roles that may **Change application settings**.
 </Aside>

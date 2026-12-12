@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Oadm.Sdk.Client.Controls"
+             xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
+             x:Class="Oadm.Plugins.AppManagement.Client.VirtualLoanView"
+             x:DataType="vm:VirtualLoanViewModel">
+  <!-- The Virtual Loan tab (docs/spec/development-center.md "Virtual Loan tab"): the toolbar (Loan, Refresh, Filter; Only
+       available and the search right), the filter chips (only while a filter is set), the sign-in or Axis's message, the
+       virtualized product grid. -->
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="ui:CheckChoiceList">
+      <ui:CheckChoicePanel />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <Border Classes="card" Padding="{StaticResource Oadm.GridCardPadding}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <ui:ToolbarOverflowPanel Grid.Column="0" Spacing="4">
+          <ui:ToolbarButton x:Name="LoanButton" IconKey="add" Text="Loan" Command="{Binding LoanCommand}"
+                            ToolTip.Tip="{Binding LoanBlockedReason}" ToolTip.ShowOnDisabled="True" />
+          <ui:ToolbarButton x:Name="RefreshButton" IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" />
+          <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
+        </ui:ToolbarOverflowPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <CheckBox x:Name="OnlyAvailableBox" VerticalAlignment="Center" Content="Only available" IsChecked="{Binding OnlyAvailable}" />
+          <ui:SearchBox Width="240" VerticalAlignment="Center" Text="{Binding SearchText}" Placeholder="Search products" />
+        </StackPanel>
+      </Grid>
+
+      <ui:FilterBar x:Name="FilterRow" Grid.Row="1" Filters="{Binding Filters}" />
+
+      <StackPanel Grid.Row="2" Spacing="6">
+        <ui:StatusChip x:Name="MessageChip" Text="{Binding Message}" IsWarning="True" MaxLines="2" IsVisible="{Binding HasMessage}" />
+      </StackPanel>
+
+      <Panel Grid.Row="3">
+        <DataGrid x:Name="ProductsGrid" ItemsSource="{Binding Products}" IsReadOnly="True" SelectionMode="Extended"
+                  CanUserSortColumns="True" CanUserReorderColumns="True" CanUserResizeColumns="True">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LoanProductRow">
+                  <ui:DeviceIcon Category="{Binding Category}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Model" Width="2*" MinWidth="170" CanUserSort="True" SortMemberPath="Model">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LoanProductRow">
+                  <StackPanel VerticalAlignment="Center" Margin="10,4">
+                    <TextBlock Text="{Binding Model}" />
+                    <TextBlock Classes="secondary" Text="{Binding Type}" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="AXIS OS" Width="1*" MinWidth="90" Binding="{Binding AxisOs}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Header="Platform" Width="1*" MinWidth="90" Binding="{Binding Platform}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Header="Architecture" Width="1*" MinWidth="115" Binding="{Binding Architecture}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Header="Resolution" Width="1*" MinWidth="100" Binding="{Binding Resolution}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Header="SD card" Width="0.8*" MinWidth="85" Binding="{Binding SdCard}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Header="Audio in" Width="0.8*" MinWidth="85" Binding="{Binding AudioIn}" x:DataType="vm:LoanProductRow" />
+            <DataGridTextColumn Width="0.7*" MinWidth="70" Binding="{Binding Year}" CellStyleClasses="number" x:DataType="vm:LoanProductRow">
+              <DataGridTextColumn.Header>
+                <TextBlock Classes="numberHeader" Text="Year" />
+              </DataGridTextColumn.Header>
+            </DataGridTextColumn>
+            <DataGridTemplateColumn Header="Availability" Width="1.3*" MinWidth="150" CanUserSort="True" SortMemberPath="AvailabilitySortKey">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:LoanProductRow">
+                  <ui:StatusChip Text="{Binding Availability}" IsOk="{Binding IsAvailable}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding EmptyText}" IsVisible="{Binding ShowEmpty}" />
+        <ui:LoadingOverlay Text="{x:Static vm:VirtualLoanViewModel.Reading}" IsVisible="{Binding IsLoading}" />
+      </Panel>
+    </Grid>
+  </Border>
+</UserControl>

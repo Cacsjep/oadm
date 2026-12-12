@@ -1,0 +1,74 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:Oadm.Sdk.Client.Controls"
+        xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
+        x:Class="Oadm.Plugins.AppManagement.Client.LoanDialogWindow"
+        x:DataType="vm:LoanDialogViewModel"
+        Title="{x:Static vm:LoanDialogViewModel.Title}"
+        Width="640" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        CanResize="False"
+        WindowDecorations="BorderOnly">
+  <!-- Loan devices (docs/spec/development-center.md "Virtual Loan tab"): the products with their AXIS OS and, after Loan,
+       Loaned or Axis's refusal in the row; duration, start and reason; every error directly below its field. -->
+  <Grid RowDefinitions="Auto,Auto,Auto">
+    <ui:DialogTitleBar Grid.Row="0" Text="{x:Static vm:LoanDialogViewModel.Title}" />
+    <Border Grid.Row="1" Classes="dialogBody">
+      <StackPanel Classes="form">
+        <StackPanel Spacing="4">
+          <DataGrid x:Name="ItemsGrid" Classes="wrapRows" ItemsSource="{Binding Items}" MaxHeight="260" IsReadOnly="True"
+                    CanUserSortColumns="False" CanUserReorderColumns="False" SelectionMode="Single">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Model" Width="1.4*" MinWidth="150" Binding="{Binding Model}" x:DataType="vm:LoanDialogItem" />
+              <DataGridTemplateColumn Header="AXIS OS" Width="1*" MinWidth="140">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:LoanDialogItem">
+                    <ComboBox Margin="6,4" HorizontalAlignment="Stretch" ItemsSource="{Binding Versions}" SelectedItem="{Binding AxisOs}"
+                              IsEnabled="{Binding CanChooseVersion}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="Status" Width="1.4*" MinWidth="150">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:LoanDialogItem">
+                    <ui:StatusChip Text="{Binding Result}" MaxLines="2" IsOk="{Binding IsLoaned}" IsError="{Binding IsError}" IsVisible="{Binding HasResult}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock x:Name="ItemsErrorText" Classes="error" Text="{Binding ItemsError}" TextWrapping="Wrap"
+                     IsVisible="{Binding ItemsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <ui:FormField Label="Duration" LabelWidth="120" InputWidth="300">
+          <ComboBox x:Name="DurationBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LoanDialogViewModel.DurationChoices}" SelectedItem="{Binding Duration}" />
+        </ui:FormField>
+        <ui:FormField Label="{Binding CountLabel}" LabelWidth="120" InputWidth="300" IsVisible="{Binding NeedsCount}">
+          <TextBox x:Name="CountBox" Text="{Binding CountText}" MaxLength="3" />
+        </ui:FormField>
+        <ui:FormField Label="Start" LabelWidth="120" InputWidth="300">
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <RadioButton x:Name="StartNowBox" GroupName="start" Content="Now" IsChecked="{Binding StartNow}" />
+            <RadioButton x:Name="StartLaterBox" GroupName="start" Content="At a time" IsChecked="{Binding StartLater}" />
+          </StackPanel>
+        </ui:FormField>
+        <ui:FormField Label="" LabelWidth="120" InputWidth="300" IsVisible="{Binding StartLater}">
+          <ui:DateTimeInput x:Name="StartInput" SelectedDate="{Binding StartDate}" SelectedTime="{Binding StartTime}" />
+        </ui:FormField>
+        <ui:FormField Label="Reason" LabelWidth="120" InputWidth="300">
+          <ComboBox x:Name="ReasonBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LoanDialogViewModel.ReasonChoices}" SelectedItem="{Binding Reason}" />
+        </ui:FormField>
+        <ui:FormField Label="Other reason" LabelWidth="120" InputWidth="300" IsVisible="{Binding IsOtherReason}">
+          <TextBox x:Name="OtherReasonBox" Text="{Binding OtherReason}" MaxLength="{x:Static vm:LoanDialogViewModel.MaxReasonLength}" />
+        </ui:FormField>
+        <ui:ProgressRow Text="{x:Static vm:LoanDialogViewModel.Loaning}" IsVisible="{Binding IsLoaning}" />
+        <TextBlock Classes="error" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <ui:DialogFooter Grid.Row="2" CancelCommand="{Binding CancelCommand}">
+      <Button x:Name="LoanButton" Classes="primary" Content="{x:Static vm:LoanDialogViewModel.LoanText}" Command="{Binding LoanCommand}" IsDefault="True"
+              ToolTip.Tip="{Binding LoanBlockedReason}" ToolTip.ShowOnDisabled="True" />
+    </ui:DialogFooter>
+  </Grid>
+</Window>

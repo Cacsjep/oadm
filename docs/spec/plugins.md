@@ -518,7 +518,7 @@ for server reports.
 - Host services: `FakeEventPublisher` (the events a source fires or switches), `FakeDeviceScopes` (device groups),
   `FakeSites`, `FakeSite`, `FakeDeviceNetwork` and `FakePluginNetwork` with the in-memory relays (sites and sockets),
   `FakePluginJobs`, `FakePluginServices`, `FakeProtectedTags`, `FakeStreamProbes` (the server's measuring video streams),
-  `FakeAxisDownloads` (files from axis.com), `FakeUserCalls` (the current calls of stored users, SDK 0.16.0), `FakeServerFolderCheck` (the server folder checks, SDK 0.17.0), `FakePluginAudit` (a plugin's own audit entries, SDK 0.17.0); `FakeHostRules` (internal) holds the server's rules for a user's call.
+  `FakeAxisDownloads` (files from axis.com), `FakeUserCalls` (the current calls of stored users, SDK 0.16.0), `FakeServerFolderCheck` (the server folder checks, SDK 0.17.0), `FakePluginAudit` (a plugin's own audit entries, SDK 0.17.0), `FakeAxisLoans` (the Virtual Loan Tool of one user; its `AddToOadmAsync` adds a `FakeDevice` to a `FakeCoreContext`), `FakeAxisDeveloperMode` (Axis's Developer Mode service), `FakeDeviceAutoAdd` (the automatic add with `RemoveAsync`), set on `FakeCallContext.AxisLoans`, `FakeCallContext.AxisDeveloperMode`, `FakeTaskContext.AxisDeveloperMode` and `FakeCoreContext.AutoAdd` (SDK 0.17.0); `FakeHostRules` (internal) holds the server's rules for a user's call.
 - Device groups: `PluginCanary` calls every method of a core plugin with a device outside the caller's group and fails
   on a leak; `TaskPluginCanaryHost` puts task plugins and actions under it.
 

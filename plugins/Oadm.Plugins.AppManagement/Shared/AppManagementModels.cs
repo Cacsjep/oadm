@@ -10,7 +10,11 @@ namespace Oadm.Plugins.AppManagement;
 public static class AppManagementInfo
 {
     public const string PluginId = "oadm.app-management";
-    public const string DisplayName = "Applications";
+    /// <summary>The rail page (docs/spec/development-center.md): the tabs Applications, Virtual Loan and My loans.</summary>
+    public const string DisplayName = "Development Center";
+
+    /// <summary>The first tab: the applications of the chosen devices (docs/spec/app-management.md).</summary>
+    public const string ApplicationsTab = "Applications";
 
     /// <summary>The icon of the Applications context menu group.</summary>
     public const string IconKey = "app";
@@ -90,6 +94,27 @@ public static class AppManagementMethods
 
     /// <summary><see cref="SettingsRequest"/> -> <see cref="SettingsReply"/>: one application's settings on its devices (read only).</summary>
     public const string GetSettings = "getSettings";
+
+    /// <summary><see cref="LoanProductsRequest"/> -> <see cref="LoanProductsReply"/>: the Virtual Loan Tool's products ("Loan devices").</summary>
+    public const string LoanProducts = "loanProducts";
+
+    /// <summary>{} -> <see cref="LoansReply"/>: the caller's loans ("Loan devices").</summary>
+    public const string Loans = "loans";
+
+    /// <summary><see cref="LoanCreateRequest"/> -> <see cref="LoanCreateReply"/>: Loan, one request per product ("Loan devices").</summary>
+    public const string LoanCreate = "loanCreate";
+
+    /// <summary><see cref="LoanIdRequest"/> -> {}: Return ("Loan devices").</summary>
+    public const string LoanReturn = "loanReturn";
+
+    /// <summary><see cref="LoanIdRequest"/> -> <see cref="LoanPasswordReply"/>: Copy password ("Loan devices", audited).</summary>
+    public const string LoanPassword = "loanPassword";
+
+    /// <summary>Event to the user: their loans changed (the watch added or removed a camera, Developer Mode); no payload.</summary>
+    public const string LoansTopic = "loans";
+
+    /// <summary>The methods of the loan tabs (they need "Loan devices", not "View applications").</summary>
+    public static bool IsLoanMethod(string method) => method is LoanProducts or Loans or LoanCreate or LoanReturn or LoanPassword;
 
     /// <summary>Event: <see cref="RowsEvent"/>, changed and removed rows of the session.</summary>
     public const string RowsTopic = "rows";

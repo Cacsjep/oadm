@@ -52,7 +52,7 @@ internal static class Headless
     {
         var page = new Oadm.Client.Shell.CorePluginPageView
         {
-            DataContext = new Oadm.Client.Shell.CorePluginPageViewModel(AppManagementInfo.PluginId, AppManagementInfo.DisplayName, view, new ApplicationsPage().HasOwnCards),
+            DataContext = new Oadm.Client.Shell.CorePluginPageViewModel(AppManagementInfo.PluginId, AppManagementInfo.DisplayName, view, new DevelopmentCenterPage().HasOwnCards),
         };
         var window = new Window { Width = width, Height = height, Content = new Border { Padding = new Thickness(16), Child = page } };
         Oadm.Client.App.ApplyCrispText(window);
@@ -205,6 +205,15 @@ internal sealed class FakePageContext : ICorePluginClientContext
     public HashSet<string> PluginsOn { get; } = new(StringComparer.Ordinal);
 
     public bool? IsPluginOn(string packageId) => PluginsOn.Contains(packageId);
+
+    /// <summary>Every ShowDevicesAsync call (Open in OADM).</summary>
+    public List<IReadOnlyList<Guid>> ShownDevices { get; } = [];
+
+    public Task ShowDevicesAsync(IReadOnlyList<Guid> deviceIds)
+    {
+        ShownDevices.Add(deviceIds);
+        return Task.CompletedTask;
+    }
 
     /// <summary>Every OpenDevicePage call; <see cref="OpensDevicePages"/> is its answer.</summary>
     public List<(Guid DeviceId, string Path)> OpenedPages { get; } = [];

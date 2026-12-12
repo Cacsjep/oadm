@@ -15,15 +15,7 @@
       <ui:DateRangePanel />
     </DataTemplate>
     <DataTemplate DataType="ui:CheckChoiceList">
-      <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl ItemsSource="{Binding Entries}" MinWidth="220">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="ui:CheckChoice">
-              <CheckBox Content="{Binding Name}" IsChecked="{Binding Chosen}" Margin="0,2" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+      <ui:CheckChoicePanel />
     </DataTemplate>
     <DataTemplate DataType="vm:ChoiceFilter">
       <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" SelectionMode="Single" MaxHeight="360" MinWidth="220"

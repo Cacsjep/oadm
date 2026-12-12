@@ -3,8 +3,7 @@
              xmlns:ui="using:Oadm.Sdk.Client.Controls"
              xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
              x:Class="Oadm.Plugins.AppManagement.Client.ApplicationsView"
-             x:DataType="vm:ApplicationsViewModel"
-             ui:PageHeader.Subtitle="The applications of the chosen devices.">
+             x:DataType="vm:ApplicationsViewModel">
   <!-- Own cards (ICorePluginPage.HasOwnCards), docs/spec/app-management.md "Page": two cards side by side ("Devices",
        "Apps"), a splitter between them (each at least 20 % of the width, code-behind), one header row
        each with the card title first, level with each other. Left: device choice, Refresh, Install; right of them Hide AXIS apps, the
@@ -25,6 +24,8 @@
             <ui:ToolbarSeparator IsVisible="{Binding MayInstall}" />
             <ui:ToolbarButton IconKey="upload" Text="Install" Command="{Binding InstallCommand}" IsVisible="{Binding MayInstall}"
                               ToolTip.Tip="{Binding InstallBlockedReason}" ToolTip.ShowOnDisabled="True" />
+            <ui:ToolbarButton x:Name="DeveloperModeButton" IconKey="wrench" Text="Turn on Developer Mode" Command="{Binding TurnOnDeveloperModeCommand}"
+                              IsVisible="{Binding MayDeveloperMode}" ToolTip.Tip="{Binding InstallBlockedReason}" ToolTip.ShowOnDisabled="True" />
           </ui:ToolbarOverflowPanel>
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10">
             <CheckBox VerticalAlignment="Center" Content="Hide AXIS apps" IsChecked="{Binding HideAxisApps}"
@@ -55,6 +56,7 @@
                   <TextBlock Classes="numberHeader" Text="Applications" />
                 </DataGridTextColumn.Header>
               </DataGridTextColumn>
+              <DataGridTextColumn Header="Developer Mode" Width="1.2*" MinWidth="145" Binding="{Binding DeveloperModeText}" x:DataType="vm:AppDeviceRow" />
               <DataGridTemplateColumn Header="Status" Width="2.5*" MinWidth="150" CanUserSort="True" SortMemberPath="SummarySortKey">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:AppDeviceRow">

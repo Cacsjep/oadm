@@ -158,7 +158,7 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'tools/overview' },
 						{ label: '802.1X server', slug: 'tools/radius-server' },
 						{ label: 'Action Rule Editor', slug: 'tools/action-rule-editor' },
-						{ label: 'Applications', slug: 'tools/applications' },
+						{ label: 'Development Center', slug: 'tools/applications' },
 						{ label: 'Dashboards', slug: 'tools/dashboards' },
 						{ label: 'Device triggers', slug: 'tools/device-triggers' },
 						{ label: 'DHCP server', slug: 'tools/dhcp-server' },
