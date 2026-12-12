@@ -276,6 +276,18 @@ internal sealed class McpTestServer : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Waits until <paramref name="condition"/>, which calls tools, holds. It asks at most every 100 ms: the key allows
+    /// <see cref="Oadm.Server.Mcp.McpAccess.CallsPerSecond"/> calls a second, and <c>Eventually</c>'s 10 ms would pass that
+    /// and get 429 whenever the wait takes longer than a moment (the PKI certificate on a slow runner did).
+    /// </summary>
+    public static Task EventuallyAsync(Func<Task<bool>> condition, string what) =>
+        Oadm.Sdk.Testing.Eventually.TrueAsync(async () =>
+        {
+            await Task.Delay(100);
+            return await condition();
+        }, what);
+
     /// <summary>The structured content of a tool call that worked (and checks it equals the text content).</summary>
     public async Task<JsonObject> ToolAsync(string key, string tool, JsonObject? arguments = null)
     {
