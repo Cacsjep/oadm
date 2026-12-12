@@ -71,6 +71,11 @@ public static class AuditActions
     public const string VulnerabilityListUpdated = "Updated vulnerability list";
     public const string MyAxisSignedIn = "Signed in to MyAxis";
     public const string MyAxisSignedOut = "Signed out of MyAxis";
+    public const string LoanCreated = "Loaned device";
+    public const string LoanReturned = "Returned loaned device";
+    public const string LoanPasswordRead = "Showed loan password";
+    public const string LoanCameraAdded = "Added loan camera";
+    public const string DeveloperModeRequested = "Requested Developer Mode app";
     public const string ComplianceTurnedOn = "Turned compliance on";
     public const string ComplianceTurnedOff = "Turned compliance off";
     public const string ComplianceCheckCreated = "Created compliance check";

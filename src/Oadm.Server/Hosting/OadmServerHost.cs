@@ -395,6 +395,16 @@ public static partial class OadmServerHost
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<Core.MyAxis.AxisDownloadService>>()));
         services.AddHostedService<MyAxis.AxisDownloadSweep>();
+        // Development Center (docs/spec/development-center.md): the Virtual Loan Tool and Developer Mode with each user's session.
+        services.TryAddSingleton(sp => new Core.MyAxis.AxisServiceClient(
+            MyAxis.AxisComHandler.Create(), sp.GetRequiredService<TimeProvider>(), "OADM-Server/" + Mapping.Mappers.ServerVersion));
+        services.AddSingleton(sp => new Core.MyAxis.MyAxisServices(
+            sp.GetRequiredService<Core.MyAxis.MyAxisSessionStore>(),
+            sp.GetRequiredService<Core.MyAxis.AxisServiceClient>(),
+            sp.GetRequiredService<Core.Auth.AuditLog>(),
+            () => sp.GetService<AddDevices.DeviceAutoAddService>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<Core.MyAxis.MyAxisServices>>()));
         // Support report (Settings page): the server's logs and a summary without secrets in one ZIP.
         services.AddSingleton(sp => new Support.SupportReport(
             sp.GetRequiredService<OadmPaths>(),
@@ -436,6 +446,7 @@ public static partial class OadmServerHost
                 MaxParallelTasksPerPluginSource = () => parallelism.Current,
                 Networks = sp.GetRequiredService<Core.Sites.DeviceNetworks>(),
                 AxisDownloads = sp.GetRequiredService<Core.MyAxis.AxisDownloadService>(),
+                AxisServices = sp.GetRequiredService<Core.MyAxis.MyAxisServices>(),
                 ResultFiles = sp.GetRequiredService<TaskResultFiles>(),
             };
         });

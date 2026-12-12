@@ -53,6 +53,9 @@ internal sealed partial class TaskExecutionContext : ITaskExecutionContext
     /// <summary>Downloads from axis.com with the MyAxis sign-in of the user who started the task; null for system tasks.</summary>
     public IAxisDownloads? AxisDownloads { get; init; }
 
+    /// <summary>Developer Mode with the MyAxis sign-in of the user who started the task; null for system tasks and plugins that are not bundled.</summary>
+    public IAxisDeveloperMode? AxisDeveloperMode { get; init; }
+
     /// <summary>Where the task keeps its result file; null = it keeps none (a host without them).</summary>
     public TaskResultFiles? ResultFiles { get; init; }
 

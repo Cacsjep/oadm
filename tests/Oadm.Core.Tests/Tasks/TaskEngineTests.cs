@@ -346,6 +346,29 @@ public sealed class TaskEngineTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CancelForDeviceStopsOnlyThatDevicesTasks()
+    {
+        var running = new ConcurrentDictionary<Guid, bool>();
+        Register("t.hold", async (_, device, ct) =>
+        {
+            running[device.Id] = true;
+            await Task.Delay(System.Threading.Timeout.Infinite, ct);
+        });
+        var ids = _devices.AddMany(2);
+        var taskIds = await Engine.RunAsync("t.hold", ids, null, "o", CancellationToken.None);
+        await Eventually.TrueAsync(() => running.Count == 2, "both tasks run");
+
+        Assert.Equal(1, Engine.CancelForDevice(ids[0]));
+
+        var first = (await WaitAllAsync([taskIds[0]]))[0];
+        Assert.Equal(TaskState.Cancelled, first.State);
+        Assert.True(Engine.IsActive(taskIds[1]));
+        Assert.Equal(0, Engine.CancelForDevice(ids[0]));
+        Assert.True(Engine.Cancel(taskIds[1]));
+        await WaitAllAsync([taskIds[1]]);
+    }
+
+    [Fact]
     public async Task OneFailingDeviceNeverFailsTheOthers()
     {
         var ids = _devices.AddMany(4);

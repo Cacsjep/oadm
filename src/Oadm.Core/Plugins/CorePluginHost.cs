@@ -130,6 +130,12 @@ public sealed partial class CorePluginHost : IAsyncDisposable
     /// </summary>
     public IUserCallers? UserCallers { get; init; }
 
+    /// <summary>
+    /// The loan and Developer Mode calls with the caller's MyAxis sign-in (<see cref="ICallContext.AxisLoans"/>,
+    /// <see cref="ICallContext.AxisDeveloperMode"/>, docs/spec/development-center.md) for bundled packages only; null: none.
+    /// </summary>
+    public Oadm.Core.MyAxis.IAxisServicesSource? AxisServices { get; init; }
+
     /// <summary>The checks of a server folder a plugin writes to (<see cref="ICorePluginContext.FolderCheck"/>); null: none.</summary>
     public IServerFolderCheck? FolderCheck { get; init; }
 
@@ -383,7 +389,7 @@ public sealed partial class CorePluginHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(caller);
         ArgumentException.ThrowIfNullOrWhiteSpace(method);
         var (registered, entry) = RunningEntry(pluginId);
-        var (call, mark) = Prepare(caller, registered, entry, method);
+        var (call, mark) = await PrepareAsync(caller, registered, entry, method, ct).ConfigureAwait(false);
         try
         {
             using (CallerContext.UsePluginCall(mark))
@@ -434,7 +440,7 @@ public sealed partial class CorePluginHost : IAsyncDisposable
             throw new NotSupportedException($"The plugin '{pluginId}' has no downloads.");
         }
 
-        var (call, mark) = Prepare(caller, registered, entry, method);
+        var (call, mark) = await PrepareAsync(caller, registered, entry, method, ct).ConfigureAwait(false);
         try
         {
             using (CallerContext.UsePluginCall(mark))
@@ -463,7 +469,7 @@ public sealed partial class CorePluginHost : IAsyncDisposable
     /// The user's call for the plugin and the mark of the call: refuses (before the plugin runs) what a user with a device
     /// group may not call.
     /// </summary>
-    private (ICallContext Call, PluginCallMark Mark) Prepare(PluginCaller caller, RegisteredCorePlugin registered, Entry entry, string method)
+    private async Task<(ICallContext Call, PluginCallMark Mark)> PrepareAsync(PluginCaller caller, RegisteredCorePlugin registered, Entry entry, string method, CancellationToken ct)
     {
         PluginCallRules.RequireCallable(caller, registered.Origin);
         var systemAllowed = false;
@@ -477,9 +483,12 @@ public sealed partial class CorePluginHost : IAsyncDisposable
             systemAllowed = !string.IsNullOrWhiteSpace(Answer(registered, method, p => p.SystemAccessReason(method), fallback: null));
         }
 
+        var (loans, developerMode) = await AxisServicesOfAsync(registered, caller, ct).ConfigureAwait(false);
         var call = new HostCallContext(caller, entry.CallVapix ?? _vapix, _tasks, entry.CallEventStreams, _viewWatcher, _taskOwners, _registry, registered.Origin.PackageId)
         {
             Uploads = UploadStore is { } store ? store.For(Oadm.Core.Uploads.UploadOwner.Of(caller.Caller)) : Oadm.Core.Uploads.NoUploadedFiles.Instance,
+            AxisLoans = loans,
+            AxisDeveloperMode = developerMode,
         };
         return (call, new PluginCallMark(registered.Id, method, caller.HasAllDevices, systemAllowed) { ScopeKey = caller.View.ScopeKey });
     }
@@ -495,13 +504,33 @@ public sealed partial class CorePluginHost : IAsyncDisposable
             return null;
         }
 
-        ICallContext CallOf(PluginCaller caller, bool hasSession)
+        async Task<ICallContext> CallOf(PluginCaller caller, bool hasSession, CancellationToken ct)
         {
             PluginCallRules.RequireCallable(caller, registered.Origin); // a group user only with a package built for the call context
-            return new HostCallContext(caller, entry.CallVapix ?? _vapix, _tasks, entry.CallEventStreams, _viewWatcher, _taskOwners, _registry, registered.Origin.PackageId, hasSession);
+            var (loans, developerMode) = await AxisServicesOfAsync(registered, caller, ct).ConfigureAwait(false);
+            return new HostCallContext(caller, entry.CallVapix ?? _vapix, _tasks, entry.CallEventStreams, _viewWatcher, _taskOwners, _registry, registered.Origin.PackageId, hasSession)
+            {
+                AxisLoans = loans,
+                AxisDeveloperMode = developerMode,
+            };
         }
 
         return new HostUserCalls(callers, CallOf, registered.Id, _loggerFactory.CreateLogger("Oadm.Plugins." + registered.Id));
+    }
+
+    /// <summary>
+    /// The loan and Developer Mode calls of the caller for a bundled package (docs/spec/development-center.md); none for every
+    /// other package and for a caller that is an access key (no MyAxis sign-in of its own).
+    /// </summary>
+    private async Task<(IAxisLoans? Loans, IAxisDeveloperMode? DeveloperMode)> AxisServicesOfAsync(RegisteredCorePlugin registered, PluginCaller caller, CancellationToken ct)
+    {
+        if (!registered.Origin.Bundled || AxisServices is not { } source || caller.Caller.IsAccessKey)
+        {
+            return (null, null);
+        }
+
+        var user = caller.Caller;
+        return await source.ForUserAsync(user.UserId, user.AuditUserName ?? user.UserName, user.ClientAddress, ct).ConfigureAwait(false);
     }
 
     /// <summary>The plugin's answer, or <paramref name="fallback"/> when it throws (fail closed).</summary>

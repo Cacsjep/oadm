@@ -31,6 +31,12 @@ public sealed class TaskEngineOptions
     /// </summary>
     public MyAxis.IAxisDownloadSource? AxisDownloads { get; set; }
 
+    /// <summary>
+    /// Developer Mode with the MyAxis sign-in of the user who started a task (<c>ITaskExecutionContext.AxisDeveloperMode</c>,
+    /// docs/spec/development-center.md), for bundled plugins only; null = none. Tasks the system started never get one.
+    /// </summary>
+    public MyAxis.IAxisServicesSource? AxisServices { get; set; }
+
     /// <summary>Where a task keeps its result file (<c>ITaskExecutionContext.SaveResultFileAsync</c>); null = tasks keep none.</summary>
     public TaskResultFiles? ResultFiles { get; set; }
 

@@ -38,7 +38,9 @@ public sealed partial class DeviceAutoAddService(
     DeviceFirstPasswordService? firstPasswords = null,
     DeviceTagStore? tagStore = null,
     FactoryNewDeviceNotices? factoryNew = null,
-    DeviceLookOptions? lookOptions = null) : IDeviceAutoAdd
+    DeviceLookOptions? lookOptions = null,
+    TaskEngine? taskEngine = null,
+    IDeviceEventStreams? rtspPorts = null) : IDeviceAutoAdd, Core.MyAxis.ILoanCameraAdder
 {
     private long _lastLimitWarningTicks = DateTimeOffset.MinValue.UtcTicks;
     private readonly DeviceLookOptions _look = lookOptions ?? new DeviceLookOptions();
@@ -337,6 +339,152 @@ public sealed partial class DeviceAutoAddService(
         return new DeviceAutoAddOutcome(result, device.Id, addedText + tagText);
     }
 
+    /// <summary>
+    /// Adds a camera of the AXIS Virtual Loan Tool (docs/spec/development-center.md "Loan cameras in OADM") like Add manually
+    /// with its HTTPS address and port: the anonymous probe on HTTPS only (its certificate pinned on first use), the Axis
+    /// check, then the loan's login as the device's own credential (never the credential list), the tags and the RTSP port.
+    /// A device at that address, or with that serial number, keeps its record.
+    /// </summary>
+    public async Task<DeviceAutoAddOutcome> AddLoanCameraAsync(Core.MyAxis.LoanCamera camera, IReadOnlyList<string> tags, string source, string userName, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        ArgumentNullException.ThrowIfNull(tags);
+        source = string.IsNullOrWhiteSpace(source) ? "Virtual Loan" : source.Trim();
+        if (!Discovery.EnteredAddress.TryParse(camera.Address, out var entered, out var error) || entered!.Scheme != Uri.UriSchemeHttps
+            || entered.Port is null || !IPAddress.TryParse(entered.Host, out var ip))
+        {
+            throw new ArgumentException(error ?? "A loan camera has an HTTPS address with a port.", nameof(camera));
+        }
+
+        var address = entered.DeviceAddress;
+        var onRoute = await devices.ListAddressesOnRouteAsync(null, ct).ConfigureAwait(false);
+        foreach (var (id, existing) in onRoute)
+        {
+            if (string.Equals(existing, address, StringComparison.OrdinalIgnoreCase))
+            {
+                return new DeviceAutoAddOutcome(DeviceAutoAddResult.AlreadyManaged, id, "OADM manages a device at " + address + " already.");
+            }
+        }
+
+        Core.Vapix.VapixProbeResult? probed;
+        try
+        {
+            probed = await vapixProbe.ProbeAsync(address, ct, [Uri.UriSchemeHttps]).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            probed = null;
+        }
+
+        if (probed is null || string.IsNullOrWhiteSpace(probed.Serial))
+        {
+            return NotAdded(DeviceAutoAddResult.Unreachable, "-", address, source, $"No Axis device answered at {address}.");
+        }
+
+        var serial = DeviceSerial.Normalize(probed.Serial);
+        if (await devices.FindBySerialAsync(serial, ct).ConfigureAwait(false) is { } managed)
+        {
+            return new DeviceAutoAddOutcome(DeviceAutoAddResult.AlreadyManaged, managed.Id, "OADM manages this camera already.");
+        }
+
+        var found = FoundOf(ip, serial, probed) with { EnteredAddress = address, Scheme = Uri.UriSchemeHttps };
+        var verdict = await authenticator.CheckAxisAsync(found, ct).ConfigureAwait(false);
+        if (verdict.Kind == DiscoveryAuthenticator.AxisVerdictKind.NotAxis)
+        {
+            return NotAdded(DeviceAutoAddResult.NotAxis, serial, address, source, verdict.Detail ?? "The device did not identify itself as an Axis device. No password was sent.");
+        }
+
+        if (verdict.Kind != DiscoveryAuthenticator.AxisVerdictKind.Verified)
+        {
+            return NotAdded(DeviceAutoAddResult.Unreachable, serial, address, source, verdict.Detail ?? $"No Axis device answered at {address}.");
+        }
+
+        var server = await settings.GetServerSettingsAsync(ct).ConfigureAwait(false);
+        (Guid Id, SdkDeviceStatus Status)? added;
+        try
+        {
+            added = await adder.AddAsync(found, useHostName: false, initialPassword: null,
+                new Core.Security.DeviceCredentials(camera.UserName, camera.Password), server.ServerName, DeviceScope.All, ct, probed).ConfigureAwait(false);
+        }
+        catch (DeviceLimitException)
+        {
+            return NotAdded(DeviceAutoAddResult.LimitReached, serial, address, source, DeviceLimits.TooManyDevicesText);
+        }
+
+        if (added is not { } device)
+        {
+            return new DeviceAutoAddOutcome(DeviceAutoAddResult.AlreadyManaged, null, "OADM manages this camera already.");
+        }
+
+        var portText = string.Empty;
+        if (camera.RtspPort is > 0 and <= 65535)
+        {
+            try
+            {
+                if (rtspPorts is null)
+                {
+                    throw new NotSupportedException("This server cannot store RTSP ports.");
+                }
+
+                await rtspPorts.SetRtspPortAsync(device.Id, camera.RtspPort, ct).ConfigureAwait(false);
+            }
+            catch (NotSupportedException)
+            {
+                portText = " RTSP port not set: this server cannot store RTSP ports.";
+            }
+        }
+
+        polling.QueueRefresh([device.Id]);
+        var tagText = await TagAsync(device.Id, serial, tags, ct).ConfigureAwait(false);
+        var (result, addedText) = device.Status switch
+        {
+            SdkDeviceStatus.Ok or SdkDeviceStatus.Unknown => (DeviceAutoAddResult.Added, "Added and logged in as " + camera.UserName + "."),
+            SdkDeviceStatus.PasswordNotSet => (DeviceAutoAddResult.AddedPasswordNotSet, "Added; the camera has no password yet."),
+            _ => (DeviceAutoAddResult.AddedCredentialsRequired, "Added; the password of the loan does not work on it."),
+        };
+        LogAdded(serial, address, source, result);
+        var who = string.IsNullOrWhiteSpace(userName) ? "system" : userName;
+        await audit.WriteAsync(who, string.Empty, AuditActions.LoanCameraAdded, $"{address} ({serial})", $"{source}: {addedText}", ct).ConfigureAwait(false);
+        await MembershipAudit.AddedAsync(views, audit, who, string.Empty, [device.Id], source, ct, logger).ConfigureAwait(false);
+        return new DeviceAutoAddOutcome(result, device.Id, addedText + tagText + portText);
+    }
+
+    /// <summary>
+    /// Removes a device like Remove device in the grid (docs/spec/development-center.md "Ended"): its queued and running tasks
+    /// are cancelled first, then the record goes with its credentials and RTSP port. Audited with the source.
+    /// </summary>
+    public async Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct)
+    {
+        source = string.IsNullOrWhiteSpace(source) ? "a core plugin" : source.Trim();
+        if (await devices.GetAsync(deviceId, ct).ConfigureAwait(false) is not { } device)
+        {
+            return false;
+        }
+
+        taskEngine?.CancelForDevice(deviceId);
+        if (rtspPorts is not null)
+        {
+            try
+            {
+                await rtspPorts.SetRtspPortAsync(deviceId, null, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException or NotSupportedException)
+            {
+                // Removed meanwhile, or a server without stored ports.
+            }
+        }
+
+        var removed = await devices.RemoveManyAsync([deviceId], ct).ConfigureAwait(false);
+        if (removed.Count == 0)
+        {
+            return false;
+        }
+
+        LogRemoved(device.Serial, device.Address, source);
+        await audit.WriteAsync("system", string.Empty, AuditActions.DevicesRemoved, device.Address, source + ": 1 device", ct).ConfigureAwait(false);
+        return true;
+    }
+
     /// <summary>The credential list without passwords.</summary>
     public async Task<IReadOnlyList<DeviceCredentialName>> ListCredentialsAsync(CancellationToken ct)
     {
@@ -464,6 +612,9 @@ public sealed partial class DeviceAutoAddService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "First password of {Serial} at {Address} ({Source}): {Ok}")]
     private partial void LogFirstPassword(string serial, string address, string source, bool ok);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Device {Serial} at {Address} removed ({Source})")]
+    private partial void LogRemoved(string serial, string address, string source);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Tags of {Serial} not set: {Reason}")]
     private partial void LogTagsFailed(string serial, string reason);

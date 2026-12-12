@@ -56,7 +56,7 @@ public sealed class StoredUserCallers(UserStore users, RoleStore roles, DeviceVi
 /// the user with the queue's view check and the user's MyAxis sign-in), without a session: <see cref="ICallContext.SessionId"/>
 /// is empty and no session event reaches it. The device check right before a write reads the user again.
 /// </summary>
-internal sealed partial class HostUserCalls(IUserCallers callers, Func<PluginCaller, bool, ICallContext> callOf, string pluginId, ILogger logger) : IUserCalls
+internal sealed partial class HostUserCalls(IUserCallers callers, Func<PluginCaller, bool, CancellationToken, Task<ICallContext>> callOf, string pluginId, ILogger logger) : IUserCalls
 {
     public async Task<ICallContext?> ForUserAsync(string userName, CancellationToken ct)
     {
@@ -83,7 +83,7 @@ internal sealed partial class HostUserCalls(IUserCallers callers, Func<PluginCal
             RequireCurrentDeviceAccess = (permission, deviceId, token) => RequireNowAsync(found.Caller.UserId, userName, permission, deviceId, token),
         };
         LogCall(pluginId, found.Caller.UserName, found.HasAllDevices);
-        return callOf(caller, false);
+        return await callOf(caller, false, ct).ConfigureAwait(false);
     }
 
     /// <summary>The user as stored now must still exist, be enabled, hold the permission and reach the device.</summary>

@@ -121,6 +121,12 @@ internal sealed class HostCallContext : ICallContext
     /// <summary>The uploads of the caller's session (<see cref="Oadm.Core.Uploads.UploadStore.For"/>); none without an upload store.</summary>
     public IUploadedFiles Uploads { get; init; } = Oadm.Core.Uploads.NoUploadedFiles.Instance;
 
+    /// <summary>The Virtual Loan Tool with the caller's MyAxis sign-in; null for packages that are not bundled.</summary>
+    public IAxisLoans? AxisLoans { get; init; }
+
+    /// <summary>Developer Mode with the caller's MyAxis sign-in; null for packages that are not bundled.</summary>
+    public IAxisDeveloperMode? AxisDeveloperMode { get; init; }
+
     public bool Has(string permission) => Caller.Caller.Has(permission);
 
     public Task RequireCurrentDeviceAccessAsync(string permission, Guid deviceId, CancellationToken ct) =>
@@ -484,6 +490,12 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
         {
             guard.Check("AutoAdd");
             return inner.WatchFactoryNew(found);
+        }
+
+        public Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct)
+        {
+            guard.Check("AutoAdd");
+            return inner.RemoveAsync(deviceId, source, ct);
         }
     }
 

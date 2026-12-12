@@ -38,6 +38,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
     private readonly ConcurrentDictionary<string, PluginSlots> _gates = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly RunAxisDownloads? _axisDownloads;
+    private readonly RunAxisDeveloperMode? _axisDeveloperMode;
     private int _disposed;
 
     public TaskEngine(
@@ -72,6 +73,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
         _time = timeProvider ?? TimeProvider.System;
         _feed = new TaskChangeFeed(_logger);
         _axisDownloads = _options.AxisDownloads is { } source ? new RunAxisDownloads(source, _time, _logger, _shutdown.Token) : null;
+        _axisDeveloperMode = _options.AxisServices is { } services ? new RunAxisDeveloperMode(services, _time, _logger, _shutdown.Token) : null;
     }
 
     /// <summary>Raised synchronously for every task change. Handlers must be fast and must not throw.</summary>
@@ -493,6 +495,24 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
     public bool Cancel(Guid taskId)
     {
         return _active.TryGetValue(taskId, out var task) && task.Cancel();
+    }
+
+    /// <summary>
+    /// Requests the cancellation of every queued or running task of the device (a device that is removed by the host, e.g. a
+    /// loan camera at the loan's end). Returns how many were asked to stop.
+    /// </summary>
+    public int CancelForDevice(Guid deviceId)
+    {
+        var cancelled = 0;
+        foreach (var task in _active.Values)
+        {
+            if (task.DeviceIds.Contains(deviceId) && task.Cancel())
+            {
+                cancelled++;
+            }
+        }
+
+        return cancelled;
     }
 
     /// <summary>Whether the task is queued or running.</summary>
@@ -1132,6 +1152,9 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
                 var axisDownloads = task.Caller is { } starter && _axisDownloads is { } downloads
                     ? await downloads.ForAsync(task.BatchId, starter.UserId, ct).ConfigureAwait(false)
                     : null;
+                var axisDeveloperMode = task.Caller is { } devStarter && task.Registration.Origin.Bundled && _axisDeveloperMode is { } developerMode
+                    ? await developerMode.ForAsync(task.BatchId, devStarter.UserId, devStarter.UserName, ct).ConfigureAwait(false)
+                    : null;
                 var vapix = await _vapix.CreateAsync(deviceId, ct).ConfigureAwait(false);
                 var context = new TaskExecutionContext(
                     task.Id,
@@ -1150,6 +1173,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
                         ? new TaskCallContext(owner, ownerView, _vapix, ForView(ownerView, owner))
                         : null,
                     AxisDownloads = axisDownloads,
+                    AxisDeveloperMode = axisDeveloperMode,
                     ResultFiles = _options.ResultFiles,
                     OwnerId = task.Caller?.UserId,
                 };

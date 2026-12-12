@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": 12345,
+      "status": 1,
+      "created_at": "2025-10-04T10:42:30.747Z",
+      "loan_start": "2025-10-04T10:42:29.000Z",
+      "loan_end": "2025-10-04T11:42:29.000Z",
+      "username": "VLTuser",
+      "password": "Redacted1",
+      "selected_firmware": "11.11.169",
+      "started_at": "2025-10-04T10:42:30.000Z",
+      "loanable": {
+        "device_map_id": 90,
+        "model": "AXIS Q8752-E",
+        "display_name": "",
+        "internal_ip": "10.20.41.10:13108",
+        "external_ip": "192.168.2.43",
+        "image_url": "images/devices/AXIS_Q8752-E.png",
+        "type": "Bispectral Zoom PTZ Camera",
+        "id": 1234,
+        "portcast_device": null
+      },
+      "meta": []
+    }
+  ],
+  "meta": []
+}

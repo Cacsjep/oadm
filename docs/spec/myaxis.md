@@ -123,6 +123,34 @@ Server SDK, default interface members (`plugins.md`): `ctx.AxisDownloads` of a t
   the waiting user's own session. A task the system started gets no `AxisDownloads` (null).
 - Testing: `FakeAxisDownloads` of `Oadm.Sdk.Testing` (files by URL, `Expire()`, `Failure`), `FakeTaskContext.AxisDownloads`.
 
+Since SDK 0.17.0 ([development-center.md](development-center.md)), for bundled plugins only (null for every other
+package, for an MCP access key and for tasks the system started):
+
+- `call.AxisLoans` (`IAxisLoans`, page calls and the calls of `IUserCalls`): `ProductsAsync`, `LoansAsync` (never a
+  password), `CreateAsync`, `ReturnAsync`, `PasswordAsync` (for Copy password only), `AddToOadmAsync` (the loan's camera
+  like Add manually at `https://195.60.68.14:<4xxxx>` on HTTPS only, the loan's user and password as the device's own
+  credential, never in the credential list, the given tags, the RTSP port `3xxxx` in `Devices.RtspPorts`; a device at that
+  address or with that serial number keeps its record: `AlreadyManaged` with its id; audited "Added loan camera" as the
+  user). `call.AxisDeveloperMode` and `ctx.AxisDeveloperMode` of a task (`IAxisDeveloperMode`): `GetAppAsync(serial,
+  oak)` (`validateoak`, then `device`; the answer must be a gzip'd `.eap`, a file name of letters, digits, `._-` ending
+  in `.eap`, else `developer_mode_<serial>.eap`), `VendorIdAsync` (`manifestinfo`, read defensively: the first
+  "vendorId"-like field at any depth). `IDeviceAutoAdd.RemoveAsync`: the device's queued and running tasks cancelled
+  (`TaskEngine.CancelForDevice`), its RTSP port dropped, removed, audited "Removed devices" with the source.
+- Host: `MyAxisServices` (`Oadm.Core/MyAxis`) over `AxisServiceClient`; `HasSession` read when the call or the run's
+  first task is built (`RunAxisDeveloperMode`, once per run and user like `RunAxisDownloads`), then what the last call
+  learned. The session goes only to `AxisServiceUrls` (HTTPS, port 443, exactly the three bases of
+  [development-center.md](development-center.md) "Axis services", nothing above or beside them), as the one `Cookie`
+  header, `AxisComHandler` (no cookies, no redirects). 60 s for a whole answer, JSON at most 4 MB, an app at most 64 MB.
+- A refusal of the session (401, 403, a redirect to a login page) marks the sign-in expired like a download
+  (`AxisServiceTexts.Expired`, `SignInExpired`); for Developer Mode only when both services refuse: the partner service
+  first, the community one after its refusal, the service that took the session kept for the user's next calls. Axis's
+  `success: false` is `AxisServiceException` "Axis refused the request: <Axis's message>."; any other failure "Axis could
+  not be reached: <reason>.". No sign-in: `AxisServiceTexts.SignIn`, nothing sent.
+- Audit (the user, never the session, a password or the key): "Loaned device", "Returned loaned device", "Showed loan
+  password", "Requested Developer Mode app" (target the serial number).
+- Tests: `AxisLoanJsonTests` (recorded answers in `tests/Oadm.Core.Tests/Fixtures/MyAxis`), `MyAxisServicesTests`,
+  `AxisServicesGateTests`, `LoanCameraTests`. Testing fakes: `FakeAxisLoans`, `FakeAxisDeveloperMode`.
+
 Client SDK: `ITaskDialogContext.MyAxis` with `IsSignedIn` and `SignInAsync()` (opens the sign-in window), so a dialog can
 offer Sign in to MyAxis.
 
