@@ -364,7 +364,7 @@ internal sealed class Rig : IAsyncDisposable
     public FakeCallContext Admin => Ctx.CallAsAllDevices();
 
     /// <summary>A rig with <paramref name="cameras"/> ALPV cameras (not added to the plugin yet) and a log folder.</summary>
-    public static async Task<Rig> StartAsync(int cameras = 1, bool withLog = true, Action<FakeCoreContext>? setup = null)
+    public static async Task<Rig> StartAsync(int cameras = 1, bool withLog = true, Action<FakeCoreContext>? setup = null, IReadOnlyList<TimeSpan>? backoff = null)
     {
         var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
         time.SetLocalTimeZone(TimeZoneInfo.Utc);
@@ -382,7 +382,7 @@ internal sealed class Rig : IAsyncDisposable
             await ctx.PluginSettings.SetAsync(LicensePlatesPlugin.SettingsKey, PluginJson.Serialize(new LicensePlateSettings { Folder = Path.Combine(folder, "log") }, LicensePlatesJson.Options), CancellationToken.None);
         }
 
-        var plugin = new LicensePlatesPlugin(new CameraOptions { RequestTimeout = TimeSpan.FromSeconds(30) }, time);
+        var plugin = new LicensePlatesPlugin(new CameraOptions { RequestTimeout = TimeSpan.FromSeconds(30), Backoff = backoff ?? new CameraOptions().Backoff }, time);
         await plugin.StartAsync(ctx, CancellationToken.None);
         return new Rig(ctx, plugin, publisher, time, folder);
     }

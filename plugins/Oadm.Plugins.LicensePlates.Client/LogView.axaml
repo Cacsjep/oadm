@@ -62,7 +62,7 @@
             <ui:FilterButton x:Name="FilterButton" Filters="{Binding Filters}" />
           </ui:ToolbarOverflowPanel>
           <!-- The filter chips right after Filter (its text opens its editor, x removes it), Clear filters last. -->
-          <ui:FilterBar x:Name="FilterRow" Margin="8,0,0,0" VerticalAlignment="Center" Filters="{Binding Filters}" />
+          <ui:FilterBar x:Name="FilterRow" Filters="{Binding Filters}" />
         </DockPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
           <ui:ColumnChooserButton x:Name="ColumnChooser" Columns="{Binding Columns.Choosable}" />

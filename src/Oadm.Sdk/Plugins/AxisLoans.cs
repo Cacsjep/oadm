@@ -147,6 +147,9 @@ public static class AxisServiceTexts
     /// <summary>The sign-in expired.</summary>
     public const string Expired = AxisDownloadTexts.Expired;
 
+    /// <summary>SDK 0.17.0: Axis refused the call (403) but the sign-in is valid: the account lacks access to the service.</summary>
+    public const string NoAccess = "Your MyAxis account has no access to this Axis service.";
+
     /// <summary>Older hosts.</summary>
     public const string NotSupported = "This server cannot reach the Axis loan and Developer Mode services. Update OADM.";
 }

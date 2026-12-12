@@ -141,8 +141,9 @@ package, for an MCP access key and for tasks the system started):
   learned. The session goes only to `AxisServiceUrls` (HTTPS, port 443, exactly the three bases of
   [development-center.md](development-center.md) "Axis services", nothing above or beside them), as the one `Cookie`
   header, `AxisComHandler` (no cookies, no redirects). 60 s for a whole answer, JSON at most 4 MB, an app at most 64 MB.
-- A refusal of the session (401, 403, a redirect to a login page) marks the sign-in expired like a download
-  (`AxisServiceTexts.Expired`, `SignInExpired`); for Developer Mode only when both services refuse: the partner service
+- A refusal of the session (401, a redirect to a login page) marks the sign-in expired like a download
+  (`AxisServiceTexts.Expired`, `SignInExpired`); 403 only says the account has no access (`AxisServiceTexts.NoAccess`)
+  and keeps the sign-in for downloads (decision 2026-12-12); for Developer Mode only when both services refuse: the partner service
   first, the community one after its refusal, the service that took the session kept for the user's next calls. Axis's
   `success: false` is `AxisServiceException` "Axis refused the request: <Axis's message>."; any other failure "Axis could
   not be reached: <reason>.". No sign-in: `AxisServiceTexts.SignIn`, nothing sent.

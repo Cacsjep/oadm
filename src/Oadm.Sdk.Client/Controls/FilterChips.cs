@@ -276,6 +276,8 @@ public sealed class FilterBar : WrapPanel
     public FilterBar()
     {
         Orientation = Orientation.Horizontal;
+        Margin = new Thickness(8, 0, 0, 0); // in the toolbar row, right after Filter (docs/spec/visual-style.md)
+        VerticalAlignment = VerticalAlignment.Center;
         ItemSpacing = 8;
         LineSpacing = 8;
         IsVisible = false;

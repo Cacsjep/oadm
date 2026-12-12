@@ -234,7 +234,8 @@ public sealed class PluginTests
     [Fact]
     public async Task After_a_connected_session_breaks_the_first_wait_is_1_second_again()
     {
-        await using var rig = await Rig.StartAsync();
+        // 1 s, then 1 h: a wait that did not start again at the first would never end while the clock moves 1 s per look.
+        await using var rig = await Rig.StartAsync(backoff: [TimeSpan.FromSeconds(1), TimeSpan.FromHours(1)]);
         var camera = rig.Camera(0);
         camera.Refuse = new HttpRequestException("No route to host");
         await rig.CallAsync(LicensePlatesMethods.AddCameras, new DevicesRequest([rig.Id(0)]));
@@ -257,8 +258,16 @@ public sealed class PluginTests
         camera.Drop();
         await Eventually.TrueAsync(() => !camera.IsConnected, "the session broke");
         await Eventually.TrueAsync(() => rig.Plugin.Runtime!.StateOf(rig.Id(0)).LostSince is not null, "the loss is seen");
-        rig.Time.Advance(TimeSpan.FromSeconds(1));
-        await Eventually.TrueAsync(() => camera.IsConnected && camera.Connections > connections, "connected again after 1 s");
+        await Eventually.TrueAsync(() =>
+        {
+            if (camera.IsConnected && camera.Connections > connections)
+            {
+                return true;
+            }
+
+            rig.Time.Advance(TimeSpan.FromSeconds(1)); // the wait may start after the loss is seen: move on until it ends
+            return false;
+        }, "connected again after the first wait");
     }
 
     [Fact]

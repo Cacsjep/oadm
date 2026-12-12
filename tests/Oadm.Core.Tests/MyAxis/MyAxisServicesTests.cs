@@ -170,7 +170,6 @@ public sealed class MyAxisServicesTests : IAsyncLifetime, IDisposable
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, null)]
-    [InlineData(HttpStatusCode.Forbidden, null)]
     [InlineData(HttpStatusCode.Found, "https://www.axis.com/login?return=x")]
     public async Task ARefusedSessionExpiresTheSignInLikeTheDownloads(HttpStatusCode status, string? location)
     {
@@ -184,6 +183,21 @@ public sealed class MyAxisServicesTests : IAsyncLifetime, IDisposable
         Assert.False(loans.HasSession);
         Assert.False(await _sessions.HasSessionAsync(_anna, Ct));
         Assert.True((await _sessions.GetStateAsync(_anna, Ct)).Expired);
+    }
+
+    [Fact]
+    public async Task AForbiddenServiceSaysSoAndKeepsTheSignIn()
+    {
+        _axis.Respond = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+        var (loans, developerMode) = await AnnaAsync();
+
+        var error = await Assert.ThrowsAsync<AxisServiceException>(() => loans.LoansAsync(Ct));
+        Assert.Equal(AxisServiceTexts.NoAccess, error.Message);
+        Assert.False(error.SignInExpired);
+
+        await Assert.ThrowsAsync<AxisServiceException>(() => developerMode.VendorIdAsync(Ct)); // partner and community refuse
+        Assert.True(await _sessions.HasSessionAsync(_anna, Ct));
+        Assert.False((await _sessions.GetStateAsync(_anna, Ct)).Expired);
     }
 
     [Fact]

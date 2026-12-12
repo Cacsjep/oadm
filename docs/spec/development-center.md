@@ -49,7 +49,8 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
   (`https://acap-sp-ext-api.axis.com/ebizz-acap-web/api/`, page axis.com/partner_pages/compatible_applications,
   tab Developer Mode), everyone else the community one (`https://acap-community.axis.com/ebizz-acap-community-web/api/`,
   page www.axis.com/support/acap-developer-mode); both answer 401 without a session. OADM tries the partner service
-  first and, when it refuses the session (401, 403), the community service; when both refuse, the sign-in has expired.
+  first and, when it refuses the session (401, 403), the community service; when both refuse with 401 or a login page,
+  the sign-in has expired; with 403 the account has no access and the sign-in stays.
   - `POST validateoak` `{serial, oak}`, `POST device` `{serial, oak}` (the `.eap`, file name in `Content-Disposition`),
     `GET manifestinfo` (the vendor ID unsigned apps must use).
 - **On the camera**: `oak.cgi` `getOAK` (API `oak` 1.x, Administrator; the camera needs direct internet access, a proxy

@@ -320,11 +320,17 @@ public sealed partial class MyAxisServices(
         }
     }
 
-    /// <summary>A refused session marks the sign-in expired; any other failure says what Axis answered.</summary>
+    /// <summary>
+    /// A refused session (401, a login page) marks the sign-in expired; 403 says the account has no access and keeps it; any
+    /// other failure says what Axis answered.
+    /// </summary>
     private async Task CheckAsync(UserState user, string session, AxisServiceAnswer answer)
     {
         switch (answer.Answer)
         {
+            case AxisAnswer.SignInNeeded when answer.StatusCode == (int)System.Net.HttpStatusCode.Forbidden:
+                // Forbidden: the account lacks access (a partner service); the sign-in stays for downloads (decision 2026-12-12).
+                throw new AxisServiceException(AxisServiceTexts.NoAccess, signInExpired: false);
             case AxisAnswer.SignInNeeded:
                 LogExpired(user.UserId);
                 user.HasSession = false;
