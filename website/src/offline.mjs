@@ -1,5 +1,5 @@
 // The offline docs of the client's Help (docs/spec/help.md "Docs build"): OADM_DOCS_OFFLINE=1 (npm run build:offline)
-// builds the user docs only. The developer docs, the SDK reference, the landing page with the intro video and Get started
+// builds the user docs only. The developer docs, the SDK reference, the start page and Get started
 // (install and first start: read before OADM runs) stay on oadm.app: they are not built, and links to them go to oadm.app. Without the flag every export changes nothing.
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, posix, sep } from 'node:path';
@@ -47,9 +47,9 @@ async function linkOnline(out) {
 	return changed;
 }
 
-// Files of public/ only the landing page uses (the intro video and its poster; the shared-link picture is read from
-// oadm.app): removed from the offline output, public/ itself stays as it is.
-const landingFiles = ['intro.mp4', 'intro-poster.jpg', 'og-image.png'];
+// Files of public/ only the online site uses (the shared-link picture is read from oadm.app): removed from the offline
+// output, public/ itself stays as it is.
+const landingFiles = ['og-image.png'];
 
 export const offlineIntegrations = offline
 	? [

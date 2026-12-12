@@ -63,4 +63,4 @@ shows it on the **About** page.
 ## Support
 
 Questions and bugs: [GitHub issues](https://github.com/Cacsjep/oadm/issues). OADM is open source, made with the support of
-Blickholm GmbH, which offers Enterprise Support: https://blickholm.com/contact.
+Blickholm GmbH, which offers Enterprise Support: https://blickholm.com/products/oadm-sla.
