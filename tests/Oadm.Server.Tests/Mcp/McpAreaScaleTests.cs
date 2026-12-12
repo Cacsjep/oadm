@@ -21,6 +21,7 @@ public sealed class McpAreaScaleTests(ITestOutputHelper output)
     public async Task TaggingAndComplianceAt100000DevicesStayFastAndUnder32Kb()
     {
         await using var server = await McpTestServer.StartAsync();
+        await ServerScale.StopPollingAsync(server.Host); // the filters below count the seeded Unreachable devices
         await ServerScale.SeedDevicesAsync(server.Host);
         var key = await server.CreateKeyAsync();
 

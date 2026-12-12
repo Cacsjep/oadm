@@ -5,6 +5,8 @@ using Google.Protobuf;
 using Grpc.Core;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 using Oadm.Core.Devices;
 using Oadm.Core.Persistence;
@@ -13,6 +15,7 @@ using Oadm.Core.Tasks;
 using Oadm.Sdk.Devices;
 using Oadm.Sdk.Plugins;
 using Oadm.Sdk.Vapix;
+using Oadm.Server.Devices;
 using Oadm.Server.Tasks;
 using Oadm.Server.Tests.Support;
 
@@ -74,6 +77,15 @@ internal static class ServerScale
         return ids;
     }
 
+    /// <summary>
+    /// Stops the device polling of <paramref name="host"/> (status rounds, full refresh rounds, the refresh queue) so the seeded
+    /// statuses stay as seeded. Its first status round starts <see cref="DevicePollingService.RoundPause"/> (60 s) after the host
+    /// started and asks every device over the <see cref="FakeAxisNetwork"/>, which knows none of the seeded ones: all of them
+    /// turn Unreachable while the round ends. A scale test that runs longer than that on a slower machine would count them.
+    /// </summary>
+    public static Task StopPollingAsync(TestServerHost host) =>
+        host.Services.GetServices<IHostedService>().OfType<DevicePollingHostedService>().Single().StopAsync(CancellationToken.None);
+
     /// <summary>Ten menu task plugins with typical CanRun checks (status and an API) and their reasons.</summary>
     public static void RegisterPlugins(TestServerHost host, int count = Plugins, string? lastApi = null)
     {
@@ -120,6 +132,7 @@ public sealed class ScaleServerFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Host = await TestServerHost.StartAsync();
+        await ServerScale.StopPollingAsync(Host); // the tests count the seeded statuses
         DeviceIds = await ServerScale.SeedDevicesAsync(Host);
         ServerScale.RegisterPlugins(Host);
         var start = DateTimeOffset.UtcNow.AddDays(-1);
