@@ -28,6 +28,7 @@ public sealed partial class ArchitectureTests
         ["TaskPluginQueries.QueryAsync"] = "the device id is resolved through the PluginCaller's view (outside = NOT_FOUND); the overload without a caller is system work and tests",
         ["EventLog.Write"] = "the writer of the rule engine and the action runner (system work); EventService is for users with all devices only (AccessRule.AllDevices)",
         ["ActionRunner.TestAsync"] = "Test of an action: EventService is for users with all devices only (AccessRule.AllDevices)",
+        ["TaskEngine.CancelForDevice"] = "system work: the host removes a device (a loan camera at the loan's end) and its tasks stop; no user call reaches it",
         ["TaskEngine.RunAsync"] = "the raw-id form is the system ITaskRunner (ctx.System.Tasks, event rule actions; a group caller is refused outside the view); Run uses the ViewedDevices overload (converted in tasks)",
     };
 

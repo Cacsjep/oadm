@@ -60,6 +60,20 @@ public interface IAxisDeveloperMode
 public sealed record AxisDeveloperModeApp(string FileName, byte[] Content);
 
 /// <summary>A product of the Virtual Loan Tool.</summary>
+/// <param name="Id">The product's number in the Virtual Loan Tool.</param>
+/// <param name="Model">The model name, e.g. "AXIS P3265-LVE".</param>
+/// <param name="Type">The kind of device, as Axis names it (e.g. dome or bullet camera).</param>
+/// <param name="ImageUrl">A picture of the product, or null.</param>
+/// <param name="AxisOs">The AXIS OS version it runs when nothing else is chosen.</param>
+/// <param name="AxisOsVersions">The AXIS OS versions a loan can choose.</param>
+/// <param name="Platform">The chip, e.g. "ARTPEC-8".</param>
+/// <param name="Architecture">The CPU architecture, e.g. "aarch64".</param>
+/// <param name="Resolution">The image resolution, or null when Axis gives none.</param>
+/// <param name="SdCard">True when it has an SD card.</param>
+/// <param name="AudioIn">True when it has an audio input; null when Axis does not say.</param>
+/// <param name="ReleaseYear">The year it came out, or null.</param>
+/// <param name="Available">True when a loan can start now.</param>
+/// <param name="AvailableAt">When it is free again while it is not available, or null.</param>
 public sealed record AxisLoanProduct(
     int Id,
     string Model,
@@ -92,6 +106,21 @@ public enum AxisLoanStatus
 }
 
 /// <summary>A loan of the user. Never holds the password (<see cref="IAxisLoans.PasswordAsync"/>).</summary>
+/// <param name="Id">The loan's number in the Virtual Loan Tool.</param>
+/// <param name="ProductId">The loaned product's <see cref="AxisLoanProduct.Id"/>.</param>
+/// <param name="Model">The model name.</param>
+/// <param name="Type">The kind of device, as Axis names it.</param>
+/// <param name="ImageUrl">A picture of the product, or null.</param>
+/// <param name="AxisOs">The AXIS OS version the loan runs.</param>
+/// <param name="Status">Active, scheduled, upgrading, expired or returned.</param>
+/// <param name="Start">When the loan starts.</param>
+/// <param name="End">When the loan ends.</param>
+/// <param name="Host">The address the device is reached at.</param>
+/// <param name="HttpPort">The port of its web interface over HTTP.</param>
+/// <param name="HttpsPort">The port of its web interface over HTTPS.</param>
+/// <param name="RtspPort">The port of its video streams (RTSP).</param>
+/// <param name="SshPort">The port of SSH.</param>
+/// <param name="UserName">The user name to sign in on the device.</param>
 public sealed record AxisLoan(
     int Id,
     int ProductId,
