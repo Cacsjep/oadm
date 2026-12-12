@@ -219,7 +219,7 @@ devices that get an address. Per-OS setup and the manual test plan: plugin `READ
 `plugins/Oadm.Plugins.Pki` (+ `.Client`), id `oadm.pki`, rail page **PKI** (group Security, icon `shield`), always on.
 The package (one server and one client assembly, one `plugin.json`) also holds the core plugins **EST server**
 (`oadm.est`, `Est/`) and **802.1X server** (`oadm.radius`, `Radius/`), whose pages are tabs of the PKI page
-(`ICorePluginPage.TabOf`). Only these two servers need OADM PRO, PKI itself never does. Spec: `docs/spec/pki.md`.
+(`ICorePluginPage.TabOf`). The two servers are off by default and free like the rest. Spec: `docs/spec/pki.md`.
 
 PKI holds the CAs for device certificates (a root CA "OADM Root CA <server>" made on the first start, then an ordinary
 root CA; Create CA makes root and intermediate CAs, Import adds CAs, Delete takes any CA out of the list; every CA with
@@ -270,23 +270,21 @@ IEEE 802.1X, Renew certificates, View, Delete and Install certificates, Install 
   address go into a device certificate only when a user with all devices added the device
   (`IDeviceInfo.AddedByAllDevices`); else only its IP addresses and `axis-<serial>.local`.
 
-## EST server (core plugin of PKI, OADM PRO)
+## EST server (core plugin of PKI)
 
 `plugins/Oadm.Plugins.Pki/Est` (+ `Oadm.Plugins.Pki.Client/Est`), core plugin id `oadm.est`, its page the tab **EST
-server** of the PKI page, its own source-available `Est/LICENSE`. Off by default: **Turn on** / **Turn off** on its tab
-(stored choice); it runs, and opens TCP 9454, only while it is on and OADM PRO is active. Contributes the Security task
-**EST - Certificate Enrollment** (in the device menu only with OADM PRO). Spec: `docs/spec/est-server.md`; details:
+server** of the PKI page. Off by default: **Turn on** / **Turn off** on its tab (stored choice); it runs, and opens TCP
+9454, only while it is on. Contributes the Security task **EST - Certificate Enrollment**. Spec: `docs/spec/est-server.md`; details:
 `Est/README.md`.
 
 - Rules that must hold: only cameras that sign in with a certificate of a CA an EST sign-in CA policy of PKI names (the
   Axis device ID, or a valid certificate a CA made in OADM itself issued them, naming exactly one camera; to renew also
   the camera's current certificate from OADM, whatever CA of PKI issued it, an imported CA with its key too), that an
   Enrollment policy holds for the profile, and that OADM manages (at a site: through that site) get certificates; OADM
-  sets the names, never the request; the CA of the profile's issuing policy signs (no such CA, no PKI or no OADM PRO:
+  sets the names, never the request; the CA of the profile's issuing policy signs (no such CA or no PKI:
   503, nothing issued); unknown and disabled profiles look the same (404); no keys or requests are logged; a certificate
   PKI no longer accepts renews nothing (403 "Certificate deleted in OADM" or "Certificate replaced by a newer
-  certificate"); the plugin checks the license on every request, and changing or removing that check is not allowed by
-  its license.
+  certificate").
 - Roles: reading for everyone; Turn on, Turn off, Save and Delete all of the enrollments Admin (permission "Change the
   EST server", `oadm.est:manage`), audited.
 - Device groups: Turn on, Turn off, Save and Delete all only for users with all devices; a user with a group sees the
@@ -295,18 +293,17 @@ server** of the PKI page, its own source-available `Est/LICENSE`. Off by default
 - MCP ([mcp.md](mcp.md)): the read-only tool `oadm_est_enrollments` (the state and the enrollments of the caller's
   devices; while the server is off its state only). The task EST - Certificate Enrollment is offered through the task
   tools (Set up or Remove, the permission `enroll`; no clock answer: a camera whose clock is behind refuses); its plan
-  skips every camera while the EST server, OADM PRO or the CA is missing and says what cameras with IEEE 802.1X on and a
+  skips every camera while the EST server or the CA is missing and says what cameras with IEEE 802.1X on and a
   removed profile lose.
 - Page actions as tools (decision 2026-11-15, [mcp.md](mcp.md) "Page actions"), with the page's rights: `oadm_est_enrollments_clear`,
-  `oadm_est_enable` (Turn on with OADM PRO, Turn off), `oadm_est_settings_save`, `oadm_est_profile_save` and
+  `oadm_est_enable` (Turn on, Turn off), `oadm_est_settings_save`, `oadm_est_profile_save` and
   `oadm_est_profile_delete` (changes; the server must be on for the settings and profiles, as on the page).
 
-## 802.1X server (core plugin of PKI, OADM PRO)
+## 802.1X server (core plugin of PKI)
 
 `plugins/Oadm.Plugins.Pki/Radius` (+ `Oadm.Plugins.Pki.Client/Radius`), core plugin id `oadm.radius`, display name
-**802.1X server** (group Security, icon `lock`), its page the tab **802.1X server** of the PKI page, its own
-source-available `Radius/LICENSE`. Off by default: **Turn on** / **Turn off** on its tab (stored choice); it runs, and
-opens UDP 1812, only while it is on and OADM PRO is active. The switches' RADIUS server on UDP 1812 (Listen on) and at
+**802.1X server** (group Security, icon `lock`), its page the tab **802.1X server** of the PKI page. Off by
+default: **Turn on** / **Turn off** on its tab (stored choice); it runs, and opens UDP 1812, only while it is on. The switches' RADIUS server on UDP 1812 (Listen on) and at
 every site with switches (the node's relay); EAP-TLS with the server certificate from the CA of its 802.1X server
 policy; Sessions, Log, the event rule events "Device authenticated" and "Authentication failed"; its rules (its
 certificate, TLS, trusted CAs, VLAN, Block) are PKI's policies (`docs/spec/pki.md` "Policies"). Spec:
@@ -317,7 +314,7 @@ certificate, TLS, trusted CAs, VLAN, Block) are PKI's policies (`docs/spec/pki.m
   roots; nothing without PKI and its policies; client authentication; exactly one managed device unless the policy
   allows any device; at a site a device of that site; not on PKI's list of certificates no longer accepted; no Block
   policy holds it) are accepted; every Access-Request needs a valid Message-Authenticator; malformed packets and requests
-  of unknown senders are dropped, never answered; OADM PRO is checked on every request; shared secrets are stored only
+  of unknown senders are dropped, never answered; shared secrets are stored only
   encrypted, never logged and never sent to a page; keys are never logged.
 - Roles and device groups: reading for everyone with the page; Turn on, Turn off, saves and Delete all Admin (permission
   "Change the 802.1X server", `oadm.radius:manage`), audited, and only for users with all devices; the policies need

@@ -150,7 +150,7 @@ shows the chat.
   plugin preview: its plain fields and "3 devices". Server settings and services (decision 2026-11-15, docs/spec/mcp.md
   "Server settings and services as built": the Assistant can change what an administrator can in the client, always as a
   card the user runs) have theirs too: old → new per setting ("3 settings"), the MCP server and the Assistant itself (a
-  new API key is a secret field of the card), the PRO trial, Accept site nodes, Bind (the pairing code is a secret
+  new API key is a secret field of the card), Accept site nodes, Bind (the pairing code is a secret
   field), Replace with, Remove site, the trusted and new fingerprint per device, Delete all devices; Run is red when it
   turns MCP or the Assistant off, closes the site nodes, removes a site or deletes all devices. A plugin's change shows
   its plan's fields and its count ("1 policy").

@@ -61,9 +61,8 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
     **Vulnerabilities** (the list's size and date on its header; List with Check now, Update the list online).
   - **Server**: expander **Automatic backups** (the switch on its header; Backups kept, Password, Confirm password, Time);
     Backup file (Back up now, Restore from file); expander **Backups on the server** (the folder as hint, the count on its
-    header; one row per backup with Download, Restore, Delete); Listen URL; expander **OADM PRO** (the license state on its
-    header; License key with Import license, Remove license, Activate license; Try OADM PRO for 30 days with Start 30-day trial);
-    Server ID with Copy.
+    header; one row per backup with Download, Restore, Delete); Listen URL;
+    Server ID with Copy (commercial plugin licenses name it; from `Settings.server_id`).
   - **Support**: Support report (Create support report).
 - **Not on the page**: Server name (users do not change it, see the table above; AI agents still can through the settings
   tool, decision 2026-11-19), the always visible "Last automatic backup" chip and the last restore lines.
@@ -79,11 +78,10 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
   switch look, `docs/spec/visual-style.md`).
 - **Icons**: rows of a group have a 20 px icon in the accent (`Oadm.AccentHoverBrush`); rows inside an expander the normal
   16 px icon in the icon colour. All from `Icons.axaml`; added for this page (Lucide): `moon` (Appearance), `bellRing` (Tell me about new versions), `cpu`
-  (Decode video on the graphics card), `timer` (Scan timeout), `star` (OADM PRO), `archive` (Backups kept), `lockKeyhole`
+  (Decode video on the graphics card), `timer` (Scan timeout), `archive` (Backups kept), `lockKeyhole`
   (Confirm password), `fileArchive` (a backup in the list).
 - **Operators** see the server values as plain text with the same hints ("2 sec", "On"), no Save, no backup rows, no
-  Support, and "Only administrators can change server settings." under General; OADM PRO shows the state and, inside, the
-  trial line for non-administrators (`ProLicenseTexts.TrialAdminLine`) instead of the buttons.
+  Support, and "Only administrators can change server settings." under General.
 - **Waits**: `ui:ProgressRow` on the Backup file row while a backup, download, upload or restore runs and on the Support
   report row while the report is made, their buttons disabled meanwhile; outcome texts directly left of the buttons they
   report on.
@@ -144,8 +142,7 @@ Core `Oadm.Core.Backup` (`BackupFile`, `BackupArchive`), server `Oadm.Server.Bac
 - **Content** (`BackupArchive`): `manifest.json` (counts per area, plugin packages, plugin data folders), `oadm.db` (a
   consistent `VACUUM INTO` copy without the login sessions, the MCP access keys and MyAxis sign-ins), `master.key` (only inside the encrypted body; a backup restores
   on another computer and every stored password and plugin secret stays readable), `plugin-data/**` (files in use skipped).
-  Not in it: the server's TLS certificate (the target keeps its own), `install.json` (this installation's ID and the OADM
-  PRO trials started here, so a running trial never moves to another computer, `docs/spec/licensing.md` "Trial"), uploads,
+  Not in it: the server's TLS certificate (the target keeps its own), uploads,
   logs, License Plate Center's plate log (the folder chosen in its settings, never inside `plugin-data`; the folder
   setting is in the backup, the log is not), the optional plugins' files (`addons/`: the database holds their list, setting `AddOns.Installed`; after the restore
   their rows offer Install again, `docs/spec/add-ons.md` "Server").
@@ -205,7 +202,7 @@ details for a support request. No passwords are included." and **Create support 
   the data folder and the sizes of database, plugin data, uploads, backups and logs; the server settings of the Settings
   page; device counts by status, model and AXIS OS; counts of waiting devices, tags, event rules and compliance checks;
   tasks of the last 7 days by state and plugin; sites (name, online / offline / not bound, node version, last seen); plugin
-  packages (id, version, on or off) and load errors; the PRO license state and plan; the last automatic backup and restore.
+  packages (id, version, on or off) and load errors; the last automatic backup and restore.
 - **Never in it**: passwords, credentials, keys, the master key, tokens, the license key text, backup passwords, the
   database file (`SupportReportTests` seeds such values and scans every entry). The summary lists no device addresses or
   serial numbers; the logs are copied as they are and name devices by address and serial number (and the user names OADM

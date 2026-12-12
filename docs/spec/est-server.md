@@ -1,9 +1,9 @@
-# EST server (OADM PRO)
+# EST server
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 Code details: `plugins/Oadm.Plugins.Pki/Est/README.md`.
 
-A PRO part of the PKI package (core plugin `oadm.est`, `plugins/Oadm.Plugins.Pki/Est`; `docs/spec/pki.md` "One plugin"). OADM
+A part of the PKI package (core plugin `oadm.est`, `plugins/Oadm.Plugins.Pki/Est`; `docs/spec/pki.md` "One plugin"). OADM
 runs an EST server (RFC 7030) and sets up the cameras' own EST client, so every camera gets its certificates (HTTPS, IEEE
 802.1X, MQTT, RTSPS) from a CA of PKI and **renews them by itself**, also at sites (through a relay of the site node). A
 clean-room implementation from RFC 7030 and the Axis camera APIs. Who may enroll, which CA issues and the server's own
@@ -14,11 +14,10 @@ certificate are PKI's policies (EST server, Enrollment, EST sign-in CA and the i
 
 - **Turn on / Turn off** (`docs/spec/pki.md` "One plugin"): off by default; **Turn on** in the tab's off state
   (`ui:OffState`, "The EST server is off") stores the choice and starts the server (TCP 9454 opens), **Turn off** (left of
-  Save, confirmed) stops it. Without OADM PRO the off state reads "The EST server needs OADM PRO" with
-  `ProLicenseTexts.NeedsPro` ("Needs an OADM PRO license or trial.") and no Turn on. When the license ends the server stops:
-  enrolled cameras keep their certificates until they expire, renewals are refused while it is off. The task EST -
+  Save, confirmed) stops it. While it is off, enrolled cameras keep their certificates until they expire and renewals
+  are refused. The task EST -
   Certificate Enrollment fails while the server does not run ("The EST server is off. Turn it on on the EST server page.
-  Nothing was changed." or "OADM PRO is not active. Nothing was changed.").
+  Nothing was changed.").
 - **Tab "EST server"** of the PKI page: **Server** above **Profiles** in a left column (680 px, the same as the 802.1X tab:
   `ServerPageLayout`), **Enrollments** with Not renewed right, as high as the page; below 1,400 px of page width one column,
   Enrollments in a 480 px row below (`EstView.Arrange`).
@@ -26,7 +25,7 @@ certificate are PKI's policies (EST server, Enrollment, EST sign-in CA and the i
     sign in: there is no EST sign-in CA policy.", "No camera can enroll: there is no Enrollment policy.", the store's own
     texts), the warning when an address is not in the server certificate (see "Server certificate") and the relays that do
     not run ("EST server at <site>: waiting for approval in the OADM Site Node app"). The Save row: the link "4 policies
-    applied" (on a new server) left, the status left of Save ("Running on port 9454", "OADM PRO is not active.", "The PKI has
+    applied" (on a new server) left, the status left of Save ("Running on port 9454", "The PKI has
     no certificate authority.", the server certificate's problem from `docs/spec/pki.md` "Server certificates", or the
     listener's state, e.g. "Interface Ethernet 2 is not available").
   - **Profiles** (Add profile a flat toolbar button): name, use (HTTPS, IEEE 802.1X, MQTT, RTSPS), issuing policy (HTTPS
@@ -155,8 +154,8 @@ certificate are PKI's policies (EST server, Enrollment, EST sign-in CA and the i
   connection, headers 16 KB, body 64 KB, at most 32 trailer lines after a chunked body.
 - **Answers:** 401 no or no valid identity (also a CA no EST sign-in CA policy names for the operation), 403 not managed /
   other site / no enrollment policy / certificate of another camera / no longer accepted, 400 request unreadable or refused,
-  404 unknown (also a profile the device's Enrollment policy does not allow), 503 no OADM PRO ("OADM PRO is not active.") or
-  no CA (Retry-After 600; "The CA of this profile cannot issue certificates." when the CA of the profile's issuing policy
+  404 unknown (also a profile the device's Enrollment policy does not allow), 503 no
+  CA (Retry-After 600; "The CA of this profile cannot issue certificates." when the CA of the profile's issuing policy
   cannot issue).
 
 ## Server certificate
@@ -316,7 +315,7 @@ server whole when it serves a use OADM sets up.
 **AI agents** ([mcp.md](mcp.md) "Tasks"): Set up and Remove through the task tools with the same permission; no clock
 answer (a camera whose clock is behind refuses); the replacement of the network access certificate only when the agent
 asks for it, and the plan warns that such cameras drop off the network if the RADIUS server does not trust its CA.
-The server's page as tools (decision 2026-11-15, [mcp.md](mcp.md) "Page actions"): Turn on (OADM PRO) and Turn off, the
+The server's page as tools (decision 2026-11-15, [mcp.md](mcp.md) "Page actions"): Turn on and Turn off, the
 Server card's Save and a profile's save and delete, each a preview with the page's checks that writes nothing and a run with
 the page's rights (Administrator, "Change the EST server", users with all devices) and audit; the plans warn that Turn off
 and a new address or port stop the cameras' enrollments and renewals, and that a deleted profile's cameras can no longer
@@ -329,8 +328,5 @@ previous web server certificate, test certificates deleted).
 
 ## License of the code
 
-`plugins/Oadm.Plugins.Pki/Est` and `plugins/Oadm.Plugins.Pki.Client/Est` are under their own license
-(`plugins/Oadm.Plugins.Pki/Est/LICENSE`, one file for both; source-available: the
-source can be read, using the EST server needs an OADM PRO license; changing or removing the license check is not
-allowed). The rest of OADM, PKI included, stays Apache-2.0. The THIRD-PARTY notices name the part ("Except the part Est of
-the plugin oadm.pki").
+Apache-2.0 like the rest of OADM (`LICENSE` at the repository root). Until OADM 5.4 it had a draft source-available
+license of its own (OADM PRO); that license was removed in 5.5.

@@ -1,5 +1,5 @@
 // The offline docs of the client's Help (docs/spec/help.md "Docs build"): the site with OADM_DOCS_OFFLINE=1 (src/offline.mjs)
-// into dist-offline/, then checked: no page that stays on oadm.app (dev/, api/, start/, Activate), no intro video, Pagefind
+// into dist-offline/, then checked: no page that stays on oadm.app (dev/, api/, start/), no intro video, Pagefind
 // indexes none of them, and every link to a local path has its file. "npm run build:offline"; pages.yml runs it on every
 // deploy, release.yml for the installers. "--check" checks an existing dist-offline/ only.
 import { spawnSync } from 'node:child_process';
@@ -35,7 +35,7 @@ const walk = (dir) => {
 };
 walk(out);
 const fileSet = new Set(files);
-const onlineOnly = /^\/?(dev|api|start|activate)(\/|$)/;
+const onlineOnly = /^\/?(dev|api|start)(\/|$)/;
 
 if (!fileSet.has('index.html')) errors.push('index.html missing');
 for (const f of files) {

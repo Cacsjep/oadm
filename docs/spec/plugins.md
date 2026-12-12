@@ -366,9 +366,8 @@ The code: `src/Oadm.Sdk.Client/ClientPlugins.cs`, `ToolbarPlugins.cs`. Everythin
   (pages hide or lock what the role lacks, e.g. Save of the NTP / DHCP server), `GetLocalSetting` / `SetLocalSetting`
   (short texts a plugin keeps on this computer, `ClientSettings.PluginSettings`, at most 64 KB each; e.g. a page's last
   device choice), `IsPluginOn(packageId)` (from the client's package list, null when unknown; Dashboards' empty state),
-  `OpenAsync("plugin:" + id)` opens another plugin's page while it is on, `LicenseOf(packageId)`, `IsAdministrator` and
-  `StartProTrialAsync(ct)` (Start 30-day trial of OADM PRO from a page, `docs/spec/licensing.md` "Trial"; older hosts
-  false / NotSupportedException), `OpenDeviceRequested`, `RunTaskAsync(pluginId, deviceIds, ct)` (SDK 0.7.0: a task
+  `OpenAsync("plugin:" + id)` opens another plugin's page while it is on, `LicenseOf(packageId)`, `IsAdministrator` (older hosts
+  false), `StartProTrialAsync(ct)` (obsolete since SDK 0.17.0, returns the active state), `OpenDeviceRequested`, `RunTaskAsync(pluginId, deviceIds, ct)` (SDK 0.7.0: a task
   plugin on the given devices through the Devices page's `TaskPluginRunner`, dialog first, one task per device, the tasks
   pane opens; devices outside the client's mirror or that the plugin cannot run on are left out; a plugin off or not
   allowed for the role, or a closed page: null; older hosts NotSupportedException); its overload with `startView`
@@ -514,7 +513,7 @@ for server reports.
   recorded), `FakeDevice` (an `IDeviceInfo`, every value settable).
 - Contexts: `FakeTaskContext` (one task), `FakeActionContext` (one action run), `FakeCoreContext` (a core plugin: devices,
   a camera per device, settings, tasks, events), `FakeCallContext` (a user's call, with all devices or a device group),
-  `FakeComplianceContext` and `FakeComplianceQueryContext` (one compliance check), `FakeSettings`, `FakeProLicense`.
+  `FakeComplianceContext` and `FakeComplianceQueryContext` (one compliance check), `FakeSettings`.
 - Host services: `FakeEventPublisher` (the events a source fires or switches), `FakeDeviceScopes` (device groups),
   `FakeSites`, `FakeSite`, `FakeDeviceNetwork` and `FakePluginNetwork` with the in-memory relays (sites and sockets),
   `FakePluginJobs`, `FakePluginServices`, `FakeProtectedTags`, `FakeStreamProbes` (the server's measuring video streams),
@@ -581,7 +580,7 @@ what each version added is `website/src/content/docs/dev/compatibility.md`.
   locked file. Windows: a console run on the service's data folder (`oadm debug --installed`) finds the service's TLS key
   in the machine key store and keeps it (`ServerTlsCertificate.OpenWithNamedKey`), never a new certificate.
 - Plugin folder: `plugin.json` (id, version, minSdkVersion, displayName, description, optional `enabledByDefault`
-  (default true), `alwaysOn` (default false), `pro` (default false: an OADM PRO plugin, "OADM PRO plugins" below),
+  (default true), `alwaysOn` (default false), `pro` (ignored since 5.5, OADM PRO was removed),
   `siteSupport` and `sitePorts` (`docs/spec/sites.md`), `license` ("Plugin licenses" below)), `<Name>.Server.dll`,
   optional `<Name>.Client.dll`, private dependencies. SDK assemblies are shared from the host and never copied into the
   plugin folder.
@@ -642,26 +641,16 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
   VAPIX Commander, NTP server, DHCP server, Web View, Text overlays). Third-party plugins are switchable unless their manifest says
   otherwise.
 - Manifest `description` (`PluginOrigin.Description`): one short sentence shown on the Plugins page; every bundled plugin
-  has one (PKI adds a second: "802.1X and EST servers need OADM PRO.").
-- **OADM PRO plugins** (manifest `pro`, `PluginOrigin.Pro`; `docs/spec/licensing.md`): listed for everyone, on only while
-  OADM PRO is active (`PluginRegistry.ProActive`): `IsEnabled` is the stored choice (or default) **and** an active license,
-  so the choice is kept and a new license brings the plugin back. Turning one on without the license: `SetEnabled` throws,
-  `SetPackageEnabled` answers FAILED_PRECONDITION `ProLicenseTexts.NeedsPro` ("Needs an OADM PRO license or trial.").
-  When the license changes (imported, removed, ran out) `PluginActivation.FollowPro` starts or stops the core plugins.
-  Plugins page: without the license the tile has the line `NeedsPro` and a click does not turn it on but asks "<name>
-  needs an OADM PRO license or trial. Start the trial or import a license in Settings." with **Open Settings**, where
-  OADM PRO is; with it the tile is like any other. The client reloads the list after it imported or removed the
-  license. No bundled package is a PRO plugin.
-- **PRO parts of PKI** (`docs/spec/pki.md` "One plugin", `plugins/Oadm.Plugins.Pki/Servers/ServerSwitch.cs`): the EST
+  has one.
+- **Servers inside PKI** (`docs/spec/pki.md` "One plugin", `plugins/Oadm.Plugins.Pki/Servers/ServerSwitch.cs`): the EST
   server (`oadm.est`) and the 802.1X server (`oadm.radius`) are core plugins of the always-on PKI package. The core plugins
   always run; each server inside runs, and opens its port, only while its stored choice (plugin setting `serverOn` of its
-  core plugin, JSON true / false, none = off) is on **and** `ICorePluginContext.Pro` is active; it follows `Pro.Changed`
-  with the kept choice. Page methods `getServer` (everyone with the page; `ServerSwitchState` also says whether the trial
-  can still be started), `turnOn` (refused with `NeedsPro` without the license) and `turnOff` (Admin, the server's
+  core plugin, JSON true / false, none = off) is on. Page methods `getServer` (everyone with the page), `turnOn` and
+  `turnOff` (Admin, the server's
   "manage", users with all devices, audited); event topic `server`. Their tabs show only the off state while the server
-  does not run (`ui:OffState` with the status, **Turn on**, **Start 30-day trial** while the trial is available, **Turn
+  does not run (`ui:OffState` with the status, **Turn on**, **Turn
   off** for a server that is on but does not run; `plugins/Oadm.Plugins.Pki.Client/Servers/ServerOffStateView`), **Turn
-  off** left of Save while it runs (`Servers/ServerSwitchView`). The PKI row of the Plugins page has no PRO chip.
+  off** left of Save while it runs (`Servers/ServerSwitchView`).
 - **Plugin services** (`ICorePluginContext.Services`, `IPluginServices`: `Offer<T>`, `Withdraw<T>`, `Find<T>`; server
   `PluginServiceRegistry`): core plugins offer each other services. The contract is an SDK interface (plugins load in
   assembly contexts of their own, only SDK types are shared); one offer per interface (a second plugin's offer throws);
@@ -725,7 +714,7 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
   devices then add them to or remove them from devices (`docs/spec/tags.md` "Protected tags"). Each call replaces the
   plugin's set; `Protect(names, refusal, changeRefusal)` adds the text for a rename or delete, which the host refuses for
   every user while the plugin runs (allowed while it is stopped, faulted or off); `Protect` returns once the tag writes in
-  flight ended; the host keeps the set while the plugin is installed (also stopped, faulted, turned off, PRO lapsed, over a
+  flight ended; the host keeps the set while the plugin is installed (also stopped, faulted, turned off, over a
   restart) and forgets it only when the plugin is removed; a late call of a stopped plugin changes nothing. Null on older
   hosts: the plugin treats its tag rules as unsafe (the 802.1X server's tag rules then match nothing). Test fake:
   `FakeProtectedTags` (`FakeCoreContext.FakeProtectedTags`).
@@ -744,7 +733,7 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
   compliance types (`EnabledChanged`), and `PluginActivation.FollowAddedPackages` (the roles take its permissions with
   the defaults of a new permission, its license is checked, its core plugins start when it is on; its state is the stored
   choice, else its manifest default). `PluginActivation.AddedPackagesFollowed` completes once that is done; the add-on
-  installer waits for it before it reports Installed. The follow and the PRO sync end with a log line when the server
+  installer waits for it before it reports Installed. The follow ends with a log line when the server
   stops meanwhile (`AddedPackagesFollowed` never faults). A package is never unloaded while the server runs: Remove turns
   it off and its folder goes at the next start; until then it cannot be turned on (`SetPackageEnabled` refuses it with
   the Removed text). Tests: `tests/Oadm.Server.Tests/Plugins/RuntimePackageTests`.
@@ -793,8 +782,7 @@ Commercial plugins: OADM checks, the plugin decides. User and developer docs: `w
   status, reason, customer, issued, expires, features, limits, trial_ends, available_features); `SetPackageLicense(id,
   license)` and `RemovePackageLicense(id)` (Admin, audited "Entered plugin license" / "Removed plugin license";
   INVALID_ARGUMENT with the reason, NOT_FOUND, FAILED_PRECONDITION for a free plugin).
-- **Client**: Settings page, card License: "Server ID" + copy (`docs/spec/licensing.md`; `ServerSettings.server_id = 23`,
-  read only). Plugins page: the tile of a plugin that needs a license has one more line (no server ID, Settings shows it):
+- **Client**: Settings page, row "Server ID" + copy (`ServerSettings.server_id = 23`, read only). Plugins page: the tile of a plugin that needs a license has one more line (no server ID, Settings shows it):
   status chip (Licensed ok, Trial warning, else error; reason as tooltip), Enter / Change license, Remove (red,
   confirmed; a failure in red in the tile); a licensed package is listed even when always on. Dialog `Settings/PluginLicenseWindow`
   (`PluginLicenseViewModel`, single operation): server ID + copy, "License key" (one-line text box, mono), its hint = what
@@ -806,8 +794,9 @@ Commercial plugins: OADM checks, the plugin decides. User and developer docs: `w
   --key --plugin --server --customer [--expires] [--features] [--limit name=n]... [--out]` (`tools/Oadm.Tools`; `manage
   license ...` passes the arguments unchanged).
 - Tests: `tests/Oadm.Server.Tests/PluginLicenseTests`, `tests/Oadm.Tools.Tests`, `tests/Oadm.Client.Tests/PluginListTests`.
-- **OADM PRO**: `ICorePluginContext.Pro` and `ITaskExecutionContext.Pro` (`IProLicense`, DIM null): the server's OADM PRO
-  license for PRO plugins (`docs/spec/licensing.md`); test fake `FakeProLicense`.
+- **OADM PRO (removed in 5.5)**: `ICorePluginContext.Pro` and `ITaskExecutionContext.Pro` (`IProLicense`, obsolete) stay
+  for plugins built against older SDKs and always say active; `ProLicenseTexts`, `ProLicenseFile` and `FakeProLicense`
+  are gone.
 
 ## Plugin documentation
 

@@ -1,10 +1,10 @@
-# 802.1X server (OADM PRO)
+# 802.1X server
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 Code details: `plugins/Oadm.Plugins.Pki/Radius/README.md`.
 
-A PRO part of the PKI package (core plugin `oadm.radius`, `plugins/Oadm.Plugins.Pki/Radius`, its own source-available
-license like EST; `docs/spec/pki.md` "One plugin"). OADM answers the switches of the network as their **RADIUS server** and
+A part of the PKI package (core plugin `oadm.radius`, `plugins/Oadm.Plugins.Pki/Radius`, Apache-2.0 like the rest of
+OADM; `docs/spec/pki.md` "One plugin"). OADM answers the switches of the network as their **RADIUS server** and
 authenticates the cameras on the switch ports with **EAP-TLS** (IEEE 802.1X). It completes the certificate suite: PKI
 issues the camera's client certificate and installs the RADIUS server CA of its IEEE 802.1X certificate policy (task
 "Enable IEEE 802.1X"), EST renews it, the 802.1X server checks it when the camera plugs in. A clean-room implementation
@@ -28,16 +28,14 @@ certificate deleted on the PKI page is no longer accepted.
 
 - **Turn on / Turn off** (`docs/spec/pki.md` "One plugin"): off by default; **Turn on** in the tab's off state
   (`ui:OffState`, "Switch ports let only cameras with a trusted certificate into the network.") stores the choice and starts
-  the server (UDP 1812 opens), **Turn off** (left of Save, confirmed) stops it. Without OADM PRO the off state reads "The
-  802.1X server needs OADM PRO" with "Needs an OADM PRO license or trial." and no Turn on. While it does not run the tab
-  shows only the off state and reads nothing else. When the license ends the server stops answering (switches fall back to
-  their own rule).
+  the server (UDP 1812 opens), **Turn off** (left of Save, confirmed) stops it. While it does not run the tab
+  shows only the off state and reads nothing else, and switches fall back to their own rule.
 - **Tab "802.1X server"** of the PKI page: **Server** above **Switches** in a left column (680 px), **Sessions** right, as
   high as the page (one column on a narrow page; `RadiusView.Arrange`). Card headers like the Permissions page: the title
   and its buttons in one row ("Switches [Add switch]").
   - **Server:** **Listen on**, **Port** (UDP 1812), **Log entries kept** (1,000 to 50,000, default 5,000); the Save row:
     the link "N policies applied" left (802.1X server, 802.1X trusted CA, VLAN and Block policies, 3 on a new server; opens
-    PKI's Policies tab), the status chip ("Running on port 1812", "OADM PRO is not active.", "The PKI has no certificate
+    PKI's Policies tab), the status chip ("Running on port 1812", "The PKI has no certificate
     authority.", "The 802.1X server has no certificate. Choose one in its policy.", "The 802.1X server cannot use its
     certificate: it has ended." (`docs/spec/pki.md` "Server certificates"), "Port 1812 is used by another program." (`PortBindErrors.InUseText`, the one text of every plugin),
     "Interface Ethernet 2 is not available") and Turn off directly left of **Save** (the one accent button of the page).
@@ -144,8 +142,8 @@ certificate"); the OADM-sent form of a certificate alert says "Client certificat
 
 - **RADIUS** (RFC 2865) on UDP 1812 (setting), Access-Request / Access-Challenge / Access-Accept / Access-Reject; **EAP over
   RADIUS** (RFC 3579): EAP-Message split into 253-byte attributes, the `State` attribute ties the round trips.
-  **Status-Server** (RFC 5997) answered while the server can authenticate; without a server certificate (no CA) or without
-  OADM PRO it is silently discarded, so the switch fails over (RFC 5997 4.2). No accounting (1813).
+  **Status-Server** (RFC 5997) answered while the server can authenticate; without a server certificate (no CA) it is
+  silently discarded, so the switch fails over (RFC 5997 4.2). No accounting (1813).
 - **Message-Authenticator** (RFC 3579, BlastRADIUS hardening): required on every Access-Request (a request without it or
   with a wrong one is dropped and counted as "Wrong secret" on the switch), sent first in every answer. An Access-Request
   with neither EAP-Message nor Message-Authenticator is a MAC address or password check, not 802.1X (RFC 3579 3.2 requires
@@ -326,7 +324,7 @@ after saving (Edit shows them empty, "Leave empty to keep the current secret"). 
 reason, never secrets or key material. The switches, settings and log are part of the encrypted backup (plugin settings and
 records, `docs/spec/settings-backup.md`).
 
-AI agents (decision 2026-11-15, [mcp.md](mcp.md) "Page actions") turn the server on (OADM PRO) and off, save its settings
+AI agents (decision 2026-11-15, [mcp.md](mcp.md) "Page actions") turn the server on and off, save its settings
 and the switches, each a preview that writes nothing and a run with the page's rights and audit. A switch's shared secret
 never passes through the model: the person enters it through the secret channel, or the run generates it and hands it out
 once as a file over a download link; the plan warns that a new secret must be set on the switch too.
@@ -427,8 +425,7 @@ or UI; the server part feeds it datagrams. Tests: `tests/Oadm.Plugins.Radius.Tes
 camelCase with enums as camelCase strings; linked into the client part).
 
 - **Wiring** (`RadiusPlugin`, `RadiusHost`, `RadiusService`): PKI's CA through
-  `ctx.Services.Find<IDeviceCertificateAuthority>()` each time, OADM PRO through `ctx.Pro` on every datagram (none answered
-  without it). Listener `ctx.Network.ListenUdpAsync(port, "802.1X server", addresses)` (the addresses of the Listen on
+  `ctx.Services.Find<IDeviceCertificateAuthority>()` each time. Listener `ctx.Network.ListenUdpAsync(port, "802.1X server", addresses)` (the addresses of the Listen on
   interface; with All interfaces the addresses of every card that is up, each on its own socket, so the answer leaves from
   the address the switch sent to, as switches check (RFC 2865 3, RFC 5080 2.2.1), plus the loopback addresses (a test on
   the server itself); no card with an address: every address). Every 5 s a cheap check of the addresses (the list of the
@@ -525,7 +522,7 @@ camelCase with enums as camelCase strings; linked into the client part).
   (`ViewerScopes`, the status only), `switches` to users with all devices only, `logCleared` to every page.
 - **Tests:** `tests/Oadm.Plugins.Radius.Tests` `ServerTests` (end to end through the in-memory listener and relays with a
   BouncyCastle camera: accept TLS 1.2 and 1.3 and the device ID, every refusal, removed device, MAC warning, sites, switches
-  added and removed while sessions run, wrong secret, no PRO, no CA, server certificate, previous CA, secrets, input rules,
+  added and removed while sessions run, wrong secret, no CA, server certificate, previous CA, secrets, input rules,
   host names, the server policy's minimum version, Listen on, the log), `HardeningTests` (a sibling CA under the enterprise
   root, PKI gone, a group user's state and switches, requests without EAP, the device list after a miss, a CA change during
   maintenance, stable server certificate names, one socket per address, the log search in local time, Delete all during a

@@ -2,8 +2,7 @@
 // Landing page: one card per plugin with a picture of its page (from the headless tests), its name and one sentence.
 // A click opens a detail window with the large picture and a link to the plugin's docs page (without JavaScript the
 // card is that link). The first rows show, the rest behind "Show all" (Reveal). Order as in the navigation rail. `path` for a page outside tools/.
-// `pro`: the tool needs OADM PRO (a PRO badge next to the name). `community`: a community plugin, its author (a
-// COMMUNITY badge next to the name).
+// `community`: a community plugin, its author (a COMMUNITY badge next to the name).
 import { Image, getImage } from 'astro:assets';
 import Reveal from './Reveal.astro';
 import compliance from '../assets/screens/compliance-page.png';
@@ -40,8 +39,8 @@ const plugins = [
 	{ name: 'Text overlays', path: 'tasks/text-overlays', image: overlays, text: 'Date, time or camera name on hundreds of cameras at once, or copied from one camera.' },
 	{ name: 'NTP server', page: 'ntp-server', image: ntp, text: 'The time for every device, from this server.' },
 	{ name: 'DHCP server', page: 'dhcp-server', image: dhcp, text: 'Addresses for sites without infrastructure. New Axis devices add themselves.' },
-	{ name: 'EST server', page: 'est-server', image: est, pro: true, text: 'Cameras get their certificates from OADM and renew them by themselves.' },
-	{ name: '802.1X server', page: 'radius-server', image: radius, pro: true, text: 'Only your cameras get onto the network: the switch ports ask OADM.' },
+	{ name: 'EST server', page: 'est-server', image: est, text: 'Cameras get their certificates from OADM and renew them by themselves.' },
+	{ name: '802.1X server', page: 'radius-server', image: radius, text: 'Only your cameras get onto the network: the switch ports ask OADM.' },
 	{ name: 'VAPIX Commander', page: 'vapix-commander', image: commander, text: 'Any VAPIX command, rolled out to hundreds of devices.' },
 	{ name: 'Event rules', page: 'event-rules', image: rules, text: 'Switch a relay, send an email or a command when something happens.' },
 	{ name: 'Device triggers', page: 'device-triggers', image: triggers, text: 'Any event of your devices in event rules.' },
@@ -73,7 +72,7 @@ const large = await Promise.all(plugins.map(async (p) => (await getImage({ src: 
 				<Image src={p.image} alt={`${p.name} page of OADM`} width={720} />
 			</span>
 			<span class="plugin-body">
-				<span class="plugin-title"><strong>{p.name}</strong>{p.pro && <small class="plugin-pro">PRO</small>}{p.community && <small class="plugin-community" title={`Community plugin by ${p.community}`}>COMMUNITY</small>}</span>
+				<span class="plugin-title"><strong>{p.name}</strong>{p.community && <small class="plugin-community" title={`Community plugin by ${p.community}`}>COMMUNITY</small>}</span>
 				<span class="plugin-text">{p.text}</span>
 			</span>
 		</a>
@@ -171,17 +170,6 @@ const large = await Promise.all(plugins.map(async (p) => (await getImage({ src: 
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-	}
-	/* Needs OADM PRO */
-	.plugin-pro {
-		padding: 0.05rem 0.4rem;
-		border: 1px solid var(--sl-color-accent);
-		border-radius: 4px;
-		color: var(--sl-color-accent-high);
-		font-size: var(--sl-text-xs);
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		line-height: 1.4;
 	}
 	.plugin-community {
 		padding: 0.05rem 0.4rem;

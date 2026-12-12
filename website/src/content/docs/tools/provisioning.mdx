@@ -249,14 +249,14 @@ Gives the camera its certificate. The camera's clock is checked first: a camera 
 certificate.
 
 - **Certificate**: **From a PKI policy** installs a certificate of [PKI](../pki/) and turns on HTTPS.
-  **EST enrollment (OADM PRO)** sets up enrollment with the [EST server](../est-server/), so the camera renews by itself.
+  **EST enrollment** sets up enrollment with the [EST server](../est-server/), so the camera renews by itself.
 - **Policy**: the HTTPS certificate policy of PKI that issues the certificate. With only one policy it is chosen
   already.
 
 Results:
 
 - Success: "Certificate installed, HTTPS on." or "EST enrollment set up."
-- Error: the reason, for example "OADM PRO is not active. Nothing was changed." for EST without OADM PRO.
+- Error: the reason, for example that the camera's clock is behind.
 
 ### 802.1X
 

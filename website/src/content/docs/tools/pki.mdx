@@ -18,8 +18,8 @@ Open **PKI** in the navigation (group Security). The page has four tabs:
 - **Certificates**: the CAs and every certificate OADM uses.
 - **Policies**: the rules. Which certificate a device gets, which certificates get onto the network, when a certificate
   shows as expiring.
-- [**802.1X server**](../radius-server/): OADM as the RADIUS server of your switches (OADM PRO).
-- [**EST server**](../est-server/): cameras get and renew their certificates by themselves (OADM PRO).
+- [**802.1X server**](../radius-server/): OADM as the RADIUS server of your switches.
+- [**EST server**](../est-server/): cameras get and renew their certificates by themselves.
 
 You see a server's tab when your role may see that server, and the Policies tab when you have access to all devices.
 
@@ -36,18 +36,6 @@ Two sides work together, and each has its own policies:
 A camera with IEEE 802.1X also has to trust the RADIUS server. The **RADIUS server CA** of the IEEE 802.1X certificate
 policy is the CA the camera checks the RADIUS server's certificate with. With OADM's 802.1X server this is the CA that
 issued the 802.1X server's certificate. With another RADIUS server it is the CA of that server.
-
-## What needs OADM PRO
-
-| Works without a license | Needs OADM PRO |
-|---|---|
-| The CAs and the Certificates tab | The [802.1X server](../radius-server/) |
-| Enable HTTPS, Enable IEEE 802.1X, Renew certificates and the other tasks of the Security menu | The [EST server](../est-server/) and the **EST - Certificate Enrollment** task |
-| The policies HTTPS certificate, IEEE 802.1X certificate and Expiry warning | The server, 802.1X access and EST enrollment policies |
-
-Without OADM PRO the Policies tab shows only the policies OADM itself uses; the others stay stored and come back with a
-license or the 30-day trial. Start the trial on the off page of the 802.1X or EST server, or under
-[Settings > License](../../admin/settings/#license).
 
 ## Certificates
 
@@ -218,8 +206,8 @@ policy. For cameras before AXIS OS 12 or 10.1, see [Supported AXIS OS](../../tas
 
 <Image src={serverPolicyShot} alt="The 802.1X server policy with its certificate chosen from the Certificates tab" class="screen" />
 
-The 802.1X server and the EST server each show the certificate their policy names. When OADM PRO becomes active (a
-license or the trial) or when you turn a server on, OADM makes one certificate for both: **802.1X and EST server**, from
+The 802.1X server and the EST server each show the certificate their policy names. OADM makes one
+certificate for both: **802.1X and EST server**, from
 OADM Root CA, with an ECC P-256 key, valid for 10 years. It names the server's computer and its addresses and, while the EST server runs,
 the addresses of your site nodes. The policy's **Certificate** field shows the names below it.
 
@@ -252,7 +240,7 @@ RADIUS server CA: a certificate from another CA needs that CA on the cameras fir
 
 </Steps>
 
-### Turn on IEEE 802.1X with OADM's 802.1X server (OADM PRO)
+### Turn on IEEE 802.1X with OADM's 802.1X server
 
 <Steps>
 
@@ -277,7 +265,7 @@ RADIUS server CA: a certificate from another CA needs that CA on the cameras fir
 
 </Steps>
 
-### Let cameras renew by themselves (OADM PRO)
+### Let cameras renew by themselves
 
 Turn on the [EST server](../est-server/) and run **Security** > **EST - Certificate Enrollment** on the cameras. They renew
 their certificates halfway through the validity, without a task.

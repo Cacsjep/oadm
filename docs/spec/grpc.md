@@ -260,9 +260,8 @@ used again.
     `RequiresAllDevices` and for any use of the context's full accesses during the call (`DeviceAccessRefusedException`,
     mapped by the interceptor).
   - `ListPackages` (any user; every loaded plugin package with id, display name, version, enabled, enabled_by_default,
-    has_page, menu_task_count, always_on, description, pro, `site_support = 12`, `site_ports = 13`; the list's pro_active),
-    `SetPackageEnabled(id, enabled)` (Admin; NOT_FOUND unknown package; FAILED_PRECONDITION always on, a PRO plugin
-    without an active license, or turning on an optional plugin that was removed and is still loaded ("Removed. The files
+    has_page, menu_task_count, always_on, description, `site_support = 12`, `site_ports = 13`; fields `pro` and `pro_active` were OADM PRO, removed in 5.5),
+    `SetPackageEnabled(id, enabled)` (Admin; NOT_FOUND unknown package; FAILED_PRECONDITION always on, or turning on an optional plugin that was removed and is still loaded ("Removed. The files
     go at the next restart of the server."); reply: the whole list), `SetPackageLicense(id, license)` and `RemovePackageLicense(id)`
     (Admin; reply: the whole list). See `docs/spec/plugins.md` "Plugins on and off" and "Plugin licenses".
   - Add-ons (`docs/spec/add-ons.md`): `ListAddOns(ListAddOnsRequest)` (any user; field 1 reserved, `check_reach` before
@@ -384,9 +383,6 @@ used again.
 - **In process only** (`AccessRule.InProcessOnly`): `DeviceService.Resolve`, `TaskService.Plan` and `TagService.PlanDeviceTags`
   answer an id per device (about 3.7 MB at 100,000 devices). Only the server's own tools call them, in process
   (`InProcessCalls`); a client over the network gets PERMISSION_DENIED "Only the server's own tools use this call."
-- **`LicenseService`** (`license.proto`, `docs/spec/licensing.md`): `GetLicense` (every signed-in user), `ImportLicense`
-  and `RemoveLicense` (Admin, audited; INVALID_ARGUMENT with the reason), `StartTrial` (Admin, audited, once per server;
-  FAILED_PRECONDITION with the reason).
 - **`VulnerabilityService`** (`vulnerabilities.proto`, `docs/spec/vulnerabilities.md`): `Get` (signed in: the list as JSON,
   the setting, date, source, count), `Upload` (signed in, only while `Vulnerabilities.Update` is "clients", else
   FAILED_PRECONDITION; INVALID_ARGUMENT for a list that does not parse or is empty, never for its date: one dated after

@@ -1,6 +1,6 @@
 // The offline docs of the client's Help (docs/spec/help.md "Docs build"): OADM_DOCS_OFFLINE=1 (npm run build:offline)
-// builds the user docs only. The developer docs, the SDK reference, the landing page with the intro video, Get started
-// (install and first start: read before OADM runs) and Activate stay on oadm.app: they are not built, and links to them go to oadm.app. Without the flag every export changes nothing.
+// builds the user docs only. The developer docs, the SDK reference, the landing page with the intro video and Get started
+// (install and first start: read before OADM runs) stay on oadm.app: they are not built, and links to them go to oadm.app. Without the flag every export changes nothing.
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +10,10 @@ export const offline = process.env.OADM_DOCS_OFFLINE === '1';
 const online = 'https://oadm.app';
 
 /** The pages left out, as patterns of the docs loader (src/content.config.ts). */
-export const offlineExcluded = ['dev/**', 'api/**', 'start/**', 'index.mdx', 'activate.mdx'];
+export const offlineExcluded = ['dev/**', 'api/**', 'start/**', 'index.mdx'];
 
 /** Paths of the online site that are not built offline: links to them go to oadm.app. */
-const onlineOnly = /^\/(dev|api|start|activate)(\/|$)/;
+const onlineOnly = /^\/(dev|api|start)(\/|$)/;
 
 /** The start page "/" without the landing page and Get started: the first page of "Devices" (a plain redirect page, no script). */
 export const offlineRedirects = offline ? { '/': '/devices/add/' } : {};
@@ -26,7 +26,7 @@ export function offlineSidebar(sidebar) {
 	);
 }
 
-// Links of the built pages to dev/, api/ and activate/ (relative or from the root) become links to oadm.app; the pages
+// Links of the built pages to dev/ and api/ (relative or from the root) become links to oadm.app; the pages
 // are changed after the build, so Markdown, components and the sidebar are all covered.
 async function linkOnline(out) {
 	let changed = 0;

@@ -3,7 +3,7 @@ title: 802.1X server
 description: Switches ask OADM which cameras may use their ports.
 ---
 
-import { Steps, Aside } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import shot from '../../../assets/screens/radius-page.png';
 import offShot from '../../../assets/screens/radius-page-off.png';
@@ -16,17 +16,10 @@ Only cameras that OADM manages, with a certificate of a CA you trust on the PKI 
 It completes the certificates of OADM: the [PKI](../pki/) page gives the cameras their certificate, the
 [EST server](../est-server/) renews it, and the 802.1X server checks it at the port.
 
-<Aside type="note" title="OADM PRO">
-The 802.1X server is part of PKI and needs OADM PRO. It runs while you have turned it on and an OADM PRO license or 30-day
-trial is active. When the license ends, OADM stops answering and the switches do what their own settings say for that
-case. Everything else in OADM works the same with or without a license.
-</Aside>
-
 <Image src={shot} alt="The 802.1X server tab with the server, the switches and the sessions" class="screen" />
 
 ## What you need
 
-- An active OADM PRO license or trial.
 - A certificate authority on the [PKI](../pki/) page (OADM creates one on the first start).
 - Cameras with an IEEE 802.1X certificate from a CA of an **802.1X trusted CA** policy: run **Enable IEEE 802.1X** on them,
   or set them up with the `dot1x` profile of the [EST server](../est-server/).
@@ -36,14 +29,12 @@ case. Everything else in OADM works the same with or without a license.
 
 ## Turn it on
 
-<Image src={offShot} alt="The 802.1X server tab while it needs OADM PRO, with Start 30-day trial" class="screen" />
+<Image src={offShot} alt="The 802.1X server tab while it is off, with Turn on" class="screen" />
 
 <Steps>
 
 1. Open **PKI** in the navigation (group Security) and the tab **802.1X server**.
-2. While the server is off the tab says so in the middle, with **Turn on**. Without an active license or trial it says
-   "The 802.1X server needs OADM PRO" instead: an administrator can click **Start 30-day trial** there (once per
-   server).
+2. While the server is off the tab says so in the middle, with **Turn on**. Click it.
 3. The status left of **Save** shows **Running on port 1812** when it is ready.
 4. Add your switches (below) and set OADM as the RADIUS server on each switch, with the same shared secret.
 
@@ -69,7 +60,7 @@ devices. They are policies on the [PKI](../pki/) page; a click opens them.
 
 Cameras check the 802.1X server with its certificate, against the **RADIUS server CA** their IEEE 802.1X policy gave them.
 The **802.1X server** policy of the PKI page names the certificate: by default **802.1X and EST server**, which OADM makes
-from OADM Root CA when OADM PRO becomes active. It needs an ECC key and never renews itself. To use another one, see
+from OADM Root CA. It needs an ECC key and never renews itself. To use another one, see
 [Server certificates](../pki/#server-certificates).
 
 ### Switches
@@ -144,7 +135,6 @@ with all devices change the settings, the switches and the list.
 
 | What you see | What to do |
 |---|---|
-| **The 802.1X server needs OADM PRO** | Start the 30-day trial there, or import a license in Settings > License. |
 | Status **The PKI has no certificate authority.** | Create or import a CA on the PKI page. |
 | Status **The 802.1X server has no certificate. Choose one in its policy.** | Choose a certificate with an ECC key in the 802.1X server policy on the PKI page's Policies tab. |
 | Status **The 802.1X server cannot use its certificate: ...** | The certificate ended, was removed or its key cannot be read. Choose another one in the 802.1X server policy. |

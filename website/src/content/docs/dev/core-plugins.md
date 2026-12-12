@@ -51,7 +51,6 @@ plugin that throws on start is marked as failed; the others keep running.
 | `Network` | `IPluginNetwork`: network checks on a device's route (`ForDevice(device)`, `ForSite(siteId)`) and listeners on the server's own network (`ListenUdpAsync`, `ListenTcpAsync`), see [Sites](../sites/) |
 | `Sites` | `ISites`: the bound sites and relays that listen at a site (`OpenUdpRelayAsync`, `OpenTcpRelayAsync`), see [Sites](../sites/) |
 | `License` | `IPluginLicense`: the package's license, live (`IsValid`, `Has(feature)`, `Limit(name)`, `Changed`), see [Licenses](../licenses/) |
-| `Pro` | `IProLicense`: the server's OADM PRO license, live. OADM only checks; a PRO plugin decides what runs without it |
 | `Services` | `IPluginServices`: services core plugins offer each other (`Offer`, `Withdraw`, `Find`), e.g. the CA of PKI, see [Host services](../host-services/#services-between-plugins) |
 | `System` | `ISystemAccess`: every device, for background work and methods with a `SystemAccessReason` |
 | `Jobs` | `IPluginJobs`: work a method starts for its user (reports, scans, monitors), owned by that user, see [Device groups](../device-groups/#jobs) |
@@ -134,7 +133,7 @@ The page's context, `ICorePluginClientContext`:
 | `OpenDevicePage(deviceId, path)` | SDK 0.7.0: open a page of a device's web interface in Web View ("/local/myapp/index.html"); false when nothing opens (Web View off or not allowed, unknown device, a path that leaves the device). Web View gets it as `OpenDevicePageRequested` (`DevicePageRequest`) |
 | `ShowDevicesAsync(deviceIds)` | SDK 0.17.0: open the Devices page with these devices selected, e.g. "Open in OADM" for a device of your page; older hosts open the Devices page only |
 | `LicenseOf(packageId)` | The package's license as the server checked it, e.g. to say "No license" on the page; null when the host cannot tell |
-| `IsAdministrator`, `StartProTrialAsync(ct)` | Start the 30-day OADM PRO trial from a page that needs PRO (administrators, once per server); offer it while `ProLicenseInfo.TrialAvailable` |
+| `IsAdministrator` | The user is an administrator, e.g. to show an action only administrators may use |
 | `RevealCredentialAsync(credentialId, ct)` | SDK 0.15.0: the stored password of a credential list entry (an id of `IDeviceAutoAdd.ListCredentialsAsync`) for an eye button (`PasswordRevealButton`) with the Credentials page's rules: administrators only (show the eye while `IsAdministrator`), audited by the server, refused while no user exists. Show `CredentialTexts.Masked` first, forget it when hidden again, never send it to the server part or log it |
 | `Tabs`, `TabsChanged`, `OpenTabRequested` | Pages of other core plugins shown as tabs of this page, see [Pages as tabs](#pages-as-tabs) |
 

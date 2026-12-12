@@ -12,8 +12,8 @@ The daily work is the same, but OADM runs on Windows, Linux and macOS, is open s
 event rules and NTP and DHCP servers. See [OADM and AXIS Device Manager](../../start/axis-device-manager-alternative/).
 
 **What does it cost?**
-Nothing. OADM is free and open source under the Apache-2.0 license, also for commercial use. OADM PRO is paid and adds
-commercial support, the EST and 802.1X servers and PRO plugins; see [License](../../admin/settings/#license).
+Nothing. OADM and every plugin are free and open source under the Apache-2.0 license, also for commercial use. OADM is
+made with the support of Blickholm GmbH, which sells support plans with an SLA; see [Support plans](https://oadm.app/#support).
 
 **Which devices does it support?**
 Axis devices with AXIS OS: cameras, encoders, intercoms, speakers, radars, I/O modules, door controllers. Some tasks
@@ -36,8 +36,8 @@ Yes, any combination.
 No. With internet the client looks for a new OADM version after you log in; turn that off with **Tell me about new
 versions** in [Settings](../../admin/settings/) > Client. These go online only when you use them or turn them on:
 **Install now** and **Update client**, AXIS OS downloads with your MyAxis sign-in, **Update the list online** for the
-Axis CVEs and **Download ZIP** of an optional plugin. Links such as the AXIS OS release notes and **Activate license**
-open a web page. The 30-day trial of OADM PRO needs no internet.
+Axis CVEs and **Download ZIP** of an optional plugin. Links such as the AXIS OS release notes
+open a web page.
 
 **ARM computers or Apple silicon?**
 Linux has packages for ARM64 too (Raspberry Pi 4 and 5, ARM servers). Windows and macOS installers are for x64 only

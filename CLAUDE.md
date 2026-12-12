@@ -181,11 +181,8 @@ must never break.
 - **[Security and access](docs/spec/security.md)**: AES-256-GCM secrets with the master key, never logged; TLS with a
   pinned server certificate; users, roles and permissions, sessions, the audit log; limits on device answers; the
   service's firewall rules and folder checks.
-- **[OADM PRO license](docs/spec/licensing.md)**: a signed license key (the plugin license format, ECDSA P-256) for
-  this server's ID; the public keys in the repo, the private keys never; only PRO plugins and the PRO parts of PKI (EST and
-  802.1X servers) read it, **OADM itself is never limited**; Settings page, OADM PRO.
-- **[EST server](docs/spec/est-server.md)**: a PRO part of PKI (core plugin `oadm.est` in the PKI package, off by default,
-  Turn on on its tab of the PKI page, runs only with OADM PRO, its own source-available license): RFC 7030 on TCP 9454,
+- **[EST server](docs/spec/est-server.md)**: a free part of PKI (core plugin `oadm.est` in the PKI package, off by default,
+  Turn on on its tab of the PKI page, Apache-2.0 like the rest): RFC 7030 on TCP 9454,
   cameras enroll with their Axis device ID and only if OADM manages them, the CA of the profile's issuing policy signs,
   cameras renew by themselves (a renewal a CA of PKI issued directly never shows Certificate changed), also at sites (a
   relay of the site node).
@@ -199,8 +196,8 @@ must never break.
   issue; the certificate list holds every CA and each camera's current certificate per use (a new one replaces the old
   once confirmed on the camera; the old one is then no longer accepted); no revoke: a deleted certificate is no longer
   accepted; certificates start 5 minutes early and the install dialogs ask when the camera's clock is behind.
-- **[802.1X server](docs/spec/radius-server.md)** (a PRO part of PKI: core plugin `oadm.radius`, off by default,
-  Turn on on its tab of the PKI page, runs only with OADM PRO): RADIUS on UDP 1812 with EAP-TLS for the switch ports,
+- **[802.1X server](docs/spec/radius-server.md)** (a free part of PKI: core plugin `oadm.radius`, off by default,
+  Turn on on its tab of the PKI page): RADIUS on UDP 1812 with EAP-TLS for the switch ports,
   only devices OADM manages with a certificate of a CA of an 802.1X trusted CA policy pass; its rules (its certificate,
   TLS, trusted CAs, VLAN, Block) are PKI's policies (docs/spec/pki.md), never settings of its own.
 - **[MCP server](docs/spec/mcp.md)** (built): AI agents do everything a user can in the client (decision 2026-11-15),

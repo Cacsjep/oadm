@@ -8,8 +8,7 @@ import { latestRelease, releasePage, repo } from '../lib/release';
 
 const { assets, version } = await latestRelease();
 
-// The newsletter lives on the support forum; the form here subscribes without an account there.
-const portal = 'https://support.oadm.app/';
+const forum = 'https://support.oadm.app/';
 const youtube = 'https://www.youtube.com/@oadm-ca';
 // The Chrome extension that downloads AXIS OS for OADM.
 const firmwareDownloader = 'https://chromewebstore.google.com/detail/ecpnmknfgnpkndjcnjfbihfnfhhekfcg';
@@ -192,26 +191,13 @@ const checksums = asset('^SHA256SUMS\\.txt$')?.browser_download_url ?? releasePa
 		</div>
 	</dialog>
 	<nav class="dl-links" aria-label="Community and learning">
-		<a class="forum-link" href={portal}><Icon name="comment-alt" />Support Forum</a>
-		<button class="newsletter-toggle" type="button" aria-expanded="false" aria-controls="newsletter"><Icon name="email" />Newsletter</button>
+		<a class="forum-link" href={forum}><Icon name="comment-alt" />Support Forum</a>
 		<a href={youtube}><Icon name="youtube" />YouTube</a>
 		<a href={`${base}start/install/`}><Icon name="open-book" />Documentation</a>
 	</nav>
-	<p class="forum-down" hidden>Currently not available. We are working on it.</p>
-	<form id="newsletter" class="newsletter" data-portal={portal} hidden>
-		<div class="newsletter-row">
-			<input type="email" name="email" autocomplete="email" placeholder="you@company.com" aria-label="Email" required />
-			<button class="dl" type="submit">Subscribe</button>
-		</div>
-		<p class="newsletter-message" role="status" hidden></p>
-		<p class="newsletter-hint"><a href={`${portal}privacy/`}>Privacy notice</a></p>
-		<p class="newsletter-hint newsletter-after" hidden>Every newsletter has a one-click unsubscribe link. No account needed.</p>
-	</form>
 </div>
 
 <script>
-	import { disableForumLink, forumAvailable } from '../lib/forum';
-
 	const root = document.querySelector<HTMLElement>('.downloads');
 
 	// The Download button opens the dialog on the tab of the visitor's system; the backdrop or Escape closes it.
@@ -255,63 +241,6 @@ const checksums = asset('^SHA256SUMS\\.txt$')?.browser_download_url ?? releasePa
 	firmware?.querySelector('.fw-store')?.addEventListener('click', () => firmware.close());
 	firmware?.addEventListener('click', (event) => {
 		if (event.target === firmware) firmware.close();
-	});
-
-	// Newsletter: the button opens the form, which posts to the support forum (double opt-in by mail).
-	const toggle = root?.querySelector<HTMLButtonElement>('.newsletter-toggle');
-	const form = root?.querySelector<HTMLFormElement>('.newsletter');
-	toggle?.addEventListener('click', () => {
-		if (!form) return;
-		form.hidden = !form.hidden;
-		toggle.setAttribute('aria-expanded', String(!form.hidden));
-		if (!form.hidden) form.querySelector('input')?.focus();
-	});
-	// The forum is down: Support Forum and the newsletter greyed out, with a short note below them.
-	forumAvailable().then((available) => {
-		if (available || !root) return;
-		root.querySelectorAll<HTMLElement>('.forum-link').forEach(disableForumLink);
-		if (toggle) {
-			toggle.disabled = true;
-			toggle.classList.add('forum-unavailable');
-			toggle.setAttribute('aria-expanded', 'false');
-		}
-		if (form) form.hidden = true;
-		root.querySelector<HTMLElement>('.forum-down')!.hidden = false;
-	});
-
-	form?.addEventListener('submit', async (event) => {
-		event.preventDefault();
-		const input = form.querySelector('input')!;
-		const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-		const message = form.querySelector<HTMLElement>('.newsletter-message')!;
-		const show = (text: string, ok: boolean) => {
-			message.textContent = text;
-			message.classList.toggle('ok', ok);
-			message.hidden = false;
-		};
-		const email = input.value.trim();
-		button.disabled = true;
-		try {
-			const response = await fetch(`${form.dataset.portal}api/portal/subscribe`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email }),
-			});
-			if (response.ok) {
-				form.querySelector('.newsletter-row')?.remove();
-				show(`Almost done: we sent a confirmation link to ${email}. Your subscription starts when you click it.`, true);
-				form.querySelector<HTMLElement>('.newsletter-after')!.hidden = false;
-			} else if (response.status === 429) {
-				show('Too many tries. Wait a minute and try again.', false);
-			} else {
-				const answer = await response.json().catch(() => null);
-				show(answer?.message || 'The subscription failed. Try again later.', false);
-			}
-		} catch {
-			show('The support forum cannot be reached. Try again later.', false);
-		} finally {
-			button.disabled = false;
-		}
 	});
 
 	if (root) {

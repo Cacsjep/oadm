@@ -296,7 +296,7 @@ The host side is in `docs/spec/plugins.md` "Host side of the call context".
   work, the retry timer of the local network, and the events of the device and task feeds, tags, users, roles, sessions,
   waiting list, sites, plugins, settings, compliance and event rules raise without the caller. Core plugins start and
   stop without it (`CorePluginHost.StartAllAsync`, `StopAllAsync`, `SyncEnabledAsync`; `PluginActivation` turning a
-  package on or off), and the OADM PRO license raises `Changed` without it (`ProLicense`, `PluginProLicense`): a plugin
+  package on or off): a plugin
   started in an administrator's call never keeps that user in its timers and loops. Web interface cookies stay on the
   server.
 - **Streams:** `CallerStreams` ends the non-session streams of a user whose access changed and of the users of a group

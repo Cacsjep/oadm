@@ -56,9 +56,11 @@ More: [First start](https://oadm.app/start/first-start/), [Ports, data and backu
 
 ## License
 
-Apache-2.0, see [LICENSE](LICENSE). The OADM PRO parts of PKI, the EST server and the 802.1X server (`Est/` and `Radius/`
-in `plugins/Oadm.Plugins.Pki` and `plugins/Oadm.Plugins.Pki.Client`), have their own source-available licenses, see
-[plugins/Oadm.Plugins.Pki/Est/LICENSE](plugins/Oadm.Plugins.Pki/Est/LICENSE) and
-[plugins/Oadm.Plugins.Pki/Radius/LICENSE](plugins/Oadm.Plugins.Pki/Radius/LICENSE). Third-party components:
+Apache-2.0, see [LICENSE](LICENSE), for all of OADM and every plugin. Third-party components:
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Every installer ships the full `THIRD-PARTY-NOTICES.txt`; the client
 shows it on the **About** page.
+
+## Support
+
+OADM is open source, made with the support of Blickholm GmbH. Support plans with an SLA are available from Blickholm GmbH:
+https://blickholm.com, contact@blickholm.com.

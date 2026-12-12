@@ -77,7 +77,7 @@ does not exist and its state is deleted. There is no hand-maintained list of rem
   of `<datafolder>/plugins` folders, every id `AddOnCatalog` offers and every installed add-on, `MergedPlugins.Ids`.
 - Any plugin load error: nothing is deleted this start (a package that failed hides its inner plugin ids), the stored
   set stays. Same precedent as `ProtectedTagRegistry.LoadAsync`.
-- An id that is only turned off, PRO-locked or failed to load is never gone.
+- An id that is only turned off or failed to load is never gone.
 - Each gone id: delete all its state (below, `RemovedPlugins.CleanAsync`), then write the new set. Idempotent: every
   step deletes what is there, a start that stops halfway repeats the rest. A data folder that cannot be deleted keeps its
   id in the stored set, so the next start tries again.
@@ -164,7 +164,7 @@ Rules are never rewritten automatically. Texts that would say something wrong to
 - A `<datafolder>/plugins` plugin and an add-on are never touched, also when not in the manifest.
 - State of a formerly shipped id is deleted once, all items above, also in custom roles; a second start changes
   nothing.
-- An id that is turned off, PRO-locked or failed to load keeps its state; any load error deletes nothing.
+- An id that is turned off or failed to load keeps its state; any load error deletes nothing.
 - A restore of a backup whose `Plugins.Bundled` holds a gone id cleans it at the next start, and the report says so.
 - `oadm.est` state stays (merged, a core plugin id of PKI).
 - Source scan: no literal plugin id in `src/` or `plugins/` code that is not shipped (Provisioning's literal task ids

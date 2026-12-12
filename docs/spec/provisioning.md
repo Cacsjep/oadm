@@ -171,7 +171,7 @@ this model."). A node that does not apply (no SD card, no remote focus) is Succe
 7. **Users**: more accounts (name, role, password from the credential list or typed); several Users nodes allowed;
    OADM's account never touched.
 8. **Certificate**: a certificate by the chosen PKI HTTPS certificate policy (clock check first), **or** EST
-   enrollment (PRO).
+   enrollment.
 9. **802.1X**: with the certificate, identity and CA of the chosen PKI IEEE 802.1X certificate policy.
 
    Both choose the policy by name (decision 2026-11-20): PKI offers its issuing policies read only to other plugins

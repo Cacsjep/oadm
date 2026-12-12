@@ -472,84 +472,6 @@ header .social-icons::after {
 	color: var(--sl-color-accent);
 }
 
-/* Support Forum and newsletter while the forum does not answer (src/lib/forum.ts): greyed out, a note below them. */
-.forum-unavailable {
-	opacity: 0.45;
-	pointer-events: none;
-	cursor: default;
-}
-
-.downloads .forum-down {
-	margin: calc(5px - 0.75rem) 0 0;
-	color: var(--sl-color-gray-3);
-	font-size: var(--sl-text-xs);
-	text-align: center;
-}
-
-.downloads .forum-down[hidden] {
-	display: none;
-}
-
-/* Newsletter form below the Support Forum and newsletter buttons. */
-.newsletter {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	width: min(100%, 26rem);
-}
-
-.newsletter[hidden] {
-	display: none;
-}
-
-.newsletter-row {
-	display: flex;
-	gap: 0.5rem;
-}
-
-.newsletter input {
-	flex: 1;
-	min-width: 0;
-	padding: 0.45rem 0.75rem;
-	border: 1px solid var(--sl-color-gray-5);
-	border-radius: 8px;
-	background: var(--sl-color-black);
-	color: var(--sl-color-white);
-	font: inherit;
-	font-size: var(--sl-text-sm);
-}
-
-.newsletter input:focus {
-	border-color: var(--sl-color-accent);
-	outline: none;
-}
-
-.newsletter button:disabled {
-	opacity: 0.5;
-	cursor: default;
-}
-
-.newsletter-hint,
-.newsletter-message {
-	margin: 0;
-	color: var(--sl-color-gray-3);
-	font-size: var(--sl-text-xs);
-	text-align: center;
-}
-
-.newsletter-hint a {
-	color: var(--sl-color-gray-2);
-}
-
-.newsletter-message {
-	color: #f87171;
-	font-size: var(--sl-text-sm);
-}
-
-.newsletter-message.ok {
-	color: var(--sl-color-white);
-}
-
 /* Download and, right of it, the Firmware Downloader extension as the secondary button; they stack on narrow screens. */
 .downloads .dl-actions {
 	display: flex;
@@ -890,7 +812,7 @@ header .social-icons::after {
 	}
 }
 
-/* Below the downloads: forum, newsletter, YouTube and docs as one quiet row of grey links, no boxes. */
+/* Below the downloads: forum, YouTube and docs as one quiet row of grey links, no boxes. */
 .downloads .dl-links {
 	display: flex;
 	flex-wrap: wrap;

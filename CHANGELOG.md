@@ -17,6 +17,13 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 - The Applications page is now the Applications tab of Development Center.
 - Plugins page: plugins are tiles you click to turn on or off, with a search and filters for on, off and optional plugins.
 - Snapshot report and Text overlays are under Maintenance.
+- OADM PRO is gone: every plugin, the EST server and the 802.1X server included, is free for everyone.
+- The EST server and the 802.1X server are open source under the Apache-2.0 license like the rest of OADM.
+- OADM is made with the support of Blickholm GmbH, which offers support plans with an SLA.
+
+### Removed
+
+- The OADM PRO license, its 30-day trial and the Activate license page.
 
 ## [5.4.3] - 2026-11-25
 

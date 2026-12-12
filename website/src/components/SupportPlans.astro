@@ -1,0 +1,344 @@
+---
+// Landing page: support plans (SLA) from Blickholm GmbH, after "Extend OADM with plugins". OADM and every plugin are free
+// and open source (Apache-2.0); Blickholm GmbH sells only support. The top bar's Support link jumps here (#support).
+// DRAFT: the tiers, prices, response times, hours and the SLA terms below are a draft for the owner to correct
+// (G:\blickholm\MERGE-PLAN.md step 12). Requests go to Blickholm's contact page; there is no form on oadm.app.
+
+const contactUrl = 'https://blickholm.com/contact';
+const contactMail = 'contact@blickholm.com';
+
+const check = '<path d="M20 6 9 17l-5-5"/>';
+const cross = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+
+// Per year, euro, without VAT. The device count only sets the scope of the support; OADM never limits devices.
+// DRAFT: response times per tier.
+const plans = [
+	{ devices: 'Up to 200 devices', price: '€440', text: 'One server. One site or a small customer.', included: ['Answer within 3 working days', 'Support by email'] },
+	{ devices: 'Up to 1,000 devices', price: '€1,940', text: 'One server for a larger site or several small ones.', included: ['Answer within 2 working days', 'Support by email'] },
+	{ devices: 'Up to 100,000 devices', price: '€4,870', text: 'One server for a large installation.', included: ['Answer within 1 working day', 'Support by email', 'Feature requests first'] },
+	{ devices: 'Unlimited', price: '€9,740', text: 'Every server of one company, any number of devices.', included: ['Answer within 1 working day', 'Support by email', 'Feature requests first'] },
+];
+
+// DRAFT: what the SLA covers.
+const covered = [
+	'OADM and every plugin that ships with it',
+	'Bug fixes, for critical bugs a fix outside the normal releases',
+	'Help from the people who build OADM',
+];
+const notCovered = ['Problems of the devices themselves (Axis support)', 'Work on site', 'Plugins of others'];
+---
+
+<section id="support" class="pro-section not-content" aria-labelledby="support-title">
+	<div class="pro-head">
+		<h2 id="support-title" class="landing-title">Support plans</h2>
+		<p class="landing-lead">OADM is open source, made with the support of Blickholm GmbH. Every plugin is free. For companies that need guaranteed help, <b>Blickholm GmbH offers support plans with an SLA.</b></p>
+	</div>
+
+	<div class="pro-plans">
+		{plans.map((p) => (
+			<div class="pro-plan">
+				<strong>{p.devices}</strong>
+				<span class="pro-plan-text">{p.text}</span>
+				<span class="pro-price"><b>{p.price}</b> per year</span>
+				<ul>
+					{p.included.map((i) => (
+						<li><svg viewBox="0 0 24 24" aria-hidden="true" set:html={check} />{i}</li>
+					))}
+				</ul>
+				<a class="dl pro-quote" href={contactUrl}>Get a quote</a>
+			</div>
+		))}
+	</div>
+	<p class="pro-note">The device count sets what the plan covers; OADM never stops at it. Prices without VAT.</p>
+
+	<h3 id="sla" class="pro-title">Service level</h3>
+	<p class="pro-lead">Support on Austrian working days, 9:00 to 17:00 (CET/CEST), by email to <a href={`mailto:${contactMail}`}>{contactMail}</a> or through the <a href={contactUrl}>contact form</a>. Answer times count from the first working hour after your request.</p>
+	<div class="pro-sla-lists">
+		<div class="pro-card">
+			<strong>Covered</strong>
+			<ul>
+				{covered.map((c) => <li><svg viewBox="0 0 24 24" aria-hidden="true" set:html={check} />{c}</li>)}
+			</ul>
+		</div>
+		<div class="pro-card">
+			<strong>Not covered</strong>
+			<ul class="pro-not">
+				{notCovered.map((c) => <li><svg viewBox="0 0 24 24" aria-hidden="true" set:html={cross} />{c}</li>)}
+			</ul>
+		</div>
+	</div>
+	<p class="pro-note">Support plans are sold by Blickholm GmbH under its terms and conditions.</p>
+
+	<div class="pro-other">
+		<div>
+			<h3 class="pro-other-title">Need something else?</h3>
+			<p>A custom plugin, a change to OADM or anything the plans do not cover. Tell us what you need.</p>
+		</div>
+		<a class="dl pro-quote" href={contactUrl}>Contact Blickholm</a>
+	</div>
+</section>
+
+<style>
+	/* The support plans panel: a violet glow from the top and an accent edge, so it reads as its own offer. */
+	.pro-section {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
+		margin-top: 6rem;
+		padding: 3.5rem clamp(1rem, 4vw, 3rem) 3rem;
+		border: 1px solid color-mix(in srgb, var(--sl-color-accent) 45%, var(--sl-color-gray-5));
+		border-radius: 20px;
+		box-shadow: 0 0 80px -20px color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+		text-align: center;
+		/* The fixed top bar must not cover the panel after the Support link. */
+		scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+	}
+	.pro-section > *,
+	.pro-head > * {
+		margin: 0;
+	}
+	.pro-head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
+	}
+	.pro-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+	}
+	.pro-section .landing-title {
+		font-size: var(--sl-text-4xl);
+	}
+
+	.pro-plans {
+		display: grid;
+		gap: 0.9rem;
+		width: 100%;
+		text-align: start;
+	}
+	.pro-plans {
+		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+	}
+	.pro-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		padding: 1.2rem 1.2rem 1.3rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+		transition: border-color 0.2s, transform 0.2s;
+	}
+	.pro-card:hover {
+		border-color: color-mix(in srgb, var(--sl-color-accent) 70%, transparent);
+		transform: translateY(-2px);
+	}
+	.pro-plan li svg {
+		fill: none;
+		stroke: var(--sl-color-accent-high);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.pro-card strong,
+	.pro-plan strong {
+		color: var(--sl-color-white);
+	}
+	.pro-card > span:last-child,
+	.pro-plan-text {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+		line-height: 1.5;
+	}
+
+	.pro-title {
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-2xl);
+	}
+	.pro-lead {
+		max-width: 40rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	.pro-note {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+
+	/* Plans: name, text, price and list on shared rows (subgrid), so the prices and lists line up across the plans.
+	   The plan under the pointer lights up with an accent edge, a violet tint and a glow. */
+	.pro-plans {
+		grid-template-rows: repeat(5, auto);
+		align-items: stretch;
+		margin-top: 0.75rem !important;
+	}
+	.pro-plan {
+		display: grid;
+		grid-row: span 5;
+		grid-template-rows: subgrid;
+		row-gap: 0.35rem;
+		padding: 1.5rem 1.4rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 16px;
+		background:
+			linear-gradient(180deg, transparent, transparent),
+			color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+		transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s, background 0.25s;
+	}
+	.pro-plan:hover,
+	.pro-plan:focus-within {
+		border-color: var(--sl-color-accent);
+		background:
+			linear-gradient(180deg, color-mix(in srgb, var(--sl-color-accent) 18%, transparent), transparent 60%),
+			color-mix(in srgb, var(--sl-color-black) 70%, transparent);
+		box-shadow: 0 10px 40px -12px color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
+		transform: translateY(-4px);
+	}
+	.pro-plan > * {
+		margin: 0;
+	}
+	.pro-price {
+		align-self: end;
+		margin-block: 0.9rem 0.6rem !important;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	.pro-price b {
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-4xl);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+	}
+	.pro-plan ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		margin: 0;
+		padding: 0.9rem 0 0;
+		border-top: 1px solid var(--sl-color-gray-5);
+		list-style: none;
+	}
+	.pro-plan li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin: 0;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+	}
+	.pro-plan li svg {
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		margin-top: 0.15rem;
+		stroke-width: 2.5;
+	}
+
+	.pro-plan .pro-quote {
+		justify-content: center;
+		margin-top: 1rem !important;
+	}
+	.pro-plan:hover .pro-quote,
+	.pro-quote:focus-visible,
+	.pro-quote:hover {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent);
+		color: #fff;
+	}
+
+	.pro-plan li a {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--sl-color-accent-high) 50%, transparent);
+		text-underline-offset: 3px;
+	}
+	.pro-plan li a:hover {
+		color: var(--sl-color-accent-high);
+	}
+
+	/* Need something else: one wide row with the button on the right */
+	.pro-other {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 2rem;
+		width: 100%;
+		margin-top: 2.5rem !important;
+		padding: 1.5rem 1.75rem;
+		border-radius: 16px;
+		text-align: start;
+	}
+	.pro-other > div > * {
+		margin: 0;
+	}
+	.pro-other-title {
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-xl);
+	}
+	.pro-other p {
+		margin-top: 0.3rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	.pro-other .pro-quote {
+		border-color: var(--sl-color-accent);
+		background: var(--sl-color-accent);
+		color: #fff;
+	}
+
+	/* SLA */
+	#sla {
+		scroll-margin-top: calc(var(--sl-nav-height) + 1.5rem);
+	}
+	.pro-sla-lists {
+		display: grid;
+		gap: 0.9rem;
+		width: 100%;
+		text-align: start;
+	}
+	.pro-sla-lists {
+		margin-top: 0.75rem !important;
+		grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+	}
+	.pro-lead strong {
+		color: var(--sl-color-white);
+	}
+	.pro-sla-lists ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		margin: 0.4rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.pro-sla-lists li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin: 0;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+	}
+	.pro-sla-lists li svg {
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		margin-top: 0.15rem;
+		fill: none;
+		stroke: var(--sl-color-accent-high);
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.pro-sla-lists .pro-not li svg {
+		stroke: var(--sl-color-gray-3);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+	</style>

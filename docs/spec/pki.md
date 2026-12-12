@@ -15,18 +15,12 @@ logs, enrollments).
 - **One package, three core plugins, one rail page:** PKI (`oadm.pki`), 802.1X server (`oadm.radius`) and EST server
   (`oadm.est`) in one package (`docs/spec/plugins.md` "Merged packages"). One settings store, one backup, one set of
   permissions, one policy list in PKI's own code; no contract between plugins. One folder `plugins/Oadm.Plugins.Pki`
-  (+ `.Client`); the EST and 802.1X code keeps its own folders inside it (`Est/`, `Radius/`), each with its source-available
-  `LICENSE` (`docs/spec/licensing.md`); the rest of PKI is Apache-2.0. THIRD-PARTY-NOTICES and the plugin's license notice
-  name both.
+  (+ `.Client`); the EST and 802.1X code keeps its own folders inside it (`Est/`, `Radius/`), all of it Apache-2.0
+  like the rest of OADM (until 5.4 the two folders had a draft source-available OADM PRO license, removed in 5.5).
 - **On and off:** PKI is always on. The 802.1X and EST servers are off by default and are turned on on their own tab
   ("Turn on" in the tab's off state, the stored choice `Plugin:<id>:serverOn`). They open their ports (UDP 1812, TCP 9454)
   only while they run.
-- **OADM PRO:** the two servers run only with an active OADM PRO license or trial (`PluginRegistry.ProActive`). Without it
-  the off state reads "The EST server needs OADM PRO" / "The 802.1X server needs OADM PRO" with `ProLicenseTexts.NeedsPro`
-  and offers no Turn on (Start 30-day trial while the trial is available, `docs/spec/licensing.md` "Trial"); a license that
-  ends stops them, a new one starts them again with the kept choice. PKI's own parts (CAs, issuing, Certificates) never need
-  a key: OADM itself is never limited. The Plugins page's PKI row says "802.1X and EST servers need OADM PRO" in its
-  description, no PRO chip.
+- **Free:** the two servers need no license (OADM PRO was removed in 5.5); each runs whenever its choice is on.
 - **Ids stay:** the core plugins keep the ids `oadm.est` and `oadm.radius`, and the host keys settings (`Plugin:<id>:*`),
   records, the data folder (`plugin-data/<id>`), events, permissions (`<id>:show`, `<id>:manage`,
   `task:oadm.est.setup:enroll`), tasks, audit names and services by core plugin id, so stored rules and roles keep working.
@@ -34,7 +28,7 @@ logs, enrollments).
   "Merged into PKI"; the installers remove it; the 802.1X server never shipped as a package of its own). The only choice
   stored per package, `Plugins.Enabled`, is taken over once (`MergedPlugins.TakeOverAsync`: the entry of `oadm.est` becomes
   `Plugin:oadm.est:serverOn`, a choice made since wins, the entry leaves `Plugins.Enabled`). The policies are converted
-  once too ("Converting existing settings"). Details: `docs/spec/plugins.md` "Merged packages" and "PRO parts of PKI".
+  once too ("Converting existing settings"). Details: `docs/spec/plugins.md` "Merged packages".
 - **Sites:** the link to the site node carries no plugin id (a relay is opened by protocol, port and reason, "EST server"
   on TCP 9454), so nodes of 4.1 and later relay unchanged; the relay opens only while the EST server runs.
 
@@ -52,9 +46,9 @@ servers."
   `docs/spec/radius-server.md`, `docs/spec/est-server.md`). They have no rail entry: their client pages say
   `ICorePluginPage.TabOf` = `oadm.pki` and the host hands their views to the PKI page (`docs/spec/plugins.md` "Pages shown
   as tabs"). The server parts keep their pages (`HasPage`), so the "show" and "manage" permissions and start page choices
-  stay. While a server does not run its tab shows the off state; a server that is on but does not run (the license ended,
-  a start that failed: "The EST server did not start") offers Turn off there too. Turn on and Turn off show a progress row
-  ("Starting the EST server") while they run, Start 30-day trial "Starting the trial".
+  stay. While a server does not run its tab shows the off state; a server that is on but does not run (a start that
+  failed: "The EST server did not start") offers Turn off there too. Turn on and Turn off show a progress row
+  ("Starting the EST server") while they run.
 - A server's tab shows only for users whose role has that core plugin's "show" permission (the server lists only the pages
   the role may show, the host follows role changes). With only one tab the tab row is left out. A role that shows a server
   but not PKI gets that server's page in the rail (there is no PKI page to hold the tab).
@@ -182,8 +176,6 @@ The Policies tab is one card and a side panel, like Intune (`PkiView` `PoliciesP
   **Type** ("VLAN", "802.1X trusted CA"), **Summary** (the sentence, dimmed). At most 200 policies
   (`PolicyLimits.MaxPolicies`, "Use at most 200 policies.") in a virtualized DataGrid. A search that matches nothing says so
   in one line.
-- **Without OADM PRO** the table shows only the HTTPS certificate, IEEE 802.1X certificate, MCP server and Expiry warning policies
-  (`PolicyKinds.IsPro`); stored PRO policies stay and come back with a license.
 - **Side panel** (theme `Border.sidePanel` with `Border.sidePanelContent`, 560 px): it slides in at the right of the tab
   (0.2 s) and pushes the table to the left; nothing covers the table. A click on a row opens that policy's form; **Create**
   opens "Create a policy" with every type and what it does in one line (never a second 802.1X server or EST server policy),
@@ -217,14 +209,14 @@ The Policies tab is one card and a side panel, like Intune (`PkiView` `PoliciesP
 |---|---|---|---|---|
 | Issuing policies | **HTTPS certificate** | Issued by (a CA with its key), Valid (days, 1 to 3,650), Key (RSA 2048, ECC P-256: the key the device makes) | no | Built-in "HTTPS" (the first-start root CA, 365 days, ECC P-256; RSA 2048 where an older OADM ran before) |
 | Issuing policies | **IEEE 802.1X certificate** | Issued by, Valid (days), Key, EAPOL version (1, 2 or 3), EAP identity (MAC address, Host name, IP address, Last octet of the IP address, Custom), RADIUS server CA (a CA of the list) | no | Built-in "IEEE 802.1X" (the first-start root CA, 365 days, ECC P-256, RADIUS server CA the first-start root CA; a new installation EAPOL version 2 and the IP address as identity; one used before keeps its identity, EAPOL version and RSA 2048) |
-| Server policies | **802.1X server** (one only, PRO) | Certificate (see "Server certificates"; ECC only), Minimum TLS version (1.0, 1.1, 1.2, 1.3; 1.0 and 1.1 with the hint "Only for old devices: TLS 1.0 and 1.1 are no longer considered secure."; the cipher suites follow it, no selection), Largest EAP packet (500 to 1,400 bytes), Reauthentication (Switch decides, or every 10 to 1,440 minutes) | no | Built-in "802.1X server" (the shared certificate "802.1X and EST server", TLS 1.2, 1,020 bytes as RFC 3748 3.1, Switch decides) |
-| Server policies | **EST server** (one only, PRO) | Certificate (see "Server certificates") | no | Built-in "EST server" (the shared certificate "802.1X and EST server") |
-| Server policies | **MCP server** (stored `mcpServer`, one only, not PRO; [mcp.md](mcp.md)) | Certificate (see "Server certificates"; it must name one of this computer's addresses or its host name, also as a full name such as server01.example.com: "This certificate names none of this server's addresses and not its host name. Choose another one.") | no | Built-in "MCP server" (conversion owner `oadm.pki:mcp-server`), without a certificate until the first Turn on of the MCP server makes its own "MCP Server Certificate" (this computer's addresses and host name, `localhost`, `127.0.0.1`, `::1`), also without OADM PRO; never the shared "802.1X and EST server" |
-| 802.1X access policies (PRO) | **802.1X trusted CA** (stored `allowCa`) | CA; Only devices OADM manages (on) or Any device with a valid certificate | no | the first-start root CA under its real name, e.g. "OADM Root CA SERVER01", and "Axis device ID", both only managed (`RadiusPolicies.DefaultAllowCaPolicies`; policies already stored keep their names) |
-| 802.1X access policies (PRO) | **VLAN** | VLAN ID (1 to 4094) | yes | none |
-| 802.1X access policies (PRO) | **Block** | none (the devices only) | yes | none |
-| EST enrollment policies (PRO) | **Enrollment** | Profiles: All profiles, Chosen profiles (a check box per EST profile, also one a policy names that the server no longer has), No enrollment | yes | Built-in "All devices" (every device OADM manages, all profiles) |
-| EST enrollment policies (PRO) | **EST sign-in CA** (stored `signInCa`) | CA; For: new certificates (hint "Cameras may renew with it too.") or renewals | no | "Axis device ID" (new certificates) and the first-start root CA under its real name, e.g. "OADM Root CA SERVER01" (renewals) |
+| Server policies | **802.1X server** (one only) | Certificate (see "Server certificates"; ECC only), Minimum TLS version (1.0, 1.1, 1.2, 1.3; 1.0 and 1.1 with the hint "Only for old devices: TLS 1.0 and 1.1 are no longer considered secure."; the cipher suites follow it, no selection), Largest EAP packet (500 to 1,400 bytes), Reauthentication (Switch decides, or every 10 to 1,440 minutes) | no | Built-in "802.1X server" (the shared certificate "802.1X and EST server", TLS 1.2, 1,020 bytes as RFC 3748 3.1, Switch decides) |
+| Server policies | **EST server** (one only) | Certificate (see "Server certificates") | no | Built-in "EST server" (the shared certificate "802.1X and EST server") |
+| Server policies | **MCP server** (stored `mcpServer`, one only; [mcp.md](mcp.md)) | Certificate (see "Server certificates"; it must name one of this computer's addresses or its host name, also as a full name such as server01.example.com: "This certificate names none of this server's addresses and not its host name. Choose another one.") | no | Built-in "MCP server" (conversion owner `oadm.pki:mcp-server`), without a certificate until the first Turn on of the MCP server makes its own "MCP Server Certificate" (this computer's addresses and host name, `localhost`, `127.0.0.1`, `::1`); never the shared "802.1X and EST server" |
+| 802.1X access policies | **802.1X trusted CA** (stored `allowCa`) | CA; Only devices OADM manages (on) or Any device with a valid certificate | no | the first-start root CA under its real name, e.g. "OADM Root CA SERVER01", and "Axis device ID", both only managed (`RadiusPolicies.DefaultAllowCaPolicies`; policies already stored keep their names) |
+| 802.1X access policies | **VLAN** | VLAN ID (1 to 4094) | yes | none |
+| 802.1X access policies | **Block** | none (the devices only) | yes | none |
+| EST enrollment policies | **Enrollment** | Profiles: All profiles, Chosen profiles (a check box per EST profile, also one a policy names that the server no longer has), No enrollment | yes | Built-in "All devices" (every device OADM manages, all profiles) |
+| EST enrollment policies | **EST sign-in CA** (stored `signInCa`) | CA; For: new certificates (hint "Cameras may renew with it too.") or renewals | no | "Axis device ID" (new certificates) and the first-start root CA under its real name, e.g. "OADM Root CA SERVER01" (renewals) |
 | Expiry warnings | **Expiry warning** | Days before the end (1 to 365) | yes | Built-in "All devices" (30 days) |
 
 A new server thus counts 3 policies on the 802.1X tab (802.1X server, two 802.1X trusted CA) and 4 on the EST tab (EST
@@ -351,7 +343,7 @@ and are checked against the 802.1X trusted CA and EST sign-in CA policies. The t
   Pick another certificate first.") and shows the server under Used by.
 - **No Create in the policy:** other certificates come from the Certificates tab (Create, Sign request, Import); the field
   lists them.
-- **One certificate for both PRO servers:** when OADM PRO becomes active, on every start with OADM PRO and on Turn on, the
+- **One certificate for both servers:** on every start of PKI and on Turn on, the
   802.1X server and EST server policies without a certificate get the shared one (`PkiService.EnsureServerCertificatesAsync`,
   a system write `PolicyStore.SetServerCertificateAsync`, only where none is set): the one a server policy already shows
   while it is usable (in the list with its key, not ended, still accepted), else a new "802.1X and EST server", from the CA a server policy
@@ -360,14 +352,14 @@ and are checked against the 802.1X trusted CA and EST sign-in CA policies. The t
   Certificates list with its key (created, use Server), naming this computer's addresses and name, the names the running
   servers give and, while the EST server runs, the site nodes' addresses. Exception: the 802.1X server's stored certificate
   of before 4.5 is imported with its key for its policy (cameras keep working). Nothing while no CA can issue (tried again at
-  the next start, minute or connection). Start order: PKI's own start and license change make it only once both server
+  the next start, minute or connection). Start order: PKI's own start makes it only once both server
   plugins started (`PolicyStore.ServerPluginStarted`, also while their servers are off; the EST plugin hands the site nodes'
   addresses from its stored `sites` then) and neither server is turned on; a server that is on makes it at its own start
   with its names, the 802.1X server after it took over its kept certificate (`PkiPlugin.MakesServerCertificates`). The
   policy MCP server never gets the shared certificate.
 - **The MCP server's own certificate** (decision 2026-11-15): PKI never makes or assigns a certificate for the policy MCP server
-  at a start, a license change or a change of the server plugins. Only the host's first load through `IServerCertificates`
-  (the first Turn on of the MCP server, also without OADM PRO) gives the policy, while it has no certificate, a new "MCP Server
+  at a start or a change of the server plugins. Only the host's first load through `IServerCertificates`
+  (the first Turn on of the MCP server) gives the policy, while it has no certificate, a new "MCP Server
   Certificate" (`PkiService.EnsureMcpServerCertificateAsync`): from the same CA as the shared one (`ServerIssuingCa`), ECC
   P-256, 10 years (never past the CA's end), server authentication, kept with its key (created, use Server), naming this
   computer's addresses and host name (no site addresses: site nodes do not relay MCP). A certificate the user chose

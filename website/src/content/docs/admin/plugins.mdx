@@ -31,7 +31,7 @@ clients see the change the next time they connect.
 Restart, Upgrade AXIS OS, Date and time, Device configuration, Applications (ACAP), Users, Network settings, PKI,
 System report, Outputs, Notifications, Modbus, MQTT and OPC UA are the everyday device work. They are always on and not listed. The
 [EST server](../../tools/est-server/) and the [802.1X server](../../tools/radius-server/) are part of PKI: you turn each on
-with **Turn on** on its tab of the PKI page; they need OADM PRO.
+with **Turn on** on its tab of the PKI page.
 
 ## Optional plugins
 
@@ -109,22 +109,12 @@ install the plugin again.
 | **An optional plugin is being installed or removed. Try again when it is done.** | Wait, one install or remove runs at a time |
 | **Removed: other users could change its folder. Install it again.** | Click **Download ZIP** and **Install**. See [Plugin folders other users could change](#plugin-folders-other-users-could-change) |
 
-## OADM PRO plugins
-
-Plugins that need OADM PRO are listed for everyone:
-
-- While an OADM PRO license or trial is active, you turn the plugin on or off like any other.
-- Without one, its tile says **Needs an OADM PRO license or trial.** A click offers **Open Settings**, where under
-  **OADM PRO** you start the 30-day trial or import a license.
-- When the license ends or is removed, the PRO plugins stop at once. Your choice is kept: with a new license they run
-  again.
-
 ## Licenses
 
 Some plugins from others are sold with a license. Their tile shows the state: Licensed, Trial, Trial ended, No license,
 Expired, Other server or Not valid; the tooltip says why.
 
-1. Copy the **Server ID** at the top of the page or in Settings > License (copy button) and send it to the plugin's vendor.
+1. Copy the **Server ID** at the top of the page or in Settings > Server ID (copy button) and send it to the plugin's vendor.
 2. You get a license key back, one line starting with `OADM1.`, or a file with it. Click **Enter license** in the plugin's
    tile, paste the key or click **Choose file**, then **Save**. Below the field OADM shows whom the key is for. A key for
    another server, an expired one or a changed one is refused with the reason.

@@ -7,7 +7,6 @@ import { Image } from 'astro:assets';
 import settings from '../../../assets/screens/client-page-settings.png';
 import backup from '../../../assets/screens/settings-backup.png';
 import restore from '../../../assets/screens/settings-restore.png';
-import license from '../../../assets/screens/settings-license.png';
 
 <Image src={settings} alt="Settings page" class="screen" />
 
@@ -51,7 +50,7 @@ Server settings: administrators change them, operators see them. They apply to e
 |---|---|---|
 | Listen URL | `https://0.0.0.0:5080` | Address and port of the server. Takes effect after the server restarts. |
 
-The other rows of **Server** are the backups and the license, below.
+The other rows of **Server** are the backups and the server ID, below.
 
 ## Backup and restore
 
@@ -110,26 +109,10 @@ If the new version does not start and you need the old one back:
 3. Install the old version from the [releases on GitHub](https://github.com/Cacsjep/oadm/releases).
 4. Start the service.
 
-## License
+## Server ID
 
-**OADM PRO** in the **Server** group shows this server's OADM PRO license. OADM itself works the same with or without one; PRO adds
-commercial support, the EST and 802.1X servers and PRO plugins.
-
-<Image src={license} alt="OADM PRO without a license, with Start 30-day trial" class="screen" />
-
-- **Server ID** (its own row): the ID a license is made for. The copy button puts it on the clipboard.
-- **OADM PRO**: the plan and the last day, **Trial** and its last day during the 30-day trial, or what is wrong
-  (expired, trial ended, made for another server, not valid).
-- **Try OADM PRO for 30 days** > **Start 30-day trial** (administrators): OADM PRO runs at once for 30 days, no account and no internet needed. Once per
-  server. Other users see that an administrator can start it.
-- **License key** > **Activate license** opens [Activate OADM PRO](../../activate/) with the server ID filled in. A bought license code
-  gives you the license file (`.oadmlicense`) at once.
-- **License key** > **Import license** (administrators): choose the license file. It applies at once and replaces the trial.
-- **License key** > **Remove license** (administrators): the EST and 802.1X servers and PRO plugins stop on this server, unless the trial
-  still runs.
-
-A license moves with a backup: after a restore on a new computer the server keeps its ID and its license. A running trial
-does not move to another computer.
+**Server ID** in the **Server** group is this server's ID. Licenses of commercial plugins from others are made for it.
+The copy button puts it on the clipboard. The ID moves with a backup: after a restore on a new computer the server keeps it.
 
 ## Support
 

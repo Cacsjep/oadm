@@ -42,7 +42,7 @@ with the labels in the grid, the search, the export and the import; plugins read
     ("The tag Floor 3 is used by a PKI policy. Change the policy first. Nothing was changed.") or the host's "A plugin's
     settings use the tag Floor 3. Change them first. Nothing was changed."; a recolor is allowed. The client shows the text
     below the tag list.
-  - **While the plugin is stopped, off or faulted** (also a lapsed PRO license, which turns a PRO package off) the rename
+  - **While the plugin is stopped, off or faulted** the rename
     or delete is allowed (nobody could change the plugin's settings): only a running plugin's set (`Live`) refuses it; the
     add and remove refusal for group users stays. The plugin's rules match by name, so a renamed or deleted tag matches
     nothing (fail closed) and a tag made again under the name is protected again.
@@ -50,7 +50,7 @@ with the labels in the grid, the search, the export and the import; plugins read
     `Protect` returns once the writes that started before it ended), so no write checked against the older names commits
     after the new set is in force.
   - `ProtectedTagRegistry` (server, `Oadm.Core.Devices`) holds one set per plugin (name -> {refusal, change}). **A set is
-    kept while the plugin is installed**: a stop, a fault, a package turned off or a lapsed PRO license only closes the
+    kept while the plugin is installed**: a stop, a fault, or a package turned off only closes the
     plugin's views (late calls change nothing). The sets are stored in the server setting `Tags.Protected` (JSON plugin id
     -> name -> { "refusal", "change" }, "" = the default text; part of the database, so a backup and its restore keep them)
     and restored at server start right after the plugins are loaded, before any tag write (gRPC and the waiting list start

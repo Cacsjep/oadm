@@ -11,7 +11,7 @@ installed version.
 ## Rules that never break
 
 1. **Always the local copy.** Help never loads oadm.app. Pages that exist only online (developer docs, SDK reference,
-   Get started, Activate, the intro video) are links to oadm.app that open in the system browser.
+   Get started, the intro video) are links to oadm.app that open in the system browser.
 2. **Loopback only.** The docs server listens on `127.0.0.1` only, serves only files below the docs folder (a path with
    `..`, an absolute path or a link out of the folder is refused with 404) and only GET and HEAD.
 3. **No secrets, no login.** The docs are public; the server needs no token and sees nothing of the OADM session.
@@ -22,18 +22,18 @@ installed version.
 - `OADM_DOCS_OFFLINE=1` switches the website to the offline docs; `website/src/offline.mjs` holds every difference and
   changes nothing without the flag (oadm.app stays as it is):
   - `src/content.config.ts`: Astro's glob loader with Starlight's pattern and the exclusions `dev/**`, `api/**`,
-    `start/**` (Get started: install and first start, read before OADM runs), `index.mdx` (the splash page with the intro video) and `activate.mdx` instead of `docsLoader()`.
+    `start/**` (Get started: install and first start, read before OADM runs), and `index.mdx` (the splash page with the intro video) instead of `docsLoader()`.
   - `astro.config.mjs` `offlineSidebar`: the social links (top right), the "Edit page" links and "Get started" are left out, and the group "Developers" (with the SDK reference) becomes one link "Developers" to
     `https://oadm.app/dev/plugin-sdk/`.
   - `offlineRedirects`: `/` is a plain redirect page (meta refresh, no script) to the first page of "Devices",
     `/devices/add/`.
   - The integration `oadm-offline-docs` (`astro:build:done`) removes `intro.mp4`, `intro-poster.jpg` and `og-image.png`
-    from the output (public/ stays as it is) and turns every link of the built pages to `dev/`, `api/`, `start/` or `activate/`
+    from the output (public/ stays as it is) and turns every link of the built pages to `dev/`, `api/` or `start/`
     into a link to oadm.app (Markdown, components and the sidebar alike; Astro 7's Markdown processor runs no rehype
     plugins without `@astrojs/markdown-remark`).
   - Pagefind indexes only the built pages, so search finds no left-out page.
 - `npm run build:offline` (`website/scripts/build-offline.mjs`: sets the flag, writes the changelog page, builds into
-  `website/dist-offline/`, git-ignored) and then checks the output: `index.html` exists, no `dev/`, `api/`, `start/` or `activate/`
+  `website/dist-offline/`, git-ignored) and then checks the output: `index.html` exists, no `dev/`, `api/` or `start/`
   page, no `intro.mp4`, no Pagefind fragment of a left-out page, every `href` and `src` to a local path has its file.
   `node scripts/build-offline.mjs --check` checks an existing output only. `pages.yml` runs it after the site build
   (not published).

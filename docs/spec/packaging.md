@@ -95,9 +95,9 @@ The file layout of every installer and the user-facing install notes are in `pac
   LGPL-2.1; Apache-2.0, LGPL-2.1 and OFL-1.1 always) and the license and notice files the packages ship (root
   `LICENSE*` / `NOTICE*` / `THIRD-PARTY-NOTICES*`, the nuspec license file, `legal/**`), deduplicated by content; a
   license without a text is a warning.
-- A plugin folder with its own `LICENSE`, or a folder of a plugin with one (PKI's `Est/` and `Radius/`, the EST and
-  802.1X servers), is named at the top ("Except the part Est of the plugin oadm.pki: it has its own license
-  (plugins/oadm.pki/Est/LICENSE)").
+- A plugin folder with its own `LICENSE`, or a folder of a plugin with one, is named at the top ("Except the part <folder>
+  of the plugin <id>: it has its own license (plugins/<id>/<folder>/LICENSE)"). No bundled plugin has one (the EST and
+  802.1X servers are Apache-2.0 since 5.5).
 - `LICENSE.txt`, `NOTICE.txt` (the root `NOTICE`: "Copyright 2026 The OADM contributors"; `LICENSE` keeps the Apache
   appendix template unchanged), `LGPL-2.1.txt` and `TERMS.md` are written next to each exe too (MSI folders, the .pkg
   app's `Contents/Resources`, .deb `/usr/share/doc/<package>/`); the About page starts its license sentence with the same
@@ -299,7 +299,7 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   `website/scripts/screens.json` (website name to test output name; every image of the folder must be in it); they are
   committed by hand after a look, never in CI; click to enlarge; dark only (no theme switch).
 - **Top bar** of the landing page (`TopBar.astro`, instead of the docs header): GitHub, LinkedIn, Discord and YouTube left
-  (the docs header the same); a PRO badge (to `#pro`), **Activate** (to `/activate/`), Support Forum
+  (the docs header the same); **Support plans** (to `#support`), Support Forum
   (https://support.oadm.app/), Documentation and Bug report right (a menu: Support Forum for users, GitHub issue for
   developers); phones narrower than 40rem see icons only; fixed, no border.
 - **Download** (`Downloads.astro`): one accent button "Download <version>" that opens a dialog with every file of the
@@ -318,34 +318,21 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   outside close it; without JavaScript the link opens the store.
 - Below the button: the intro video (`IntroVideo.astro`, `public/intro.mp4` with the preview image `intro-poster.jpg` and
   a play button in the middle; loaded on click, with sound and controls), then one quiet row of grey links without boxes
-  or headings (`.dl-links`): **Support Forum**, **Newsletter** (an email field that posts to the support forum; double
-  opt-in by mail, no forum account), **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation**
+  or headings (`.dl-links`): **Support Forum**, **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation**
   (`start/install`).
-- **Forum check:** the page checks the forum on every visit (`src/lib/forum.ts`: `GET /api/health`, 2 s; any answer
-  counts) and while it does not answer greys out the Support Forum links, the newsletter and the Bug report menu's
-  Support Forum entry with "Currently not available. We are working on it.".
+- No forum check and no newsletter (removed with OADM PRO, `G:\blickholm\MERGE-PLAN.md` step 12); the forum links move to
+  GitHub Discussions with step 16.
 - **Tools:** "Explore", one card per page with a screenshot (`PluginCards.astro`, Compliance first, then the
-  plugins in rail order; EST server and 802.1X server with a PRO badge next to the name; folded by `Reveal.astro`: about
+  plugins in rail order; folded by `Reveal.astro`: about
   one row fading out, "Show all N tools", without JavaScript all). Then Security (three points) and "Extend OADM with
   plugins".
-- **OADM PRO** (`OadmPro.astro`, `#pro`): its own panel with a violet glow; below its lead **Start 30-day trial** (accent,
-  to the License section of the Settings docs: the trial starts in OADM itself) and **Activate license** (to
-  `/activate/`); icon cards; a plan lights up on hover (none recommended); no buy button: "Estimated launch: end of
-  December 2026"; commercial support with an SLA, feature requests with a higher priority, the enterprise plugin EST
-  server.
-  - Plans per year: up to 200 devices per server €440, up to 1,000
-    per server €1,940, up to 100,000 per server €4,870 (`OadmPro.astro`; the devices a plan supports, never enforced), Unlimited (a
-    license key for each server of one company, any number of devices) €9,740 (prices end in 40, 50 or 70, never 99 or
-    round), without VAT; every plan with SLA support, the enterprise plugins and a 30-day trial. Below the plans:
-    renewal before the end 15% less, three years for tenders on request (quote form) (planned, final at launch).
-  - Then "Custom plugins" (built to order with support; the customer chooses Open source, In OADM PRO or Only for you;
-    price on request), "Support with an SLA" (`#sla`, linked from the plans' "Support with an SLA" lines: help within 1
-    to 3 working days from the person who builds OADM, no fixed times per level; covered / not covered; planned terms),
-    last "Need something else?" ("Send us a message" opens the quote form with "Something else").
-  - A click on a plan (or "Request a custom plugin") opens the quote form (plan, name, company, email, optional phone,
-    country, devices, message; a honeypot) that posts to the support forum's quote endpoint (the forum mails it to the
-    maintainer; its rules are documented in the forum's own repository); while the forum does not answer or the request
-    fails, the form says so and links contact@acs-dev.org with the request filled into the mail.
+- **Support plans** (`SupportPlans.astro`, `#support`; DRAFT for the owner to correct): OADM and every plugin are free
+  and open source; Blickholm GmbH sells only support. The lead "OADM is open source, made with the support of Blickholm
+  GmbH."; four yearly plans by the devices the support covers (never enforced), without VAT: up to 200 devices €440, up
+  to 1,000 €1,940, up to 100,000 €4,870, Unlimited (every server of one company) €9,740, each with its answer time and
+  "Get a quote"; "Service level" (`#sla`: Austrian working days 9:00 to 17:00 CET/CEST, email contact@blickholm.com or
+  the contact form, covered / not covered, sold under Blickholm GmbH's terms and conditions); last "Need something
+  else?". Every request button links https://blickholm.com/contact; no form on oadm.app.
 - **Search:** the landing title names "AXIS Device Manager alternative"; the page `start/axis-device-manager-alternative`
   compares with ADM (the same work, more in OADM, "More in OADM" names Sites; "Not in OADM yet": warranty data only;
   no claims about ADM); `StructuredData.astro` (SoftwareApplication JSON-LD).
@@ -379,18 +366,6 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   (`website/src/components/templateCode.ts`: no `Oadm.Samples.` prefix, `Sdk="Oadm.Plugin.Sdk/x.y.z"`), so the pages
   always show code that builds and passes its tests. A change of a sample changes its tutorial, what `manage new` creates
   and the templates: keep the tutorial text in line.
-
-## Activation page
-
-`/activate/` (`src/content/docs/activate.mdx`, splash with a hidden hero like the landing page, the landing top bar and
-footer, not in search; `Activate.astro`): "Activate OADM PRO", "Find the server ID in OADM under Settings > License.", one
-card **Activate license** (Server ID, License code), below it "No license yet? In OADM, open Settings > License and click
-Start 30-day trial. Once per server.". `?server=<id>` fills the server ID (the link of OADM PRO on the Settings page). Checks in the
-browser, each error directly below its field: the server ID is a GUID, the code `OADM-XXXX-XXXX-XXXX` (typed in any case,
-with or without dashes and the OADM prefix). It posts to the support forum; a license comes back as a file and is
-downloaded at once as that file, with **Download again** and "In OADM, open Settings > License and click Import
-license.". A refusal shows the forum's text; no answer (forum down, network error) says the server looks offline and
-links contact@acs-dev.org with the request in the mail.
 
 ## Developer commands
 
