@@ -302,7 +302,7 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   ax-library's design folder), as on blickholm.com: three notches cut into the top of the panel, 36px pills. Top left the
   logo and OADM (`SiteTitle.astro`, a link to the start page; offline without a link), in the middle Docs, Plugins,
   Developers and Changelog (`links` of `src/community.config.mjs`, hidden below 1240px and offline), top right search and
-  GitHub, LinkedIn, Discord and YouTube (phones: search and the sidebar's menu button). Fixed; the page scrolls under it.
+  GitHub, LinkedIn and YouTube (phones: search and the sidebar's menu button). Fixed; the page scrolls under it.
 - **Download** (`Downloads.astro`): one accent button "Download <version>" that opens a dialog with every file of the
   latest release: tabs Windows, Linux x64, Linux ARM64, macOS (the visitor's system first, each icon in the system's
   color), each a plain list of its OADM files (Windows "Server and Client Installer", "Site Node Installer", without a
