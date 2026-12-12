@@ -2,13 +2,14 @@
 // One Download button for the latest release. It opens a dialog with every file per system: OADM, the OADM Site Node,
 // the optional plugins and the portable ZIPs. The files are read from GitHub when the site is built and again in the
 // browser, so a new release shows up without a website rebuild. Without either, every link opens the release page.
+// Under the buttons the two support buttons of the community look (Community Support, Enterprise Support).
 import { Icon } from '@astrojs/starlight/components';
 
 import { latestRelease, releasePage, repo } from '../lib/release';
+import SupportButtons from '../community/SupportButtons.astro';
 
 const { assets, version } = await latestRelease();
 
-const issues = 'https://github.com/Cacsjep/oadm/issues/new/choose';
 const youtube = 'https://www.youtube.com/@oadm-ca';
 // The Chrome extension that downloads AXIS OS for OADM.
 const firmwareDownloader = 'https://chromewebstore.google.com/detail/ecpnmknfgnpkndjcnjfbihfnfhhekfcg';
@@ -127,6 +128,7 @@ const checksums = asset('^SHA256SUMS\\.txt$')?.browser_download_url ?? releasePa
 			<Icon name="chrome" />Firmware Downloader
 		</a>
 	</div>
+	<SupportButtons />
 	<dialog id="download-dialog" class="dl-dialog" aria-labelledby="download-title">
 		<div class="dl-dialog-head">
 			<h2 id="download-title">Download OADM <span class="dl-version-text">{version}</span></h2>
@@ -190,8 +192,7 @@ const checksums = asset('^SHA256SUMS\\.txt$')?.browser_download_url ?? releasePa
 			<a class="dl fw-store" href={firmwareDownloader} target="_blank" rel="noopener"><Icon name="chrome" />Download from Chrome Store</a>
 		</div>
 	</dialog>
-	<nav class="dl-links" aria-label="Community and learning">
-		<a href={issues}><Icon name="github" />Questions and bugs</a>
+	<nav class="dl-links" aria-label="Learning">
 		<a href={youtube}><Icon name="youtube" />YouTube</a>
 		<a href={`${base}start/install/`}><Icon name="open-book" />Documentation</a>
 	</nav>

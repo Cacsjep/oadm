@@ -62,5 +62,5 @@ shows it on the **About** page.
 
 ## Support
 
-OADM is open source, made with the support of Blickholm GmbH. Support plans with an SLA are available from Blickholm GmbH:
-https://blickholm.com, contact@blickholm.com.
+Questions and bugs: [GitHub issues](https://github.com/Cacsjep/oadm/issues). OADM is open source, made with the support of
+Blickholm GmbH, which offers Enterprise Support: https://blickholm.com/contact.

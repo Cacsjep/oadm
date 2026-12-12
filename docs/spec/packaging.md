@@ -298,9 +298,11 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
   `OADM_SCREENSHOT_DIR`, `npm run screens -- <folder>` (`website/scripts/screens.mjs`) copies them by the map
   `website/scripts/screens.json` (website name to test output name; every image of the folder must be in it); they are
   committed by hand after a look, never in CI; click to enlarge; dark only (no theme switch).
-- **Top bar** of the landing page (`TopBar.astro`, instead of the docs header): GitHub, LinkedIn, Discord and YouTube left
-  (the docs header the same); **Support plans** (to `#support`), Documentation
-  and Bug report right (a menu: GitHub issue for questions and bugs, Support plans for paid support); phones narrower than 40rem see icons only; fixed, no border.
+- **Header** on every page, the landing page too: the community look's header (`src/community/Header.astro`, from
+  ax-library's design folder), as on blickholm.com: three notches cut into the top of the panel, 36px pills. Top left the
+  logo and OADM (`SiteTitle.astro`, a link to the start page; offline without a link), in the middle Docs, Plugins,
+  Developers and Changelog (`links` of `src/community.config.mjs`, hidden below 1240px and offline), top right search and
+  GitHub, LinkedIn, Discord and YouTube (phones: search and the sidebar's menu button). Fixed; the page scrolls under it.
 - **Download** (`Downloads.astro`): one accent button "Download <version>" that opens a dialog with every file of the
   latest release: tabs Windows, Linux x64, Linux ARM64, macOS (the visitor's system first, each icon in the system's
   color), each a plain list of its OADM files (Windows "Server and Client Installer", "Site Node Installer", without a
@@ -315,23 +317,20 @@ cacsjep.github.io/oadm addresses redirect). Texts follow "Wording".
 - **Firmware Downloader** (right of Download, the Chrome extension): a link to the Chrome Web Store that opens a small
   `<dialog>` with one line of info and the accent button "Download from Chrome Store" (new tab); X, Escape and a click
   outside close it; without JavaScript the link opens the store.
-- Below the button: the intro video (`IntroVideo.astro`, `public/intro.mp4` with the preview image `intro-poster.jpg` and
+- Under Download and Firmware Downloader two small buttons (`src/community/SupportButtons.astro`, `#support`, the
+  tab bar's Support): **Community Support** (GitHub icon, https://github.com/Cacsjep/oadm/issues) and **Enterprise
+  Support** (the Blickholm mark, https://blickholm.com/contact). Support plans and prices are on blickholm.com, not here.
+- Below them: the intro video (`IntroVideo.astro`, `public/intro.mp4` with the preview image `intro-poster.jpg` and
   a play button in the middle; loaded on click, with sound and controls), then one quiet row of grey links without boxes
-  or headings (`.dl-links`): **Questions and bugs** (GitHub issues), **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation**
-  (`start/install`).
-- Questions and bugs go to GitHub issues (https://github.com/Cacsjep/oadm/issues/new/choose); paid support to the
-  Support plans section.
+  or headings (`.dl-links`): **YouTube** (https://www.youtube.com/@oadm-ca) and **Documentation** (`start/install`).
+- The not-affiliated note ("Independent open-source project. Not affiliated with or endorsed by Axis Communications AB.
+  AXIS is a trademark of Axis AB.") is the community look's bottom-left note (`note` of `src/community.config.mjs`) on
+  every page, the landing page too, and the line under the page on narrow screens; nowhere else on the landing page.
+  The landing page's own footer (`SiteFooter.astro`) has the Blickholm line, so the bottom-right note is hidden there.
 - **Tools:** "Explore", one card per page with a screenshot (`PluginCards.astro`, Compliance first, then the
   plugins in rail order; folded by `Reveal.astro`: about
   one row fading out, "Show all N tools", without JavaScript all). Then Security (three points) and "Extend OADM with
   plugins".
-- **Support plans** (`SupportPlans.astro`, `#support`; DRAFT for the owner to correct): OADM and every plugin are free
-  and open source; Blickholm GmbH sells only support. The lead "OADM is open source, made with the support of Blickholm
-  GmbH."; four yearly plans by the devices the support covers (never enforced), without VAT: up to 200 devices €440, up
-  to 1,000 €1,940, up to 100,000 €4,870, Unlimited (every server of one company) €9,740, each with its answer time and
-  "Get a quote"; "Service level" (`#sla`: Austrian working days 9:00 to 17:00 CET/CEST, email contact@blickholm.com or
-  the contact form, covered / not covered, sold under Blickholm GmbH's terms and conditions); last "Need something
-  else?". Every request button links https://blickholm.com/contact; no form on oadm.app.
 - **Search:** the landing title names "AXIS Device Manager alternative"; the page `start/axis-device-manager-alternative`
   compares with ADM (the same work, more in OADM, "More in OADM" names Sites; "Not in OADM yet": warranty data only;
   no claims about ADM); `StructuredData.astro` (SoftwareApplication JSON-LD).

@@ -27,12 +27,6 @@ html[data-has-hero] body::after {
 	opacity: 1;
 }
 
-/* Landing page header: no logo and no search (the hero shows the product; search belongs to the docs). */
-html[data-has-hero] header .title-wrapper,
-html[data-has-hero] header site-search {
-	visibility: hidden;
-}
-
 /* Turns with the page scroll where the browser supports scroll-driven animations; static elsewhere. */
 @keyframes oadm-mark-turn {
 	from {
@@ -208,19 +202,6 @@ img.screen {
 	cursor: pointer;
 }
 
-/* Landing page: the independence note, right below the animation. */
-.sl-markdown-content .independent,
-.independent {
-	display: block;
-	max-width: 40rem;
-	margin: 0 auto;
-	text-align: center;
-	color: #717171;
-	font-size: 12px;
-	line-height: 1.5;
-	font-weight: 400;
-}
-
 /* Landing page download row: one compact button per system, Linux with its two packages. */
 .hero {
 	padding-bottom: 0;
@@ -238,7 +219,7 @@ html[data-has-hero] .hero {
 	white-space: nowrap;
 }
 
-/* The first content panel after the hero adds its own top padding; the animation follows the top bar closely. The
+/* The first content panel after the hero adds its own top padding; the animation follows the header closely. The
    hidden hero's own panel takes no room. */
 html[data-has-hero] .content-panel:has(.motion) {
 	padding-top: 0;
@@ -291,15 +272,6 @@ html[data-has-hero] .content-panel:has(.hero) {
 .dl svg {
 	width: 1.1rem;
 	height: 1.1rem;
-}
-
-/* Landing page: its own top bar (TopBar.astro) instead of the docs header. */
-html[data-has-hero] {
-	--sl-nav-height: 3.5rem;
-}
-
-html[data-has-hero] header.header {
-	display: none;
 }
 
 /* No theme switch after the social icons, so no divider either. */
@@ -458,11 +430,6 @@ header .social-icons::after {
 		width: 18px;
 		height: 18px;
 	}
-}
-
-/* The GitHub issue icon of the top bar's Bug report menu in the accent color. */
-.support-icon {
-	color: var(--sl-color-accent);
 }
 
 /* Download and, right of it, the Firmware Downloader extension as the secondary button; they stack on narrow screens. */
@@ -835,8 +802,14 @@ header .social-icons::after {
 }
 
 
-/* Landing page: its own footer (SiteFooter) has the Blickholm line and the trademark note, so the corner notes
-   and the footer line under the page are left out there. */
-html[data-has-hero] :is(.notch.cl.bl, .notch.cl.br, .cl-foot) {
+/* Landing page: its own footer (SiteFooter) has the Blickholm line, so the bottom-right note and the footer links
+   under the page are left out there. The not-affiliated note stays, as on every page: bottom left, or under the page
+   on narrow screens. */
+html[data-has-hero] :is(.notch.cl.br, .cl-foot .footlinks) {
 	display: none;
+}
+
+/* The note under the page follows the landing page's own footer closely. */
+html[data-has-hero] .cl-foot {
+	margin-top: 0;
 }

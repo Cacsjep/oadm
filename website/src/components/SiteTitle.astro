@@ -1,0 +1,10 @@
+---
+// Header, top left: Starlight's logo and name, a link to the start page (the community look draws it as a pill). The
+// offline docs of the client's Help have no start page: they show the logo and name without a link.
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import { offline } from '../offline.mjs';
+---
+
+{offline ? <span class="site-title sl-flex"><Image src={logo} alt="" width={22} height={22} />OADM</span> : <Default />}
