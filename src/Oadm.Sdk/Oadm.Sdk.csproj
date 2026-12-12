@@ -10,7 +10,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.13" />
   </ItemGroup>
   <!-- At release (manage package nuget): a binary break against this baseline fails the pack. Add-ons of older OADM versions keep
-       running on this SDK (docs/spec/add-ons.md rule 3): keep it equal to AddOnCatalog.OldestRunningVersion, raise both together. -->
+       running on this SDK (docs/spec/add-ons.md rule 3): keep it equal to AddOnCatalog.OldestRunningVersion, raise both together. 5.5.0 removed PRO from the SDK: no add-on used it (only the bundled PKI plugin, which updates with the server), so the floor stayed and CompatibilitySuppressions.xml lists the removal. -->
   <PropertyGroup Condition="'$(OadmPackageValidation)' == 'true'">
     <EnablePackageValidation>true</EnablePackageValidation>
     <PackageValidationBaselineVersion>4.10.0</PackageValidationBaselineVersion>
