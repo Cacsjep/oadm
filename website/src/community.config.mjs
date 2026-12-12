@@ -23,6 +23,8 @@ export default {
 	// Enterprise Support: OADM's SLA on blickholm.com.
 	enterprise: 'https://blickholm.com/products/oadm-sla',
 	license: 'Apache-2.0',
+	// The security scan the start page dates: the last successful run of this workflow on main.
+	scan: '.github/workflows/codeql.yml',
 	about: 'Open AXIS Device Management. Free and open source for Windows, Linux and macOS.',
 	// The numbers the start page shows until the browser has read GitHub's (curl of the GitHub API, 2026-12-12).
 	stats: { total: 2967, version: '5.5.0', stars: 7 },
