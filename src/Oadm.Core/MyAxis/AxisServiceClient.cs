@@ -119,7 +119,9 @@ public sealed class AxisServiceClient : IDisposable
 
         using var request = new HttpRequestMessage(method, uri);
         request.Headers.TryAddWithoutValidation("Cookie", session);
+        // JSON first, anything else too: the Developer Mode app (the .eap) is a file, and JSON only gets 406 for it.
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*", 0.1));
         if (jsonBody is not null)
         {
             request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");

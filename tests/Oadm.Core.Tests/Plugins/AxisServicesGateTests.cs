@@ -88,6 +88,44 @@ public sealed class AxisServicesGateTests : DeviceGroupTestBase
     }
 
     [Fact]
+    public async Task OnlyABundledPackageRemovesDevices()
+    {
+        await using var engine = Engine();
+        var adder = new RemovingAutoAdd();
+        foreach (var (id, bundled) in new[] { ("test.loans", true), ("test.foreign", false) })
+        {
+            Assert.True(_registry.RegisterCorePlugin(new CallPlugin(id), new PluginOrigin(id, "1.0.0", "/plugins/" + id) { MinSdkVersion = SdkInfo.Version, Bundled = bundled }));
+        }
+
+        await using var host = new CorePluginHost(_registry, Devices, _vapix, engine, new InMemoryPluginSettingsProvider(), autoAdd: adder);
+        await host.StartAllAsync(Ct);
+        var device = Guid.NewGuid();
+
+        Assert.True(_registry.TryGetCorePlugin("test.loans", out var loans));
+        Assert.True(_registry.TryGetCorePlugin("test.foreign", out var foreign));
+        Assert.True(await ((CallPlugin)loans!.Plugin).Context!.AutoAdd!.RemoveAsync(device, "Virtual Loan", Ct));
+        await Assert.ThrowsAsync<NotSupportedException>(() => ((CallPlugin)foreign!.Plugin).Context!.AutoAdd!.RemoveAsync(device, "x", Ct));
+        Assert.Equal([device], adder.Removed);
+    }
+
+    private sealed class RemovingAutoAdd : Oadm.Sdk.Devices.IDeviceAutoAdd
+    {
+        public List<Guid> Removed { get; } = [];
+
+        public Task<Oadm.Sdk.Devices.DeviceAutoAddOutcome> AddAsync(string address, string expectedSerial, string source, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<Oadm.Sdk.Devices.DeviceFollowResult> FollowAsync(string serial, string address, string source, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct)
+        {
+            Removed.Add(deviceId);
+            return Task.FromResult(true);
+        }
+    }
+
+    [Fact]
     public async Task AStoredUsersCallOfABundledPackageGetsThem()
     {
         await using var engine = Engine();

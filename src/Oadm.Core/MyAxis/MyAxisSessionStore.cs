@@ -21,6 +21,10 @@ public sealed record MyAxisState(bool SignedIn, DateTime? SignedInUtc, bool Expi
 /// </summary>
 public sealed class MyAxisSessionStore(IDbContextFactory<OadmDbContext> dbFactory, CredentialProtector protector, TimeProvider time)
 {
+    // Whether a user has a session, kept per user: every call of a bundled plugin asks (the loan calls); every write here
+    // updates it. A stale "yes" is harmless: the call then finds no session and says to sign in.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> _has = new();
+
     /// <summary>The user's state for <c>MyAxisService.Get</c>.</summary>
     public async Task<MyAxisState> GetStateAsync(Guid userId, CancellationToken ct)
     {
@@ -55,8 +59,15 @@ public sealed class MyAxisSessionStore(IDbContextFactory<OadmDbContext> dbFactor
     /// <summary>True when the user has a kept session.</summary>
     public async Task<bool> HasSessionAsync(Guid userId, CancellationToken ct)
     {
+        if (_has.TryGetValue(userId, out var known))
+        {
+            return known;
+        }
+
         await using var db = await dbFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        return await db.MyAxisSessions.AnyAsync(s => s.UserId == userId && s.EncryptedSession != null, ct).ConfigureAwait(false);
+        var has = await db.MyAxisSessions.AnyAsync(s => s.UserId == userId && s.EncryptedSession != null, ct).ConfigureAwait(false);
+        _has[userId] = has;
+        return has;
     }
 
     /// <summary>Keeps the session axis.com just accepted (replaces an older one, clears Expired).</summary>
@@ -78,6 +89,7 @@ public sealed class MyAxisSessionStore(IDbContextFactory<OadmDbContext> dbFactor
         row.LastAcceptedUtc = now;
         row.Expired = false;
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        _has[userId] = true;
     }
 
     /// <summary>A download with the session worked.</summary>
@@ -120,13 +132,16 @@ public sealed class MyAxisSessionStore(IDbContextFactory<OadmDbContext> dbFactor
         row.EncryptedSession = null;
         row.Expired = true;
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        _has[userId] = false;
     }
 
     /// <summary>Sign out: deletes the user's row. True when there was one.</summary>
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        return await db.MyAxisSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
+        var deleted = await db.MyAxisSessions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
+        _has[userId] = false;
+        return deleted;
     }
 
     /// <summary>Binds a blob to its user: copied to another user's row it does not decrypt.</summary>

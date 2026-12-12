@@ -76,6 +76,18 @@ public sealed class LoanCameraTests
     }
 
     [Fact]
+    public async Task CorePluginPagesAndTasksGetTheSameLoanCalls()
+    {
+        await using var host = await TestServerHost.StartAsync();
+
+        var services = host.Get<MyAxisServices>();
+
+        // Without them the Development Center's pages say the server cannot reach the Axis services.
+        Assert.Same(services, host.Get<Oadm.Core.Plugins.CorePluginHost>().AxisServices);
+        Assert.Same(services, host.Get<Oadm.Core.Tasks.TaskEngineOptions>().AxisServices);
+    }
+
+    [Fact]
     public async Task NothingIsAddedWhenNoAxisDeviceAnswers()
     {
         await using var host = await TestServerHost.StartAsync();

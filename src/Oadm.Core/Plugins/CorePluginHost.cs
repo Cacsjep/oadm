@@ -214,7 +214,7 @@ public sealed partial class CorePluginHost : IAsyncDisposable
                     guard.EventStreams(entry.CallEventStreams),
                     _firewall,
                     _pluginDataRoot is null ? null : Path.Combine(_pluginDataRoot, SafeFolderName(registered.Id)),
-                    guard.AutoAdd(_autoAdd),
+                    guard.AutoAdd(_autoAdd, mayRemove: registered.Origin.Bundled),
                     registered.Plugin is Sdk.Events.IEventSource ? _eventPublishers?.Invoke(registered.Id) : null,
                     entry.Subscriptions,
                     _registry.Licenses?.LicenseOf(registered.Origin.PackageId))

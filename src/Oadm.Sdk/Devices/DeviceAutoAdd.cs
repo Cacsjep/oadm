@@ -138,7 +138,7 @@ public interface IDeviceAutoAdd
     /// <summary>
     /// SDK 0.17.0: removes a device this plugin added (a loan camera at the loan's end) like Remove device in the grid: its
     /// running tasks are cancelled first. Answers false when no such device exists. Audited with <paramref name="source"/>.
-    /// Older hosts: <see cref="NotSupportedException"/>.
+    /// Only for plugins that ship with OADM; every other plugin and older hosts: <see cref="NotSupportedException"/>.
     /// </summary>
     Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct) =>
         throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);

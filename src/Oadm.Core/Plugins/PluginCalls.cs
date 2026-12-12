@@ -389,7 +389,8 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
     public IDeviceEventStreams? EventStreams(IDeviceEventStreams? inner, bool system = false) =>
         inner is null ? null : new GuardedEventStreams(this, inner, system);
 
-    public IDeviceAutoAdd? AutoAdd(IDeviceAutoAdd? inner) => inner is null ? null : new GuardedAutoAdd(this, inner);
+    /// <summary>The adds of a core plugin; <paramref name="mayRemove"/>: only a bundled package removes devices (loan cameras).</summary>
+    public IDeviceAutoAdd? AutoAdd(IDeviceAutoAdd? inner, bool mayRemove = false) => inner is null ? null : new GuardedAutoAdd(this, inner, mayRemove);
 
     /// <summary>
     /// <c>ctx.StreamProbes</c> (no member of the call): in a group user's call and its jobs only for devices of the caller's
@@ -442,7 +443,7 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
         }
     }
 
-    private sealed class GuardedAutoAdd(PluginCallGuard guard, IDeviceAutoAdd inner) : IDeviceAutoAdd
+    private sealed class GuardedAutoAdd(PluginCallGuard guard, IDeviceAutoAdd inner, bool mayRemove) : IDeviceAutoAdd
     {
         public Task<DeviceAutoAddOutcome> AddAsync(string address, string expectedSerial, string source, CancellationToken ct)
         {
@@ -495,6 +496,12 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
         public Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct)
         {
             guard.Check("AutoAdd");
+            if (!mayRemove)
+            {
+                // Removing a device is for the packages that ship with OADM (the loan cameras of Development Center).
+                throw new NotSupportedException("Only plugins that ship with OADM remove devices.");
+            }
+
             return inner.RemoveAsync(deviceId, source, ct);
         }
     }

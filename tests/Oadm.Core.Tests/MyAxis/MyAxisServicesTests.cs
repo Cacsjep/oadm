@@ -316,6 +316,28 @@ public sealed class MyAxisServicesTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task TheAppDownloadAcceptsAFileAnswer()
+    {
+        string? accept = null;
+        _axis.Respond = (request, ct) =>
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/device", StringComparison.Ordinal))
+            {
+                accept = request.Headers.Accept.ToString();
+            }
+
+            return Task.FromResult(Answer(request));
+        };
+        var (_, developerMode) = await AnnaAsync();
+
+        await developerMode.GetAppAsync(Serial, Oak, Ct);
+
+        // Axis answers 406 to a download that accepts JSON only (first real run, 2026-12-12).
+        Assert.NotNull(accept);
+        Assert.Contains("*/*", accept, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task DeveloperModeTriesThePartnerServiceFirstThenTheCommunityOneAndKeepsIt()
     {
         string? validated = null;
