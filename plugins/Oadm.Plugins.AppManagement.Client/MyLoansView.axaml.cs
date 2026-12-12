@@ -10,13 +10,14 @@ public partial class MyLoansView : UserControl
 {
     public const string OpenInOadm = "Open in OADM";
     public const string CopyPassword = "Copy password";
+    public const string OpenWebInterface = "Open web interface";
 
     public MyLoansView()
     {
         InitializeComponent();
     }
 
-    /// <summary>The entries of a row's menu: Open in OADM while the camera is in OADM, Copy password, then Return apart and red.</summary>
+    /// <summary>The entries of a row's menu: Open in OADM and Open web interface (Web View on) while the camera is in OADM, Copy password, then Return apart and red.</summary>
     public static IReadOnlyList<IssuedCertificateAction> MenuOf(MyLoansViewModel vm, MyLoanRow row)
     {
         ArgumentNullException.ThrowIfNull(vm);
@@ -25,6 +26,10 @@ public partial class MyLoansView : UserControl
         if (row.IsInOadm)
         {
             items.Add(new(OpenInOadm, vm.OpenInOadmCommand, row));
+            if (vm.CanOpenWebInterface)
+            {
+                items.Add(new(OpenWebInterface, vm.OpenWebInterfaceCommand, row));
+            }
         }
 
         if (row.CanReturn)

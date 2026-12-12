@@ -13,7 +13,7 @@ namespace Oadm.Plugins.AppManagement;
 /// and <c>application</c> 1.x. Reads the owner authentication key on the camera, gets the Developer Mode app signed for that
 /// one camera from Axis with the MyAxis sign-in of the user who started the task (<see cref="ITaskExecutionContext.AxisDeveloperMode"/>),
 /// installs it with the Applications plugin's own reader, checks and upload (linked source: <see cref="EapReader"/>,
-/// <see cref="AcapCompatibility"/>, <see cref="ApplicationApiClient"/>) and checks that it is listed and running. Nothing is
+/// <see cref="AcapCompatibility"/>, <see cref="ApplicationApiClient"/>) and checks that it is listed (it need not run, OADM never starts it). Nothing is
 /// written before step 3; a refusal of Axis or the camera changes nothing. No dialog, no settings.
 /// </summary>
 public sealed class DeveloperModeTaskPlugin : ITaskPlugin
@@ -21,9 +21,7 @@ public sealed class DeveloperModeTaskPlugin : ITaskPlugin
     public const string StepReadKey = "Read the owner authentication key";
     public const string StepGetApp = "Get the Developer Mode app from Axis";
     public const string StepInstall = "Install the Developer Mode app";
-    public const string StepCheck = "Check that Developer Mode is on";
-
-    public const string NotRunning = "The Developer Mode app is installed but does not run.";
+    public const string StepCheck = "Check that the Developer Mode app is installed";
     public const string NotListed = "The camera reported success but the Developer Mode app is not in its application list.";
 
     /// <summary>The vendor ID line of the log.</summary>
@@ -94,7 +92,7 @@ public sealed class DeveloperModeTaskPlugin : ITaskPlugin
         ArgumentNullException.ThrowIfNull(device);
         return TaskSupportReasons.ForStatus(device)
             ?? (!DeveloperMode.IsAvailableOn(device.FirmwareVersion) ? TaskSupportReasons.NeedsFirmware(DeveloperMode.MinAxisOs, device)
-                : TaskSupportReasons.NeedsApi("the owner authentication key and the Application API", device));
+                : TaskSupportReasons.NeedsApi("the owner authentication key and the application API", device));
     }
 
     public async Task ExecuteAsync(ITaskExecutionContext ctx, IDeviceInfo device, string? payloadJson, CancellationToken ct)
@@ -201,23 +199,10 @@ public sealed class DeveloperModeTaskPlugin : ITaskPlugin
 
         using (var step = ctx.BeginStep(StepCheck))
         {
-            var found = await WaitRunningAsync(client, package.AppName, ct).ConfigureAwait(false);
-            if (found is null)
-            {
-                throw new InvalidOperationException(NotListed);
-            }
-
-            if (!found.IsRunning)
-            {
-                await client.ControlAsync(AcapControlAction.Start, package.AppName, ct).ConfigureAwait(false);
-                found = await WaitRunningAsync(client, package.AppName, ct).ConfigureAwait(false);
-                if (found is not { IsRunning: true })
-                {
-                    throw new InvalidOperationException(NotRunning);
-                }
-            }
-
-            step.Complete($"{found.DisplayName} is running");
+            // Installed is enough (decision 2026-12-12): the app does not need to run, OADM never starts it.
+            var found = await WaitListedAsync(client, package.AppName, ct).ConfigureAwait(false)
+                ?? throw new InvalidOperationException(NotListed);
+            step.Complete($"{found.DisplayName} is installed");
         }
 
         try
@@ -233,14 +218,14 @@ public sealed class DeveloperModeTaskPlugin : ITaskPlugin
         }
     }
 
-    /// <summary>The app in the list, waiting up to the verify time for it to run (the camera starts it after the install).</summary>
-    private async Task<InstalledApplication?> WaitRunningAsync(ApplicationApiClient client, string name, CancellationToken ct)
+    /// <summary>The app in the list, waiting up to the verify time for the camera to list it after the install.</summary>
+    private async Task<InstalledApplication?> WaitListedAsync(ApplicationApiClient client, string name, CancellationToken ct)
     {
         var until = _time.GetUtcNow() + _verifyTimeout;
         while (true)
         {
             var app = (await client.ListAsync(ct).ConfigureAwait(false)).FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal));
-            if (app is null || app.IsRunning || _time.GetUtcNow() >= until)
+            if (app is not null || _time.GetUtcNow() >= until)
             {
                 return app;
             }

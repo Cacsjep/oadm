@@ -12,6 +12,7 @@ public sealed class LoanService
 {
     private readonly LoanWatch _watch;
     private readonly TimeProvider _time;
+    private readonly Dictionary<string, DateTimeOffset> _asked = new(StringComparer.OrdinalIgnoreCase); // the last Axis read of a page per user
     private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyList<AxisLoanProduct> Products)> _products = new(StringComparer.OrdinalIgnoreCase);
 
     public LoanService(LoanWatch watch, TimeProvider? time = null)
@@ -68,13 +69,15 @@ public sealed class LoanService
     }
 
     /// <summary>
-    /// The caller's loans with the watch's facts; with <paramref name="remember"/> the watch takes the list (it follows the caller
-    /// while a loan is not ended and adds a ready camera). A tool's preview passes false: it changes nothing.
+    /// The caller's loans with the watch's facts. Axis is asked only when no list of the caller is kept yet or on
+    /// <paramref name="refresh"/>, and at most once per <see cref="LoanInfo.RefreshLimit"/> per user (decision 2026-12-12);
+    /// otherwise the last list (the watch keeps it up to date). With <paramref name="remember"/> the watch takes a new list
+    /// (it follows the caller while a loan is not ended and adds a ready camera). A tool's preview passes false.
     /// </summary>
-    public Task<LoansReply> LoansAsync(ICallContext caller, CancellationToken ct) => LoansAsync(caller, remember: true, ct);
+    public Task<LoansReply> LoansAsync(ICallContext caller, CancellationToken ct) => LoansAsync(caller, remember: true, refresh: false, ct);
 
     /// <inheritdoc cref="LoansAsync(ICallContext, CancellationToken)"/>
-    public async Task<LoansReply> LoansAsync(ICallContext caller, bool remember, CancellationToken ct)
+    public async Task<LoansReply> LoansAsync(ICallContext caller, bool remember, bool refresh, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(caller);
         if (Refusal(caller) is { } refusal)
@@ -82,19 +85,43 @@ public sealed class LoanService
             return new LoansReply { Message = refusal.Message, NeedsSignIn = refusal.SignIn, Loans = RowsOfWatch(caller) };
         }
 
-        IReadOnlyList<AxisLoan> loans;
-        try
+        var now = _time.GetUtcNow();
+        var kept = _watch.KeptList(caller.UserName);
+        bool ask;
+        lock (_asked)
         {
-            loans = await caller.AxisLoans!.LoansAsync(ct).ConfigureAwait(false);
-        }
-        catch (AxisServiceException ex)
-        {
-            return new LoansReply { Message = ex.Message, NeedsSignIn = ex.SignInExpired, Loans = RowsOfWatch(caller) };
+            ask = (kept is null || refresh)
+                && (!_asked.TryGetValue(caller.UserName, out var last) || now - last >= LoanInfo.RefreshLimit);
+            if (ask)
+            {
+                _asked[caller.UserName] = now;
+            }
         }
 
-        if (remember)
+        IReadOnlyList<AxisLoan> loans;
+        if (!ask)
         {
-            await _watch.RememberAsync(caller, loans, ct).ConfigureAwait(false);
+            loans = kept?.Loans ?? [];
+            if (kept is null)
+            {
+                return new LoansReply { Loans = RowsOfWatch(caller) };
+            }
+        }
+        else
+        {
+            try
+            {
+                loans = await caller.AxisLoans!.LoansAsync(ct).ConfigureAwait(false);
+            }
+            catch (AxisServiceException ex)
+            {
+                return new LoansReply { Message = ex.Message, NeedsSignIn = ex.SignInExpired, Loans = RowsOfWatch(caller) };
+            }
+
+            if (remember)
+            {
+                await _watch.RememberAsync(caller, loans, ct).ConfigureAwait(false);
+            }
         }
 
         return new LoansReply { Loans = [.. loans.OrderBy(l => l.Start).Select(l => RowOf(caller.UserName, l))] };
@@ -218,7 +245,7 @@ public sealed class LoanService
         var ready = loan.Status == AxisLoanStatus.Active && !LoanTexts.IsEnded(loan.Status, loan.End, _time.GetUtcNow());
         var state = !DeveloperMode.IsAvailableOn(loan.AxisOs) ? DeveloperModeState.NotAvailable
             : watched?.DeveloperMode is { } known && known != DeveloperModeState.None ? known
-            : ready ? DeveloperModeState.TurningOn
+            : ready && watched is { Owned: true } ? DeveloperModeState.TurningOn // only a camera the plugin added gets the task
             : DeveloperModeState.None;
         return new LoanRow
         {

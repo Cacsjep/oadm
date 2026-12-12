@@ -443,10 +443,11 @@ user's own MyAxis sign-in). Details: [Application management](app-management.md)
 - Task plugin `oadm.developer-mode` (same package; context menu group Applications, **Turn on Developer Mode**, no
   dialog): AXIS OS 13 or later with `oak` 1.x and `application` 1.x; a fresh API check, then the key from the camera,
   the app from Axis (`ITaskExecutionContext.AxisDeveloperMode`), the install with the Applications plugin's linked
-  checks (nothing is uploaded when they refuse) and the check that it runs. The key is never stored, logged or shown.
+  checks (nothing is uploaded when they refuse) and the check that it is listed (OADM never starts it). The key is never stored, logged or shown.
   Permission `task:oadm.developer-mode:run`.
-- Loan watch: per user with a loan that is not ended, one read every 60 s and at each loan's start and end
-  (`ICorePluginContext.UserCalls`, the user's `AxisLoans`), kept in the plugin settings (`loanWatch`). Active: added with
+- Loan watch: per user with a loan that is not ended, one Axis read every 60 s while a loan waits, else every 10 min,
+  and at a scheduled start; ends by the end time without a call; My loans shows the server's copy, Refresh asks Axis at
+  most once a minute (`ICorePluginContext.UserCalls`, the user's `AxisLoans`), kept in the plugin settings (`loanWatch`). Active: added with
   the tag **Virtual Loan** (`AddToOadmAsync`); AXIS OS 13+ once Ok: the Developer Mode task as the user. Ended, returned
   or gone: `AutoAdd.RemoveAsync`, only for devices the watch added itself (a device at that address added by hand is
   never removed). An expired sign-in stops the reads; removal by end time goes on.

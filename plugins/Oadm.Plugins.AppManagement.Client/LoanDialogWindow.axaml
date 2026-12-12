@@ -29,7 +29,8 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTemplateColumn Header="Status" Width="1.4*" MinWidth="150">
+              <DataGridTemplateColumn Header="Status" Width="1.4*" MinWidth="150"
+                                    IsVisible="{Binding #ItemsGrid.((vm:LoanDialogViewModel)DataContext).HasResults, FallbackValue=False}">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:LoanDialogItem">
                     <ui:StatusChip Text="{Binding Result}" MaxLines="2" IsOk="{Binding IsLoaned}" IsError="{Binding IsError}" IsVisible="{Binding HasResult}" />
@@ -40,6 +41,7 @@
           </DataGrid>
           <TextBlock x:Name="ItemsErrorText" Classes="error" Text="{Binding ItemsError}" TextWrapping="Wrap"
                      IsVisible="{Binding ItemsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
         </StackPanel>
         <ui:FormField Label="Duration" LabelWidth="120" InputWidth="300">
           <ComboBox x:Name="DurationBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LoanDialogViewModel.DurationChoices}" SelectedItem="{Binding Duration}" />
@@ -63,7 +65,6 @@
           <TextBox x:Name="OtherReasonBox" Text="{Binding OtherReason}" MaxLength="{x:Static vm:LoanDialogViewModel.MaxReasonLength}" />
         </ui:FormField>
         <ui:ProgressRow Text="{x:Static vm:LoanDialogViewModel.Loaning}" IsVisible="{Binding IsLoaning}" />
-        <TextBlock Classes="error" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
     <ui:DialogFooter Grid.Row="2" CancelCommand="{Binding CancelCommand}">

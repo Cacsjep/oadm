@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using Oadm.Plugins.AppManagement.Client;
 using Oadm.Sdk.Client.Controls;
 using Oadm.Sdk.Plugins;
+using Oadm.Sdk.Testing;
 
 namespace Oadm.Plugins.AppManagement.Tests;
 
@@ -66,9 +67,10 @@ public sealed class LoanPageTests
     {
         var ctx = Context();
         using var page = new DevelopmentCenterViewModel(ctx, _time);
-        Assert.Equal(0, ctx.CallsOf(AppManagementMethods.LoanProducts));
-
         page.Show(page.VirtualLoanTab);
+        Assert.Equal(0, ctx.CallsOf(AppManagementMethods.LoanProducts)); // the page is not shown yet: nothing goes to Axis
+
+        page.Activate();
         await page.VirtualLoan.Loading;
         page.Show(page.ApplicationsTab);
         page.Show(page.VirtualLoanTab);
@@ -206,10 +208,12 @@ public sealed class LoanPageTests
         var dialog = new LoanDialogViewModel(ctx, Products().Take(2).ToList(), _time);
         bool? closed = null;
         dialog.CloseRequested += (_, result) => closed = result;
+        Assert.False(dialog.HasResults); // no Status column before the first answer
 
         await dialog.LoanCommand.ExecuteAsync(null);
 
         Assert.Null(closed);
+        Assert.True(dialog.HasResults);
         Assert.Equal(LoanDialogViewModel.Loaned, dialog.Items.Single(i => i.Product.Id == 12).Result);
         var refused = dialog.Items.Single(i => i.Product.Id == 13);
         Assert.Equal("The device is not available.", refused.Result);
@@ -283,6 +287,102 @@ public sealed class LoanPageTests
         vm.HandleEvent(new PluginEvent(AppManagementMethods.RowsTopic, "{}"));
 
         Assert.Equal(2, ctx.CallsOf(AppManagementMethods.Loans));
+    }
+
+    [Fact]
+    public async Task My_loans_reads_every_30_seconds_while_shown_and_only_the_first_read_covers_the_tab()
+    {
+        var ctx = Context();
+        using var vm = new MyLoansViewModel(ctx, _time);
+        Assert.Equal(0, ctx.CallsOf(AppManagementMethods.Loans));
+
+        vm.Shown();
+        Assert.True(vm.ShowOverlay);
+        await vm.Loading;
+        Assert.False(vm.ShowOverlay);
+
+        _time.Advance(MyLoansViewModel.PollInterval);
+        await Eventually.TrueAsync(() => ctx.CallsOf(AppManagementMethods.Loans) == 2, "the background read");
+        await vm.Loading;
+        Assert.False(vm.ShowOverlay);
+        Assert.Equal(3, vm.Loans.Count);
+    }
+
+    [Fact]
+    public async Task A_loans_event_during_a_read_reads_once_more_after_it()
+    {
+        var ctx = Context();
+        var gate = new TaskCompletionSource();
+        var calls = 0;
+        ctx.AnswersAsync[AppManagementMethods.Loans] = async _ =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                await gate.Task;
+            }
+
+            return AppManagementJson.Serialize(new LoansReply { Loans = Loans() });
+        };
+        using var vm = new MyLoansViewModel(ctx, _time);
+        vm.Shown();
+
+        vm.HandleEvent(new PluginEvent(AppManagementMethods.LoansTopic, "{}")); // the task ended while the list was read
+        gate.SetResult();
+
+        await Eventually.TrueAsync(() => Volatile.Read(ref calls) == 2 && !vm.IsLoading, "the second read");
+    }
+
+    [Fact]
+    public async Task A_loans_event_while_My_loans_is_hidden_reads_only_when_it_is_shown_again()
+    {
+        var ctx = Context();
+        using var vm = new MyLoansViewModel(ctx, _time);
+        vm.Shown();
+        await vm.Loading;
+        vm.Hidden();
+
+        vm.HandleEvent(new PluginEvent(AppManagementMethods.LoansTopic, "{}"));
+        Assert.Equal(1, ctx.CallsOf(AppManagementMethods.Loans));
+
+        vm.Shown();
+        await vm.Loading;
+        Assert.Equal(2, ctx.CallsOf(AppManagementMethods.Loans));
+    }
+
+    [Fact]
+    public void A_loan_camera_joins_the_Applications_choice_and_leaves_it_when_the_loan_ends()
+    {
+        var ctx = Context();
+        using var vm = new ApplicationsViewModel(ctx, _time);
+        var mine = Guid.NewGuid();
+        vm.DeviceChoice.Set(DeviceChoice.Devices([mine]));
+        var loan = Guid.NewGuid();
+
+        _ = vm.IncludeLoanDevicesAsync([loan]);
+        Assert.Equal([mine, loan], vm.DeviceChoice.Choice.DeviceIds);
+
+        _ = vm.IncludeLoanDevicesAsync([]);
+        Assert.Equal([mine], vm.DeviceChoice.Choice.DeviceIds);
+    }
+
+    [Fact]
+    public void A_choice_of_all_devices_stays_all_devices_with_a_loan_camera()
+    {
+        var ctx = Context();
+        using var vm = new ApplicationsViewModel(ctx, _time);
+        vm.DeviceChoice.Set(DeviceChoice.AllDevices);
+
+        _ = vm.IncludeLoanDevicesAsync([Guid.NewGuid()]);
+
+        Assert.Equal(DeviceChoiceKind.All, vm.DeviceChoice.Choice.Kind);
+    }
+
+    [Fact]
+    public void An_installed_Developer_Mode_app_that_does_not_run_is_On()
+    {
+        Assert.Equal(DeveloperModeState.On, DeveloperMode.StateOf("13.1.8", [Samples.App("developermode", "Developer Mode", "1.0.1", "Stopped")]));
+        Assert.Equal(DeveloperModeState.Off, DeveloperMode.StateOf("13.1.8", []));
+        Assert.Equal(DeveloperModeState.NotAvailable, DeveloperMode.StateOf("12.6.97", []));
     }
 
     [Fact]

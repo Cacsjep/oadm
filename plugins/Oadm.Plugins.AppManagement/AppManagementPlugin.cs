@@ -185,7 +185,8 @@ public sealed class AppManagementPlugin : ICorePlugin, IAsyncDisposable
             case AppManagementMethods.LoanProducts:
                 return AppManagementJson.Serialize(await loans.ProductsAsync(caller, AppManagementJson.Deserialize<LoanProductsRequest>(payloadJson), ct).ConfigureAwait(false));
             case AppManagementMethods.Loans:
-                return AppManagementJson.Serialize(await loans.LoansAsync(caller, ct).ConfigureAwait(false));
+                var read = string.IsNullOrWhiteSpace(payloadJson) ? new LoansRequest() : AppManagementJson.Deserialize<LoansRequest>(payloadJson);
+                return AppManagementJson.Serialize(await loans.LoansAsync(caller, remember: true, read.Refresh, ct).ConfigureAwait(false));
             case AppManagementMethods.LoanCreate:
                 return AppManagementJson.Serialize(await loans.CreateAsync(caller, AppManagementJson.Deserialize<LoanCreateRequest>(payloadJson), ct).ConfigureAwait(false));
             case AppManagementMethods.LoanReturn:

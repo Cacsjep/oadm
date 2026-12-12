@@ -11,6 +11,8 @@
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
         <ui:ToolbarOverflowPanel Grid.Column="0" Spacing="4">
           <ui:ToolbarButton x:Name="RefreshButton" IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" />
+          <ui:ProgressRing x:Name="RefreshRing" Width="16" Height="16" VerticalAlignment="Center" IsVisible="{Binding ShowRing}"
+                           ToolTip.Tip="{x:Static vm:MyLoansViewModel.Reading}" />
         </ui:ToolbarOverflowPanel>
         <TextBlock Grid.Column="1" x:Name="NoticeText" Classes="secondary" VerticalAlignment="Center" Text="{Binding Notice}"
                    IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -72,7 +74,7 @@
           </DataGrid.Columns>
         </DataGrid>
         <TextBlock Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding EmptyText}" IsVisible="{Binding ShowEmpty}" />
-        <ui:LoadingOverlay Text="{x:Static vm:MyLoansViewModel.Reading}" IsVisible="{Binding IsLoading}" />
+        <ui:LoadingOverlay Text="{x:Static vm:MyLoansViewModel.Reading}" IsVisible="{Binding ShowOverlay}" />
       </Panel>
     </Grid>
   </Border>

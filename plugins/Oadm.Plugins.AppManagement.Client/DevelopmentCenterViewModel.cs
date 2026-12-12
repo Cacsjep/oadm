@@ -42,6 +42,7 @@ public sealed partial class CenterTabViewModel : ObservableObject
 public sealed partial class DevelopmentCenterViewModel : ObservableObject, IDisposable
 {
     private readonly ICorePluginClientContext _ctx;
+    private bool _isActive; // the page is shown: only then a tab reads
 
     public DevelopmentCenterViewModel(ICorePluginClientContext ctx, TimeProvider? time = null)
     {
@@ -54,6 +55,14 @@ public sealed partial class DevelopmentCenterViewModel : ObservableObject, IDisp
         VirtualLoanTab = new CenterTabViewModel(LoanInfo.VirtualLoanTab, Show);
         MyLoansTab = new CenterTabViewModel(LoanInfo.MyLoansTab, Show);
         VirtualLoan.Loaned += (_, _) => Show(MyLoansTab);
+        MyLoans.LoanDevicesChanged += (_, ids) => _ = Applications.IncludeLoanDevicesAsync(ids);
+        MyLoans.ChangedWhileHidden += (_, _) =>
+        {
+            if (IsApplicationsTab)
+            {
+                MyLoans.ReadIfChanged();
+            }
+        };
         ctx.PermissionsChanged += OnPermissionsChanged;
         BuildTabs();
     }
@@ -109,6 +118,16 @@ public sealed partial class DevelopmentCenterViewModel : ObservableObject, IDisp
         }
 
         ActiveTab = tab;
+        if (tab != MyLoansTab || !_isActive)
+        {
+            MyLoans.Hidden(); // My loans reads only while it is shown
+        }
+
+        if (!_isActive)
+        {
+            return; // the page is not shown (a permission change, the start): nothing is read
+        }
+
         if (tab == VirtualLoanTab)
         {
             VirtualLoan.Shown();
@@ -117,18 +136,33 @@ public sealed partial class DevelopmentCenterViewModel : ObservableObject, IDisp
         {
             MyLoans.Shown();
         }
+        else if (tab == ApplicationsTab && MayLoan)
+        {
+            MyLoans.ReadIfChanged(); // a loan camera that came or went joins or leaves the choice
+        }
     }
 
-    /// <summary>The page is shown: My loans follows the watch's changes.</summary>
+    /// <summary>The page is shown: the shown tab reads, My loans follows the watch's changes.</summary>
     public void Activate()
     {
+        _isActive = true;
         if (MayLoan)
         {
             MyLoans.Activate();
         }
+
+        if (ActiveTab is { } tab)
+        {
+            Show(tab); // the shown tab reads now (the first time, or what changed while the page was hidden)
+        }
     }
 
-    public void Deactivate() => MyLoans.Deactivate();
+    public void Deactivate()
+    {
+        _isActive = false;
+        MyLoans.Hidden();
+        MyLoans.Deactivate();
+    }
 
     public void Dispose()
     {

@@ -173,6 +173,9 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
     /// <summary>At least one loan was made (the page shows My loans).</summary>
     public bool AnyLoaned => Items.Any(i => i.IsLoaned);
 
+    /// <summary>A product has a result (loaned or Axis's refusal): only then the Status column shows.</summary>
+    public bool HasResults => Items.Any(i => i.HasResult);
+
     /// <summary>The products still to loan: the dialog's error of the list.</summary>
     public string? ItemsError => ErrorOf(nameof(Items));
 
@@ -252,6 +255,7 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
             }
 
             OnPropertyChanged(nameof(AnyLoaned));
+            OnPropertyChanged(nameof(HasResults));
             Validation.Validate();
             if (Items.All(i => i.IsLoaned))
             {

@@ -67,22 +67,37 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
 - **Loan** (command button, the selected products, also several) opens the dialog **Loan devices**: AXIS OS (the
   product's versions, newest first; several products: per product), duration (2 hours, 24 hours, or a number of hours
   or days), start (now or a time: a scheduled loan), reason (ACAP test, AXIS OS test, Integration test, Feature test
-  device, Other with a text). One request per product; a refusal stays in that product's row.
+  device, Other with a text). One request per product; a refusal stays in that product's row (the Status column shows only once a product has a
+  result, decision 2026-12-12).
 
 ## My loans tab
 
 - One row per loan: image, model, AXIS OS, status (Scheduled, Upgrading AXIS OS, Ready, Ended), start, end and the time
   left, address (`195.60.68.14:41060`), user name, Developer Mode (On, Turning on, Failed with the reason, Not
-  available below AXIS OS 13). Row actions: **Open in OADM** (selects it in the device grid), **Copy password**
+  available below AXIS OS 13). Row actions: **Open in OADM** (selects it in the device grid), **Open web interface**
+  (its Web View tab, over HTTPS like every loan camera; only while Web View is on), **Copy password**
   (read on demand for the loan's own user, audited), **Return** (confirmation "Return AXIS M3138-LVE? It is removed
   from OADM.").
-- Read when the tab opens, on Refresh, and by the server's watch below.
+- Read only while the tab is shown: when it opens, on Refresh, every 30 s and when the server's watch reports a real
+  change (decision 2026-12-12). These reads get the server's copy of the list and never call Axis; only the first list
+  of a user and **Refresh** ask Axis, at most once a minute per user (`LoanInfo.RefreshLimit`, decision 2026-12-12: 100
+  servers must never hit Axis constantly). Only the first read covers the tab; later ones run in the background with a ring next to
+  Refresh. A change while the tab is hidden is read when it is shown again, or at once while the Applications tab is
+  shown (its loan cameras).
+- The loan cameras it lists that are in OADM join the Applications tab's device choice and only they are read there; a
+  loan that ends leaves the choice (decision 2026-12-12). A choice of all devices or of the tag only reads them.
 
 ## Loan cameras in OADM
 
-- **Watch**: for each user with a loan that is not ended, the server reads `user/loans` every 60 s (one call per user)
-  and at each loan's start and end time. An expired sign-in stops the watch for that user (removal by end time still
-  happens).
+- **Watch** (decision 2026-12-12, Axis only when needed): only the server asks Axis, one call per user. Every 60 s
+  only while a loan waits (scheduled, upgrading AXIS OS, not added yet) and when a scheduled loan's start time passes;
+  once all are ready, every 10 min (`LoanInfo.WatchIdleInterval`). A loan's end is handled by its end time, without a
+  call. A user without an open loan is never asked. A list a page read is applied at the watch's next look (never
+  inside the page call, so a group user's call never adds a device). An expired sign-in stops the watch for that user
+  (removal by end time still happens). A loan camera removed from OADM by hand is not added again; its Developer Mode
+  says "The camera was removed from OADM."
+- Only bundled plugins may remove devices (`IDeviceAutoAdd.RemoveAsync`); any other plugin gets
+  `NotSupportedException`.
 - **Ready** (status Active): the camera is added like Add manually with `https://195.60.68.14:<4xxxx>`, the loan's user
   and password as its credential (not in the saved credentials list), its RTSP port (`Devices.RtspPorts`, 3xxxx) and the
   tag **Virtual Loan**. It is seen by Administrators and by users whose device group includes the tag. Audited as
@@ -100,7 +115,8 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
   1. "Read the owner authentication key" (`getOAK`, fresh API check first).
   2. "Get the Developer Mode app from Axis" (`validateoak`, then `device`).
   3. "Install the Developer Mode app" (the `oadm.acap` install with its checks, signed app).
-  4. "Check that Developer Mode is on" (the app is listed and running).
+  4. "Check that the Developer Mode app is installed" (listed is enough; it need not run and OADM never starts it,
+     decision 2026-12-12 after the first real run).
   The log ends with "Vendor ID for your apps: <id>" from `manifestinfo`.
 - Errors: no internet on the camera ("The camera cannot reach axis.com. Developer Mode needs direct internet access.
   Nothing was changed."), Axis refused the key or the serial number (Axis's message), sign-in expired (the MyAxis text).
@@ -131,6 +147,11 @@ Developer Mode on, install an app and return the camera.
 - The Developer Mode column of the Applications tab finds the app by its name (`developermode`, `devmode`) until the
   real name is known (open item above).
 - My loans follows the server's watch through the plugin event `loans`, sent only to the loan's user.
+- The calls to both Axis services accept JSON first and any other answer: the Developer Mode app download answered 406 to
+  a JSON-only request (first real run, 2026-12-12). The first real run also showed that the MyAxis session works for the
+  Virtual Loan Tool and for `validateoak`.
+- A loan camera joins the Applications tab's choice through `ReadRequest.Add` (only those devices are read, the other
+  rows stay).
 - The product filters are chips (`FilterButton`, `FilterBar`) with check boxes (`CheckChoicePanel`), as in License Plate
   Center's log.
 

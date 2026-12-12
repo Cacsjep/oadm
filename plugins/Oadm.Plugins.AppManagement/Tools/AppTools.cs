@@ -93,7 +93,11 @@ internal static class AppTools
         app.Status,
         app.License,
         app.LicenseExpirationDate,
-        device.ReadUtc is { } read ? Time(read) : null);
+        device.ReadUtc is { } read ? Time(read) : null,
+        DeveloperModeOf(device));
+
+    /// <summary>The Developer Mode column of the page (docs/spec/development-center.md), the same rule as the grid.</summary>
+    private static string DeveloperModeOf(DeviceApps device) => LoanTexts.DeveloperModeText(DeveloperMode.StateOf(device), null);
 
     internal sealed record AppsArgs(
         [property: Description("Only applications with this text in the name (any case)."), MaxLength(100)] string? Application = null,
@@ -129,5 +133,6 @@ internal static class AppTools
         [property: Description("Running, Stopped or Idle.")] string? Status,
         [property: Description("Valid, Invalid, Missing, Custom or None.")] string? License,
         string? LicenseExpires,
-        [property: Description("When the device was read (UTC).")] string? ReadUtc);
+        [property: Description("When the device was read (UTC).")] string? ReadUtc,
+        [property: Description("The device's Developer Mode as the page shows it.")] string DeveloperMode);
 }

@@ -25,8 +25,14 @@ public static class LoanInfo
     /// <summary>How long the products stay in server memory per user (Refresh reads at once).</summary>
     public static readonly TimeSpan ProductCache = TimeSpan.FromSeconds(60);
 
-    /// <summary>How often the watch reads the loans of a user with a loan that is not ended.</summary>
+    /// <summary>How often the watch reads a user's loans from Axis while a loan waits (scheduled, upgrading, not added yet).</summary>
     public static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(60);
+
+    /// <summary>How often the watch reads a user's loans from Axis when none waits (all ready and added).</summary>
+    public static readonly TimeSpan WatchIdleInterval = TimeSpan.FromMinutes(10);
+
+    /// <summary>A page's Refresh asks Axis at most this often per user; else it shows the last list.</summary>
+    public static readonly TimeSpan RefreshLimit = TimeSpan.FromSeconds(60);
 
     /// <summary>How often the watch looks (loan starts and ends, Developer Mode tasks).</summary>
     public static readonly TimeSpan WatchTick = TimeSpan.FromSeconds(10);
@@ -92,6 +98,9 @@ public static class LoanTexts
 {
     public const string Available = "Available";
     public const string OnLoan = "On loan";
+
+    /// <summary>Developer Mode of a loan camera removed from OADM by hand (it is not added again).</summary>
+    public const string CameraRemoved = "The camera was removed from OADM.";
     public const string Scheduled = "Scheduled";
     public const string UpgradingOs = "Upgrading AXIS OS";
     public const string Ready = "Ready";
@@ -257,6 +266,15 @@ public static class DeveloperMode
         return Says(app.Name) || Says(app.NiceName);
     }
 
+    /// <summary>The Developer Mode column of a read device (the Applications grid and its tool): None when it was not read.</summary>
+    public static DeveloperModeState StateOf(DeviceApps device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        return !IsAvailableOn(device.Firmware) ? DeveloperModeState.NotAvailable
+            : device.Error is not null ? DeveloperModeState.None
+            : StateOf(device.Firmware, device.Applications);
+    }
+
     /// <summary>The Developer Mode state of a device from its AXIS OS and installed applications.</summary>
     public static DeveloperModeState StateOf(string? axisOs, IReadOnlyList<InstalledApplication> apps)
     {
@@ -270,7 +288,7 @@ public static class DeveloperMode
         {
             if (IsDeveloperModeApp(app))
             {
-                return string.Equals(app.Status, "Running", StringComparison.OrdinalIgnoreCase) ? DeveloperModeState.On : DeveloperModeState.Off;
+                return DeveloperModeState.On; // installed is enough, it need not run (decision 2026-12-12)
             }
         }
 
@@ -342,6 +360,13 @@ public sealed record LoanRow
     public DeveloperModeState DeveloperMode { get; init; }
 
     public string? DeveloperModeMessage { get; init; }
+}
+
+/// <summary>{refresh} -> <see cref="LoansReply"/>.</summary>
+public sealed record LoansRequest
+{
+    /// <summary>Refresh: ask Axis (at most once a minute per user); otherwise the server's last list.</summary>
+    public bool Refresh { get; init; }
 }
 
 /// <summary>The caller's loans, or why there are none.</summary>

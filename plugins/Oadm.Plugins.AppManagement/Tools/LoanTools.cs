@@ -123,7 +123,7 @@ internal static class LoanTools
             throw new PluginToolInputException("loan_id", UseLoanId);
         }
 
-        var loans = await plugin.RunningLoans.LoansAsync(caller, remember: false, ct).ConfigureAwait(false);
+        var loans = await plugin.RunningLoans.LoansAsync(caller, remember: false, refresh: false, ct).ConfigureAwait(false);
         if (loans.Message is { } message)
         {
             throw new InvalidOperationException(message);

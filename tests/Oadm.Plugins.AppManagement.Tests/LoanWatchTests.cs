@@ -44,12 +44,31 @@ public sealed class LoanWatchTests : IAsyncDisposable
     private AxisLoan Loan(int id, string axisOs = "12.6.97", AxisLoanStatus status = AxisLoanStatus.Active, TimeSpan? length = null) =>
         _loans.Add(_loans.Loan(id, "M3138-LVE", axisOs, status, Now, Now + (length ?? TimeSpan.FromHours(2))));
 
-    private async Task RememberAsync() => await _watch.RememberAsync(_anna, [.. _loans.Loans.Values], CancellationToken.None);
+    /// <summary>A page read the list: the watch applies it at its next look (never inside the page's call).</summary>
+    private async Task RememberAsync()
+    {
+        await _watch.RememberAsync(_anna, [.. _loans.Loans.Values], CancellationToken.None);
+        await _watch.TickAsync(CancellationToken.None);
+    }
 
     private async Task AdvanceAsync(TimeSpan by)
     {
         _time.Advance(by);
         await _watch.TickAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Reading_the_same_list_again_reports_no_change()
+    {
+        var changes = 0;
+        _watch.Changed += _ => Interlocked.Increment(ref changes);
+        Loan(1060);
+
+        await RememberAsync();
+        await RememberAsync();
+
+        // A page reads the list after each change: a change for every read would make it read without end.
+        Assert.Equal(1, Volatile.Read(ref changes));
     }
 
     [Fact]
@@ -68,6 +87,21 @@ public sealed class LoanWatchTests : IAsyncDisposable
         await AdvanceAsync(LoanInfo.WatchInterval);
         Assert.Single(_ctx.DeviceList);
         Assert.Single(_loans.Calls, c => c == "add 1060");
+    }
+
+    [Fact]
+    public async Task Ready_and_added_loans_are_read_from_Axis_only_every_10_minutes()
+    {
+        Loan(1060);
+        await RememberAsync();
+        var reads = _loans.Calls.Count(c => c == "loans");
+
+        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval - LoanInfo.WatchInterval - TimeSpan.FromSeconds(1));
+        Assert.Equal(reads, _loans.Calls.Count(c => c == "loans")); // nothing waits: no call to Axis
+
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        Assert.Equal(reads + 1, _loans.Calls.Count(c => c == "loans"));
     }
 
     [Fact]
@@ -115,7 +149,7 @@ public sealed class LoanWatchTests : IAsyncDisposable
         await RememberAsync();
 
         _loans.SetStatus(1063, status);
-        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval); // ready and added: the next read after 10 min
 
         Assert.Empty(_ctx.DeviceList);
         Assert.Single(_autoAdd.Removed);
@@ -128,7 +162,7 @@ public sealed class LoanWatchTests : IAsyncDisposable
         await RememberAsync();
 
         _loans.Forget(1064);
-        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval); // ready and added: the next read after 10 min
 
         Assert.Empty(_ctx.DeviceList);
     }
@@ -155,7 +189,7 @@ public sealed class LoanWatchTests : IAsyncDisposable
         Assert.False(_watch.Find("anna", 1066)!.Owned);
 
         _loans.SetStatus(1066, AxisLoanStatus.Expired);
-        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval); // ready and added: the next read after 10 min
 
         Assert.Equal([own.Id], _ctx.DeviceList.Select(d => d.Id));
         Assert.Empty(_autoAdd.Removed);
@@ -170,11 +204,11 @@ public sealed class LoanWatchTests : IAsyncDisposable
         Assert.Single(_ctx.DeviceList);
 
         _loans.Expire();
-        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval);
         Assert.True(_watch.Users.Single().Stopped);
         var reads = _loans.Calls.Count(c => c == "loans");
 
-        await AdvanceAsync(TimeSpan.FromMinutes(59));
+        await AdvanceAsync(TimeSpan.FromMinutes(50));
         Assert.Equal(reads, _loans.Calls.Count(c => c == "loans")); // stopped: no more reads
         Assert.Empty(_ctx.DeviceList); // the hour is over: removed anyway
     }
@@ -186,7 +220,7 @@ public sealed class LoanWatchTests : IAsyncDisposable
         await RememberAsync();
         _users.Remove("anna");
 
-        await AdvanceAsync(LoanInfo.WatchInterval);
+        await AdvanceAsync(LoanInfo.WatchIdleInterval); // ready and added: the next read after 10 min
 
         Assert.True(_watch.Users.Single().Stopped);
         Assert.Single(_ctx.DeviceList);
@@ -309,9 +343,9 @@ public sealed class LoanWatchTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task The_loop_reads_every_minute_on_the_fake_clock()
+    public async Task The_loop_reads_every_minute_on_the_fake_clock_while_a_loan_waits()
     {
-        Loan(1075);
+        Loan(1075, status: AxisLoanStatus.Scheduled, length: TimeSpan.FromHours(5));
         await RememberAsync();
         var reads = _loans.Calls.Count(c => c == "loans");
         _watch.Start();

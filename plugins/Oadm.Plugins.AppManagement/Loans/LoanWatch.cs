@@ -55,7 +55,7 @@ public sealed record WatchState
 
 /// <summary>
 /// The loan watch (docs/spec/development-center.md "Loan cameras in OADM"): for each user with a loan that is not ended it
-/// reads the user's loans every 60 s and at each loan's start and end, as that user (<see cref="IUserCalls"/>, their MyAxis
+/// reads the user's loans from Axis only when needed (<see cref="IsDue"/>), as that user (<see cref="IUserCalls"/>, their MyAxis
 /// sign-in). A ready loan's camera is added (<see cref="IAxisLoans.AddToOadmAsync"/>, tag Virtual Loan) and on AXIS OS 13+,
 /// once Ok, gets the Developer Mode task as that user; an ended, returned or vanished loan's camera is removed, but only when
 /// this plugin added it (<see cref="IDeviceAutoAdd.RemoveAsync"/>). An expired sign-in stops the reads for that user; the
@@ -66,18 +66,22 @@ public sealed partial class LoanWatch : IAsyncDisposable
     private readonly ICorePluginContext _ctx;
     private readonly TimeProvider _time;
     private readonly TimeSpan _interval;
+    private readonly TimeSpan _idleInterval;
     private readonly TimeSpan _tick;
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _stop = new();
     private Dictionary<string, WatchedUser> _users = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<AxisLoan>> _pending = new(StringComparer.OrdinalIgnoreCase); // lists pages read, not applied yet
+    private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyList<AxisLoan> Loans)> _lists = new(StringComparer.OrdinalIgnoreCase); // the last Axis list per user
     private Task? _loop;
 
-    public LoanWatch(ICorePluginContext ctx, TimeProvider? time = null, TimeSpan? interval = null, TimeSpan? tick = null)
+    public LoanWatch(ICorePluginContext ctx, TimeProvider? time = null, TimeSpan? interval = null, TimeSpan? tick = null, TimeSpan? idleInterval = null)
     {
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         _time = time ?? TimeProvider.System;
         _interval = interval ?? LoanInfo.WatchInterval;
+        _idleInterval = idleInterval ?? LoanInfo.WatchIdleInterval;
         _tick = tick ?? LoanInfo.WatchTick;
         _logger = ctx.Logger;
     }
@@ -139,47 +143,50 @@ public sealed partial class LoanWatch : IAsyncDisposable
     }
 
     /// <summary>
-    /// A user's page or tool read the user's loans (or made one): the watch follows the user from now on while a loan is not
-    /// ended, and takes the list as its first read.
+    /// A user's page or tool read the user's loans from Axis (Refresh, a new loan): the list is kept for the page and handed to
+    /// the watch, which follows the user from now on while a loan is not ended. The watch's own loop applies it at its next
+    /// look (adds a ready camera, starts Developer Mode): never inside the page's call, where a user limited to a device group
+    /// may not touch devices.
     /// </summary>
-    public async Task RememberAsync(ICallContext caller, IReadOnlyList<AxisLoan> loans, CancellationToken ct)
+    public Task RememberAsync(ICallContext caller, IReadOnlyList<AxisLoan> loans, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(caller);
         ArgumentNullException.ThrowIfNull(loans);
         var now = _time.GetUtcNow();
+        Keep(caller.UserName, loans, now);
         var open = loans.Any(l => !LoanTexts.IsEnded(l.Status, l.End, now));
-        bool known;
         lock (_users)
         {
-            known = _users.ContainsKey(caller.UserName);
-        }
-
-        if (!open && !known)
-        {
-            return;
-        }
-
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            WatchedUser user;
-            lock (_users)
+            if (!open && !_users.ContainsKey(caller.UserName))
             {
-                // A fresh list: it counts as the watch's read (the next one a minute later); a new sign-in starts a stopped watch again.
-                user = _users.TryGetValue(caller.UserName, out var found)
-                    ? found with { Stopped = false, LastRead = now }
-                    : new WatchedUser { UserName = caller.UserName, LastRead = now };
+                return Task.CompletedTask;
             }
 
-            user = await ApplyListAsync(caller, user, loans, now, ct).ConfigureAwait(false);
-            await StoreAsync(user, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
+            // A fresh list: it counts as the watch's read; a new sign-in starts a stopped watch again.
+            _users[caller.UserName] = _users.TryGetValue(caller.UserName, out var found)
+                ? found with { Stopped = false, LastRead = now }
+                : new WatchedUser { UserName = caller.UserName, LastRead = now };
+            _pending[caller.UserName] = loans;
         }
 
-        Changed?.Invoke(caller.UserName);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The last list of a user's loans read from Axis (by the watch or a page), with its time; null when none.</summary>
+    public (DateTimeOffset At, IReadOnlyList<AxisLoan> Loans)? KeptList(string userName)
+    {
+        lock (_users)
+        {
+            return _lists.TryGetValue(userName, out var kept) ? kept : null;
+        }
+    }
+
+    private void Keep(string userName, IReadOnlyList<AxisLoan> loans, DateTimeOffset at)
+    {
+        lock (_users)
+        {
+            _lists[userName] = (at, loans);
+        }
     }
 
     /// <summary>A loan the user returned: its camera leaves OADM now (only when this plugin added it).</summary>
@@ -201,6 +208,14 @@ public sealed partial class LoanWatch : IAsyncDisposable
 
             var kept = await EndAsync(userName, loan, ct).ConfigureAwait(false);
             user = user with { Loans = [.. user.Loans.Where(l => l.LoanId != loanId), .. kept is null ? [] : new[] { kept }] };
+            lock (_users)
+            {
+                if (_lists.TryGetValue(userName, out var list))
+                {
+                    _lists[userName] = (list.At, [.. list.Loans.Where(l => l.Id != loanId)]); // returned: no longer in the page's list
+                }
+            }
+
             await StoreAsync(user, ct).ConfigureAwait(false);
         }
         finally
@@ -211,60 +226,119 @@ public sealed partial class LoanWatch : IAsyncDisposable
         Changed?.Invoke(userName);
     }
 
-    /// <summary>One look at every user: reads the users due, ends loans whose time is over, follows the Developer Mode tasks.</summary>
+    /// <summary>
+    /// One look at every user: applies a list a page read, reads Axis for the users due, ends loans whose time is over, follows
+    /// Developer Mode. The lock is held per user, so a page call waits for at most one user's look.
+    /// </summary>
     public async Task TickAsync(CancellationToken ct)
     {
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        var changed = new List<string>();
-        try
+        List<string> names;
+        lock (_users)
         {
-            List<WatchedUser> users;
-            lock (_users)
-            {
-                users = [.. _users.Values];
-            }
+            names = [.. _users.Keys];
+        }
 
-            foreach (var user in users)
+        foreach (var name in names)
+        {
+            ct.ThrowIfCancellationRequested();
+            var changed = false;
+            await _gate.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                WatchedUser next;
-                try
+                WatchedUser? user;
+                IReadOnlyList<AxisLoan>? pending;
+                lock (_users)
                 {
-                    next = await LookAsync(user, ct).ConfigureAwait(false);
+                    user = _users.GetValueOrDefault(name);
+                    pending = _pending.Remove(name, out var list) ? list : null;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+
+                if (user is null)
                 {
-                    LogLookFailed(ex, user.UserName);
                     continue;
                 }
 
-                if (next != user)
+                WatchedUser next;
+                try
+                {
+                    next = await LookAsync(user, pending, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    LogLookFailed(ex, name);
+                    continue;
+                }
+
+                if (!Same(next, user))
                 {
                     await StoreAsync(next, ct).ConfigureAwait(false);
-                    changed.Add(user.UserName);
+                    changed = Differs(next, user);
                 }
             }
-        }
-        finally
-        {
-            _gate.Release();
-        }
+            finally
+            {
+                _gate.Release();
+            }
 
-        foreach (var name in changed)
-        {
-            Changed?.Invoke(name);
+            // Only a real change: a page reads the list after each one.
+            if (changed)
+            {
+                Changed?.Invoke(name);
+            }
         }
     }
 
-    private async Task<WatchedUser> LookAsync(WatchedUser user, CancellationToken ct)
+    /// <summary>Nothing to store: the same loans, read time and stop.</summary>
+    private static bool Same(WatchedUser a, WatchedUser b) =>
+        a.LastRead == b.LastRead && !Differs(a, b);
+
+    /// <summary>A change a page shows: the loans or the stop (a new read time alone is none).</summary>
+    private static bool Differs(WatchedUser a, WatchedUser b) =>
+        a.Stopped != b.Stopped || !a.Loans.SequenceEqual(b.Loans);
+
+    /// <summary>
+    /// How often Axis is asked for a user's loans (decision 2026-12-12, never more): every <see cref="LoanInfo.WatchInterval"/>
+    /// while a loan waits (scheduled, upgrading AXIS OS, ready but its camera not added yet), else every
+    /// <see cref="LoanInfo.WatchIdleInterval"/>, and when a scheduled loan's start passed. Ends need no call: the clock ends them.
+    /// </summary>
+    private bool IsDue(WatchedUser user, DateTimeOffset now)
+    {
+        if (user.Stopped)
+        {
+            return false;
+        }
+
+        if (user.LastRead is not { } last)
+        {
+            return true;
+        }
+
+        var open = user.Loans.Where(l => l.End > now).ToList();
+        if (open.Count == 0)
+        {
+            return false;
+        }
+
+        var waiting = open.Any(l => l.Status is AxisLoanStatus.Scheduled or AxisLoanStatus.UpgradingOs
+            || (l.Status == AxisLoanStatus.Active && l.DeviceId is null));
+        return now - last >= (waiting ? _interval : _idleInterval) || open.Any(l => l.Start > last && l.Start <= now);
+    }
+
+    private async Task<WatchedUser> LookAsync(WatchedUser user, IReadOnlyList<AxisLoan>? pending, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
-        var due = !user.Stopped && (user.LastRead is not { } last || now - last >= _interval
-            || user.Loans.Any(l => (l.Start > last && l.Start <= now) || (l.End > last && l.End <= now)));
+        var due = pending is null && IsDue(user, now);
         ICallContext? call = null;
-        if (due || user.Loans.Any(l => l.DeveloperMode == DeveloperModeState.TurningOn))
+        if (pending is not null || due || user.Loans.Any(NeedsLocalWork))
         {
             call = _ctx.UserCalls is { } calls ? await calls.ForUserAsync(user.UserName, ct).ConfigureAwait(false) : null;
+        }
+
+        if (pending is not null)
+        {
+            return call is null
+                ? await EndByTimeAsync(user, now, ct).ConfigureAwait(false)
+                : await ApplyListAsync(call, user with { Stopped = false, LastRead = now }, pending, now, ct).ConfigureAwait(false); // a fresh read with a valid sign-in
         }
 
         if (due)
@@ -287,17 +361,35 @@ public sealed partial class LoanWatch : IAsyncDisposable
             }
             catch (Exception ex) when (ex is AxisServiceException or HttpRequestException)
             {
-                // Axis or the network failed: next read in a minute; loans whose time is over still end.
+                // Axis or the network failed: tried again after the interval; loans whose time is over still end.
                 LogReadFailed(user.UserName, ex.Message);
                 return await EndByTimeAsync(user with { LastRead = now }, now, ct).ConfigureAwait(false);
             }
 
+            Keep(user.UserName, list, now);
             return await ApplyListAsync(call, user with { LastRead = now }, list, now, ct).ConfigureAwait(false);
         }
 
         var ended = await EndByTimeAsync(user, now, ct).ConfigureAwait(false);
-        return call is null ? ended : await FollowTasksAsync(call, ended, ct).ConfigureAwait(false);
+        if (call is null)
+        {
+            return ended;
+        }
+
+        // Without asking Axis: Developer Mode of a ready camera once it is Ok, and the tasks that ran.
+        var next = new List<WatchedLoan>(ended.Loans.Count);
+        foreach (var loan in ended.Loans)
+        {
+            next.Add(NeedsLocalWork(loan) ? await ReadyAsync(call, user.UserName, loan, ct).ConfigureAwait(false) : loan);
+        }
+
+        return await FollowTasksAsync(call, ended with { Loans = next }, ct).ConfigureAwait(false);
     }
+
+    /// <summary>A ready camera the plugin added whose Developer Mode waits for the camera or its task.</summary>
+    private static bool NeedsLocalWork(WatchedLoan loan) =>
+        loan.Owned && loan.DeviceId is not null && loan.Status == AxisLoanStatus.Active
+        && loan.DeveloperMode is DeveloperModeState.None or DeveloperModeState.TurningOn;
 
     /// <summary>A fresh list of the user's loans: new and changed loans, ready cameras added, ended ones removed.</summary>
     private async Task<WatchedUser> ApplyListAsync(ICallContext call, WatchedUser user, IReadOnlyList<AxisLoan> list, DateTimeOffset now, CancellationToken ct)
@@ -443,9 +535,20 @@ public sealed partial class LoanWatch : IAsyncDisposable
         }
 
         var device = await _ctx.System.Devices.FindAsync(deviceId, ct).ConfigureAwait(false);
-        if (device is null || device.Status != DeviceStatus.Ok || !DeveloperModeTaskPlugin.Fits(device))
+        if (device is null)
+        {
+            // Removed by hand: never added again, nothing to turn on.
+            return loan with { DeveloperMode = DeveloperModeState.Failed, DeveloperModeMessage = LoanTexts.CameraRemoved };
+        }
+
+        if (device.Status != DeviceStatus.Ok)
         {
             return loan with { DeveloperMode = DeveloperModeState.TurningOn }; // waits for the camera's first refresh
+        }
+
+        if (!DeveloperModeTaskPlugin.Fits(device))
+        {
+            return loan with { DeveloperMode = DeveloperModeState.NotAvailable };
         }
 
         if (!call.Has(PermissionKeys.Task(DeveloperMode.TaskPluginId, DeveloperMode.RunPermission)))

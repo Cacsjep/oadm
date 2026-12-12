@@ -65,6 +65,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
     private readonly ICorePluginClientContext _ctx;
     private readonly TimeProvider _time;
     private readonly AppIndex _index = new();
+    private readonly HashSet<Guid> _loanDevices = []; // the loan cameras My loans reported last
+    private readonly HashSet<Guid> _pendingLoanReads = []; // loan cameras that joined the choice, not read yet
     private CancellationTokenSource? _active;
     private IReadOnlyList<AppRow> _selectedRows = [];
     private readonly List<Guid> _selectedDevices = [];
@@ -476,6 +478,66 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         return new AppSettingsViewModel(_ctx, key, name, ids, where, page);
     }
 
+    /// <summary>
+    /// The loan cameras now in OADM (My loans, docs/spec/development-center.md): a new one joins the choice and only it is read;
+    /// one that left (returned, ended) leaves the choice. The other rows stay.
+    /// </summary>
+    public Task IncludeLoanDevicesAsync(IReadOnlyCollection<Guid> loanDevices)
+    {
+        ArgumentNullException.ThrowIfNull(loanDevices);
+        var added = loanDevices.Where(id => !_loanDevices.Contains(id)).ToList();
+        var gone = _loanDevices.Where(id => !loanDevices.Contains(id)).ToList();
+        _loanDevices.Clear();
+        _loanDevices.UnionWith(loanDevices);
+        if (added.Count == 0 && gone.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var choice = DeviceChoice.Choice;
+        if (choice.Kind == DeviceChoiceKind.Chosen)
+        {
+            var ids = choice.DeviceIds.Where(id => !gone.Contains(id)).ToList();
+            var known = ids.ToHashSet();
+            ids.AddRange(added.Where(known.Add));
+            if (ids.Count != choice.DeviceIds.Count || gone.Count > 0)
+            {
+                DeviceChoice.Set(global::Oadm.Sdk.Client.Controls.DeviceChoice.Devices(ids, choice.Tags));
+            }
+        }
+
+        _pendingLoanReads.ExceptWith(gone);
+        _pendingLoanReads.UnionWith(added.Where(id => !_index.Contains(id)));
+        if (_pendingLoanReads.Count == 0 || !MayView || _active is not { } active || IsReading)
+        {
+            return Task.CompletedTask; // not shown or reading: read when the page is shown or the read ended
+        }
+
+        return Loading = AddPendingAsync(active.Token);
+    }
+
+    /// <summary>Reads the loan cameras that joined the choice and have no row yet.</summary>
+    private async Task AddPendingAsync(CancellationToken ct)
+    {
+        var ids = _pendingLoanReads.Where(id => !_index.Contains(id)).ToList();
+        _pendingLoanReads.Clear();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var error = await GuardedRun.RunAsync(async () =>
+        {
+            var json = await _ctx.InvokeAsync(AppManagementMethods.Read, AppManagementJson.Serialize(new ReadRequest { DeviceIds = [.. ids], Add = true }), ct).ConfigureAwait(true);
+            ApplyState(AppManagementJson.Deserialize<ReadState>(json)); // the progress row shows the read of the loan cameras
+            await FollowReadAsync(ct).ConfigureAwait(true);
+        }, GuardedCancel.Ignore, ct).ConfigureAwait(true);
+        if (error is not null)
+        {
+            ErrorText = error;
+        }
+    }
+
     /// <summary>The device choice button: choose, then read the chosen devices.</summary>
     [RelayCommand]
     private async Task ChooseDevicesAsync()
@@ -623,6 +685,11 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
                 await ReadAsync(ct).ConfigureAwait(true);
             }
         }, GuardedCancel.Ignore, ct).ConfigureAwait(true);
+        if (error is null && !IsReading && _pendingLoanReads.Count > 0)
+        {
+            await AddPendingAsync(ct).ConfigureAwait(true);
+        }
+
         if (error is not null)
         {
             ErrorText = error;
@@ -638,6 +705,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         }
 
         _hasSettings.Clear();
+        _pendingLoanReads.Clear(); // this read takes the whole choice
         var devices = DeviceChoice.Resolve();
         var chosen = devices.Select(d => d.Id).ToHashSet();
         if (_index.KeepOnly(chosen))

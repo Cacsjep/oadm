@@ -195,9 +195,7 @@ public sealed class AppDeviceRow
         Architecture = device.Architecture ?? string.Empty;
 
         // Developer Mode (docs/spec/development-center.md): from every installed application, also the hidden AXIS ones.
-        var developerMode = !DeveloperMode.IsAvailableOn(device.Firmware) ? DeveloperModeState.NotAvailable
-            : device.Error is not null ? DeveloperModeState.None
-            : DeveloperMode.StateOf(device.Firmware, device.Applications);
+        var developerMode = DeveloperMode.StateOf(device);
         DeveloperModeText = LoanTexts.DeveloperModeText(developerMode, null);
         IsDeveloperModeOn = developerMode == DeveloperModeState.On;
 

@@ -148,6 +148,9 @@ public sealed record ReadRequest
     public bool All { get; init; }
 
     public IReadOnlyList<Guid> DeviceIds { get; init; } = [];
+
+    /// <summary><see cref="DeviceIds"/> join the session's choice and only they are read; the other rows stay (a loan camera).</summary>
+    public bool Add { get; init; }
 }
 
 /// <summary>The progress of the session's read.</summary>

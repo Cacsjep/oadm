@@ -31,15 +31,17 @@ Free, off by default. Specs: `docs/spec/app-management.md`, `docs/spec/developme
   `loan` "Loan devices", Administrator and Operator) over the caller's `ICallContext.AxisLoans` (SDK 0.17.0; the host
   calls Axis, the plugin never sees the session). Products kept 60 s per user; one request per product, a refusal per
   product; checks in `Shared/LoanModels.cs` (`LoanChecks`, the same in the dialog, the server and the tools).
-- `Loans/LoanWatch`: the users with a loan that is not ended (plugin setting `loanWatch`), one read per user every 60 s and
-  at each start and end (`TickAsync` every 10 s on the plugin's `TimeProvider`). Active: `AddToOadmAsync` with the tag
+- `Loans/LoanWatch`: the users with a loan that is not ended (plugin setting `loanWatch`), one Axis read per user every
+  60 s while a loan waits, else every 10 min, and at a scheduled start; ends by the clock (`TickAsync` every 10 s on the
+  plugin's `TimeProvider`). Lists a page read are queued and applied at the next tick. `LoanService.LoansAsync` serves
+  the kept list; Axis only for the first list or Refresh, at most once a minute per user. Active: `AddToOadmAsync` with the tag
   Virtual Loan; AXIS OS 13+ once Ok: the task `oadm.developer-mode` as the user (`IUserCalls`). Ended, returned or gone:
   `AutoAdd.RemoveAsync`, only for devices the watch added (a device already at that address is never removed). An
   expired sign-in stops the reads; the end time still removes. Every change sends the event `loans` to that user only.
 - `DeveloperModeTask/DeveloperModeTaskPlugin` (task `oadm.developer-mode`, permission `run`): fresh API check (`oak` 1.x,
   `application` 1.x) and AXIS OS 13, `OakClient` (`oak.cgi getOAK`; error 1100 = no internet), the app from
   `ITaskExecutionContext.AxisDeveloperMode`, `EapReader` + `AcapCompatibility.Check` before `UploadAsync` (nothing is
-  uploaded on a refusal), then listed and running (started once if not), the vendor ID in the log. The key lives only in
+  uploaded on a refusal), then listed (OADM never starts it), the vendor ID in the log. The key lives only in
   the step that reads and sends it.
 - `Tools/LoanTools`: `oadm_loan_products`, `oadm_loans_list`, `oadm_loans_create` and `oadm_loans_return` (preview then run).
 - Client: `DevelopmentCenterViewModel` (tabs by permission), `VirtualLoanViewModel` (grid, search, filter chips, Only

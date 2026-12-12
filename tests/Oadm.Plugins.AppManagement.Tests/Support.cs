@@ -124,6 +124,9 @@ internal sealed class FakePageContext : ICorePluginClientContext
 
     public Dictionary<string, Func<string?, string?>> Answers { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Answers that wait (a gate in the test); before <see cref="Answers"/>.</summary>
+    public Dictionary<string, Func<string?, Task<string?>>> AnswersAsync { get; } = new(StringComparer.Ordinal);
+
     public List<(string Method, string? Payload)> Calls { get; } = [];
 
     public HashSet<string> Denied { get; } = new(StringComparer.Ordinal);
@@ -248,6 +251,11 @@ internal sealed class FakePageContext : ICorePluginClientContext
         lock (Calls)
         {
             Calls.Add((method, payloadJson));
+        }
+
+        if (AnswersAsync.TryGetValue(method, out var later))
+        {
+            return later(payloadJson);
         }
 
         return Answers.TryGetValue(method, out var answer)

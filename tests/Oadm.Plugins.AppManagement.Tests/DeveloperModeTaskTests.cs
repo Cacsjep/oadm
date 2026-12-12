@@ -58,13 +58,6 @@ public sealed class DeveloperModeTaskTests
     }
 
     /// <summary>The check waits for the app on the fake clock: moves it on until the task ends (started, or given up).</summary>
-    private async Task DriveClockAsync(Task task) =>
-        await Eventually.TrueAsync(() =>
-        {
-            _time.Advance(TimeSpan.FromSeconds(2));
-            return task.IsCompleted;
-        }, "the check ended");
-
     [Fact]
     public void It_is_a_task_in_the_Applications_group_without_a_dialog()
     {
@@ -117,7 +110,7 @@ public sealed class DeveloperModeTaskTests
             "Read the owner authentication key: Done",
             "Get the Developer Mode app from Axis: Done",
             "Install the Developer Mode app: Done",
-            "Check that Developer Mode is on: Done",
+            "Check that the Developer Mode app is installed: Done",
             "Completed: Done",
         ], StepRun.Lines(ctx.Steps));
         Assert.Equal([Serial], _axis.Requests);
@@ -129,30 +122,15 @@ public sealed class DeveloperModeTaskTests
     }
 
     [Fact]
-    public async Task An_app_that_does_not_start_by_itself_is_started()
+    public async Task An_installed_app_that_does_not_run_is_enough_and_is_never_started()
     {
         _camera.StartsAfterInstall = false;
         var ctx = Context();
 
-        var task = StepRun.RunAsync(ctx.Steps, () => _plugin.ExecuteAsync(ctx, Device(), "{}", CancellationToken.None));
-        await DriveClockAsync(task);
+        await StepRun.RunAsync(ctx.Steps, () => _plugin.ExecuteAsync(ctx, Device(), "{}", CancellationToken.None));
 
-        await task;
-        Assert.Equal(["upload", "start developermode"], _camera.Changes);
-    }
-
-    [Fact]
-    public async Task An_app_that_never_runs_fails_the_check()
-    {
-        _camera.StartsAfterInstall = false;
-        _camera.StartWorks = false;
-        var ctx = Context();
-        var task = StepRun.RunAsync(ctx.Steps, () => _plugin.ExecuteAsync(ctx, Device(), "{}", CancellationToken.None));
-        await DriveClockAsync(task);
-
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => task);
-        Assert.Equal(DeveloperModeTaskPlugin.NotRunning, error.Message);
-        Assert.Equal(TaskStepState.Failed, ctx.Steps.Snapshot().Single(s => s.Name == DeveloperModeTaskPlugin.StepCheck).State);
+        Assert.Equal(["upload"], _camera.Changes);
+        Assert.Equal("Check that the Developer Mode app is installed: Done", StepRun.Lines(ctx.Steps)[^2]);
     }
 
     [Fact]

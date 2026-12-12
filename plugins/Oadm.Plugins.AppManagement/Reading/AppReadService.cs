@@ -85,6 +85,11 @@ internal sealed partial class AppReadService : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(caller);
         ArgumentNullException.ThrowIfNull(jobs);
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Add)
+        {
+            return await AddAsync(caller, jobs, request, ct).ConfigureAwait(false);
+        }
+
         var devices = await SelectAsync(caller, request, ct).ConfigureAwait(false);
         var session = SessionOf(caller);
         var job = new ReadJob(devices.Count);
@@ -120,6 +125,47 @@ internal sealed partial class AppReadService : IAsyncDisposable
         ready.SetResult();
         LogReadStarted(_ctx.Logger, devices.Count);
         return State(session, job);
+    }
+
+    /// <summary>
+    /// Adds devices to the session's choice and reads only them (a loan camera that joined the page's choice); the other rows
+    /// and a running read stay. The answer is the state of the session's read.
+    /// </summary>
+    private async Task<ReadState> AddAsync(ICallContext caller, IPluginJobs jobs, ReadRequest request, CancellationToken ct)
+    {
+        var devices = await SelectAsync(caller, request with { All = false }, ct).ConfigureAwait(false);
+        var session = SessionOf(caller);
+        var job = devices.Count > 0 ? new ReadJob(devices.Count) : null;
+        lock (session.Gate)
+        {
+            foreach (var device in devices)
+            {
+                session.Chosen.Add(device.Id);
+                session.Results.Remove(device.Id);
+            }
+
+            // Without a running read this one is the session's read: the page shows its progress.
+            if (job is not null && session.Job is not { IsRunning: true })
+            {
+                session.Job = job;
+            }
+
+            session.StateDirty = true;
+        }
+
+        if (job is not null)
+        {
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            job.Owned = jobs.Start(caller, "read", async (owned, token) =>
+            {
+                await ready.Task.ConfigureAwait(false);
+                await RunReadAsync(session, job, devices, owned.Owner, token).ConfigureAwait(false);
+            });
+            ready.SetResult();
+            LogReadStarted(_ctx.Logger, devices.Count);
+        }
+
+        return State(session, session.Job);
     }
 
     /// <summary>The progress of the caller's session (no device access).</summary>
