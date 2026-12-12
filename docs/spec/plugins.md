@@ -367,7 +367,7 @@ The code: `src/Oadm.Sdk.Client/ClientPlugins.cs`, `ToolbarPlugins.cs`. Everythin
   (short texts a plugin keeps on this computer, `ClientSettings.PluginSettings`, at most 64 KB each; e.g. a page's last
   device choice), `IsPluginOn(packageId)` (from the client's package list, null when unknown; Dashboards' empty state),
   `OpenAsync("plugin:" + id)` opens another plugin's page while it is on, `LicenseOf(packageId)`, `IsAdministrator` (older hosts
-  false), `StartProTrialAsync(ct)` (obsolete since SDK 0.17.0, returns the active state), `OpenDeviceRequested`, `RunTaskAsync(pluginId, deviceIds, ct)` (SDK 0.7.0: a task
+  false), `OpenDeviceRequested`, `RunTaskAsync(pluginId, deviceIds, ct)` (SDK 0.7.0: a task
   plugin on the given devices through the Devices page's `TaskPluginRunner`, dialog first, one task per device, the tasks
   pane opens; devices outside the client's mirror or that the plugin cannot run on are left out; a plugin off or not
   allowed for the role, or a closed page: null; older hosts NotSupportedException); its overload with `startView`
@@ -580,7 +580,7 @@ what each version added is `website/src/content/docs/dev/compatibility.md`.
   locked file. Windows: a console run on the service's data folder (`oadm debug --installed`) finds the service's TLS key
   in the machine key store and keeps it (`ServerTlsCertificate.OpenWithNamedKey`), never a new certificate.
 - Plugin folder: `plugin.json` (id, version, minSdkVersion, displayName, description, optional `enabledByDefault`
-  (default true), `alwaysOn` (default false), `pro` (ignored since 5.5, OADM PRO was removed),
+  (default true), `alwaysOn` (default false),
   `siteSupport` and `sitePorts` (`docs/spec/sites.md`), `license` ("Plugin licenses" below)), `<Name>.Server.dll`,
   optional `<Name>.Client.dll`, private dependencies. SDK assemblies are shared from the host and never copied into the
   plugin folder.
@@ -794,9 +794,6 @@ Commercial plugins: OADM checks, the plugin decides. User and developer docs: `w
   --key --plugin --server --customer [--expires] [--features] [--limit name=n]... [--out]` (`tools/Oadm.Tools`; `manage
   license ...` passes the arguments unchanged).
 - Tests: `tests/Oadm.Server.Tests/PluginLicenseTests`, `tests/Oadm.Tools.Tests`, `tests/Oadm.Client.Tests/PluginListTests`.
-- **OADM PRO (removed in 5.5)**: `ICorePluginContext.Pro` and `ITaskExecutionContext.Pro` (`IProLicense`, obsolete) stay
-  for plugins built against older SDKs and always say active; `ProLicenseTexts`, `ProLicenseFile` and `FakeProLicense`
-  are gone.
 
 ## Plugin documentation
 

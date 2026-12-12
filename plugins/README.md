@@ -111,7 +111,7 @@ Written by hand for a bundled plugin:
   (`docs/spec/plugins.md` "SDK versions"). Never below 0.4.0: users with a device group could not use the plugin.
 - `siteSupport`: always written (`full` or `none`); a `plugin.json` without it counts as `none`. `sitePorts` lists the
   ports the plugin listens on at sites.
-- `license`: `docs/spec/plugins.md` "Plugin licenses". A `pro` entry of older plugins is ignored.
+- `license`: `docs/spec/plugins.md` "Plugin licenses".
 
 ## A new plugin
 

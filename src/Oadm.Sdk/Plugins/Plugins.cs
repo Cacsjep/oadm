@@ -402,13 +402,6 @@ public interface ITaskExecutionContext
     IPluginLicense? License => null;
 
     /// <summary>
-    /// Kept for plugins built against an older SDK: OADM PRO was removed in OADM 5.5, every plugin is free, so this is
-    /// always active.
-    /// </summary>
-    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. IsActive is always true.")]
-    IProLicense? Pro => AlwaysActiveProLicense.Instance;
-
-    /// <summary>
     /// Network checks towards this task's device, routed like it (through its site or on the server's own network): the
     /// address-in-use check, the device's host name, OADM's address towards the device. Null on hosts without it.
     /// </summary>
@@ -592,13 +585,6 @@ public interface ICorePluginContext
     IPluginLicense? License => null;
 
     /// <summary>
-    /// Kept for plugins built against an older SDK: OADM PRO was removed in OADM 5.5, every plugin is free, so this is
-    /// always active.
-    /// </summary>
-    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. IsActive is always true.")]
-    IProLicense? Pro => AlwaysActiveProLicense.Instance;
-
-    /// <summary>
     /// Publishes the plugin's events to the server's event rules (the plugin implements
     /// <see cref="Events.IEventSource"/> to declare them). Null when the host has no event rules or the plugin declares no
     /// events.
@@ -735,10 +721,6 @@ public sealed record PluginManifest(
 
     /// <summary>Ports the package listens on at sites (relays), known in advance; null = none.</summary>
     public IReadOnlyList<Sites.SitePort>? SitePorts { get; init; }
-
-    /// <summary>Kept so that older manifests with <c>"pro": true</c> still read: OADM PRO was removed in OADM 5.5, the host ignores it.</summary>
-    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. The host ignores this.")]
-    public bool Pro { get; init; }
 }
 
 /// <summary>

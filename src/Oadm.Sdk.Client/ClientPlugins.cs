@@ -345,15 +345,6 @@ public interface ICorePluginClientContext
     bool IsAdministrator => false;
 
     /// <summary>
-    /// Kept for plugins built against an older SDK: OADM PRO and its trial were removed in OADM 5.5, every plugin is free.
-    /// Returns the active state and changes nothing.
-    /// </summary>
-#pragma warning disable CS0618 // The compatibility member returns the compatibility type.
-    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. Returns the active state and changes nothing.")]
-    Task<Oadm.Sdk.Licensing.ProLicenseInfo> StartProTrialAsync(CancellationToken ct) => Task.FromResult(Oadm.Sdk.Licensing.ProLicenseInfo.Active);
-#pragma warning restore CS0618
-
-    /// <summary>
     /// SDK 0.15.0: the stored password of one credential list entry (an id of <c>IDeviceAutoAdd.ListCredentialsAsync</c>), for
     /// an eye button like the one of the Credentials page. The same call and rules as that page: administrators only (offer
     /// it only while <see cref="IsAdministrator"/>), every reveal in the audit log without the password, refused while no

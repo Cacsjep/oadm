@@ -617,6 +617,8 @@ public sealed class McpPluginToolTests
     {
         await using var server = await StartBundledAsync();
         var key = await server.CreateKeyAsync();
+        // PKI makes the shared server certificate in the background once both server plugins started: count after it.
+        await Oadm.Sdk.Testing.Eventually.TrueAsync(async () => (await server.ToolAsync(key, "oadm_pki_certificates", new JsonObject { ["search"] = "802.1X and EST server" }))["total"]!.GetValue<int>() > 0, "the shared server certificate");
         var before = (await server.ToolAsync(key, "oadm_pki_certificates"))["total"]!.GetValue<int>();
 
         // The page's checks: a camera's name, no address for HTTPS, a use that does not exist.
