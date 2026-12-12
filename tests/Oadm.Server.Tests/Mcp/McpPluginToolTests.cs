@@ -307,6 +307,7 @@ public sealed class McpPluginToolTests
         await server.Host.Get<RoleStore>().SyncCatalogAsync(PermissionCatalog.Build(registry), CancellationToken.None);
         await server.Host.Get<CorePluginHost>().StartAllAsync(CancellationToken.None);
         await pki.Service!.Background; // the default CA
+        await SharedServerCertificateAsync(pki.Service); // made in the background once both server plugins started
         server.Host.Get<PluginServiceRegistry>().For("oadm.pki").Offer<IServerCertificates>(server.Certificates);
 
         // Starting PKI made the listener apply again in the background with PKI's own certificates; applies run one at a
@@ -314,6 +315,34 @@ public sealed class McpPluginToolTests
         await server.Listener.ApplyAsync(CancellationToken.None);
         Assert.NotNull(server.Listener.App);
         return server;
+    }
+
+    /// <summary>
+    /// Completes once PKI made the shared "802.1X and EST server" certificate (the policy store's Changed): both server plugins
+    /// started and neither server is on, so the start makes it right after the default CA. The timeout only guards a hang.
+    /// </summary>
+    private static async Task SharedServerCertificateAsync(PkiService service)
+    {
+        var store = service.Policies;
+        var made = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Check(object? sender, EventArgs e)
+        {
+            if (store.EstServerPolicy?.CertificateId is not null)
+            {
+                made.TrySetResult();
+            }
+        }
+
+        store.Changed += Check;
+        try
+        {
+            Check(null, EventArgs.Empty);
+            await made.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        }
+        finally
+        {
+            store.Changed -= Check;
+        }
     }
 
     /// <summary>The page of the user docs that lists every tool an agent can be offered (website/src/content/docs/admin/mcp-server/tools.mdx).</summary>
@@ -617,8 +646,8 @@ public sealed class McpPluginToolTests
     {
         await using var server = await StartBundledAsync();
         var key = await server.CreateKeyAsync();
-        // PKI makes the shared server certificate in the background once both server plugins started: count after it.
-        await McpTestServer.EventuallyAsync(async () => (await server.ToolAsync(key, "oadm_pki_certificates", new JsonObject { ["search"] = "802.1X and EST server" }))["total"]!.GetValue<int>() > 0, "the shared server certificate");
+        // The start made the shared server certificate (StartBundledAsync waits for it): it is in the list the counts start from.
+        Assert.Equal(1, (await server.ToolAsync(key, "oadm_pki_certificates", new JsonObject { ["search"] = "802.1X and EST server" }))["total"]!.GetValue<int>());
         var before = (await server.ToolAsync(key, "oadm_pki_certificates"))["total"]!.GetValue<int>();
 
         // The page's checks: a camera's name, no address for HTTPS, a use that does not exist.
