@@ -13,6 +13,7 @@ public sealed class DangerButtonTests
     [InlineData("Format", true)]
     [InlineData("Replace", false)]
     [InlineData("Install", false)]
+    [InlineData("Return", true)]
     [InlineData("OK", false)]
     [InlineData(null, false)]
     public void Confirm_texts_that_delete_or_remove_are_destructive(string? confirmText, bool destructive) =>

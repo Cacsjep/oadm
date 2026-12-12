@@ -240,7 +240,7 @@ A view model that cannot change its base class owns a `FormValidator` and forwar
   Its other actions are `Button.secondary`. The device choice of a page is a command button in its toolbar, a
   `Button.secondary` in a form or dialog.
 - **Destructive actions are red**: `Button.danger` (filled) only for the confirming button of a dialog that deletes or
-  removes, `Button.toolbar.danger` for flat buttons everywhere else, `Button.link.danger` for row links. `MessageWindow` turns its confirm button red when the text starts with Delete, Remove or Release.
+  removes, `Button.toolbar.danger` for flat buttons everywhere else, `Button.link.danger` for row links. `MessageWindow` turns its confirm button red when the text starts with Delete, Remove, Release, Format or Return.
   Destructive entries sit apart from everyday ones (a separator, last in a menu).
 - Button and menu labels never end with "...", also when they open a dialog or a file picker.
 

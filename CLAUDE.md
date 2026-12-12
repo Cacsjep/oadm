@@ -478,7 +478,8 @@ HARD RULE for every UI text and every doc. We write for installers who know Axis
 - **Destructive actions are red**: `Button.danger` (red fill, white text) only for the confirming button of a dialog
   whose operation deletes or removes; `Button.toolbar.danger` (red text and icon, flat) everywhere else: toolbars, card
   headers, form rows, panels; `Button.link.danger` for row links. `ui:MessageWindow` makes its confirm button red when
-  the confirm text starts with Delete, Remove or Release (`MessageWindow.IsDestructive`, `IsDanger` overrides).
+  the confirm text starts with Delete, Remove, Release, Format or Return (a loan; `MessageWindow.IsDestructive`,
+  `IsDanger` overrides).
   Destructive entries sit apart from everyday ones (separator, last in a menu). Examples: `docs/spec/visual-style.md`.
 - `ui:DialogFooter` with no visible action puts its lone Close / Cancel on the right.
 - Grids whose status text explains a problem have the class `wrapRows`: rows grow and `ui:StatusChip` shows up to two

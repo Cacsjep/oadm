@@ -80,7 +80,7 @@ tests render light with `OADM_TEST_APPEARANCE=Light` (client tests).
   `titleRow`, which puts the buttons' text, a count and a status chip on the title's baseline); icon-only buttons in the text colour, the accent on
   hover; disabled buttons dimmed; one filled accent button only for the main action of a dialog or form; filled red only
   for the confirming button of a destructive dialog, flat red text elsewhere. Red in use: `Button.danger` for Remove
-  users, Delete certificates, a confirmation's Delete; `Button.toolbar.danger` for Delete all, Delete tag, a credential's
+  users, Delete certificates, a confirmation's Delete, Return of a loan (decision 2026-12-12); `Button.toolbar.danger` for Delete all, Delete tag, a credential's
   Remove, Remove license, a policy's Delete; `Button.link.danger` for the DHCP rows' Delete and Release and PKI's
   Remove. A command button at the right end of a
   panel header (New in the Areas header of Text recognition) has the class `atEnd` (`Button.toolbar.atEnd`): its text

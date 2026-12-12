@@ -149,7 +149,8 @@ public sealed class MessageWindow : Window
         && (confirmText.StartsWith("Delete", StringComparison.OrdinalIgnoreCase)
             || confirmText.StartsWith("Remove", StringComparison.OrdinalIgnoreCase)
             || confirmText.StartsWith("Release", StringComparison.OrdinalIgnoreCase)
-            || confirmText.StartsWith("Format", StringComparison.OrdinalIgnoreCase));
+            || confirmText.StartsWith("Format", StringComparison.OrdinalIgnoreCase)
+            || confirmText.StartsWith("Return", StringComparison.OrdinalIgnoreCase)); // a loan: its camera leaves OADM (decision 2026-12-12)
 
     /// <summary>Text of the Cancel button; null or empty hides it (a plain message with OK only).</summary>
     public string? CancelText
