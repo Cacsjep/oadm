@@ -31,6 +31,7 @@ public sealed class McpTaskPartScaleTests(ITestOutputHelper output)
     public async Task ThePreviewOfAFirmwareUpgradePlans100000DevicesAndACancelPreviewReads50000TasksUnder32Kb()
     {
         await using var server = await McpTestServer.StartAsync();
+        await ServerScale.StopPollingAsync(server.Host); // the plan below counts the seeded statuses
         Assert.True(server.Host.Get<PluginRegistry>().RegisterTaskPlugin(new FirmwareTaskPlugin(), new PluginOrigin(FirmwareTaskPlugin.PluginId, "1.0.0", null)));
         var fwmgr = new List<DeviceApi> { new("fwmgr", "1.0") };
         await using (var db = await server.Host.Get<IDbContextFactory<OadmDbContext>>().CreateDbContextAsync())
