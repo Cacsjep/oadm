@@ -1,0 +1,57 @@
+name: dependencies
+
+# Daily: are any of the packages OADM uses known to be vulnerable? The NuGet packages of every project (also the
+# transitive ones) and the website's npm packages, checked against the GitHub Advisory Database. Fails on any finding.
+# oadm.app shows the day of the last successful run on main as "dependency check" (website/src/community.config.mjs).
+on:
+  schedule:
+    - cron: '41 4 * * *' # every day 04:41 UTC
+  push:
+    branches: [main]
+    paths:
+      - '**/*.csproj'
+      - '**/*.props'
+      - 'global.json'
+      - 'website/package-lock.json'
+      - '.github/workflows/dependencies.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nuget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Oadm.sln
+      - name: vulnerable packages
+        run: |
+          dotnet list Oadm.sln package --vulnerable --include-transitive | tee list.txt
+          if grep -q "has the following vulnerable packages" list.txt; then
+            { echo '## Vulnerable NuGet packages'; echo '```'; grep -E "has the following|^\s+>" list.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "No vulnerable NuGet packages." >> "$GITHUB_STEP_SUMMARY"
+
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: npm audit (website)
+        run: npm audit --audit-level=low
