@@ -28,6 +28,14 @@ public sealed class AppManagementOptions
     public int EventBatchDevices { get; init; } = 200;
 
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>The loan watch runs its own look loop (false in tests: they call <c>LoanWatch.TickAsync</c>).</summary>
+    public bool StartLoanWatch { get; init; } = true;
+
+    /// <summary>The Developer Mode task's waits for the app to run (tests pass zero).</summary>
+    public TimeSpan DeveloperModeVerifyInterval { get; init; } = TimeSpan.FromSeconds(2);
+
+    public TimeSpan DeveloperModeVerifyTimeout { get; init; } = TimeSpan.FromSeconds(60);
 }
 
 /// <summary>

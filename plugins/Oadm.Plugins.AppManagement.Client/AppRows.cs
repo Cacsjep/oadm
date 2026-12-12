@@ -194,6 +194,13 @@ public sealed class AppDeviceRow
         Soc = DeviceTexts.Soc(device.Soc) ?? string.Empty;
         Architecture = device.Architecture ?? string.Empty;
 
+        // Developer Mode (docs/spec/development-center.md): from every installed application, also the hidden AXIS ones.
+        var developerMode = !DeveloperMode.IsAvailableOn(device.Firmware) ? DeveloperModeState.NotAvailable
+            : device.Error is not null ? DeveloperModeState.None
+            : DeveloperMode.StateOf(device.Firmware, device.Applications);
+        DeveloperModeText = LoanTexts.DeveloperModeText(developerMode, null);
+        IsDeveloperModeOn = developerMode == DeveloperModeState.On;
+
         var notRunning = rows.Count(r => !r.IsRunning);
         var licenseProblems = rows.Count(r => r.IsLicenseError);
         var expiring = rows.Count(r => r.IsLicenseWarning);
@@ -240,6 +247,11 @@ public sealed class AppDeviceRow
     }
 
     public DeviceApps Device { get; }
+
+    /// <summary>The Developer Mode column: "On", "Off", "Not available" below AXIS OS 13; empty when the device was not read.</summary>
+    public string DeveloperModeText { get; }
+
+    public bool IsDeveloperModeOn { get; }
 
     public Guid DeviceId => Device.DeviceId;
 

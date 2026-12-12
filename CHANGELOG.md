@@ -10,9 +10,11 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 ### Added
 
 - License Plate Center: one plate list with tags for every camera with License Plate Verifier, with a live log and events for the rules.
+- Development Center: loan cameras from the AXIS Virtual Loan Tool and turn on Developer Mode on AXIS OS 13.
 
 ### Changed
 
+- The Applications page is now the Applications tab of Development Center.
 - Plugins page: plugins are tiles you click to turn on or off, with a search and filters for on, off and optional plugins.
 - Snapshot report and Text overlays are under Maintenance.
 

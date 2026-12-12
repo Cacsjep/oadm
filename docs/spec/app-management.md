@@ -4,13 +4,13 @@ Status: **built 2026-10-28**.
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 
-Planned 2026-12-12: the page becomes the Applications tab of **Development Center**
-([development-center.md](development-center.md)).
+Since 2026-12-12 the page is the **Applications** tab of **Development Center** ([development-center.md](development-center.md)),
+with the column **Developer Mode** and the command **Turn on Developer Mode**. "The page" below means that tab.
 
 One page with the applications (ACAP) of many devices: which apps run where, in which version, with which license, and
 the actions of the Applications task plugin for the selected rows at once.
 
-Core plugin `plugins/Oadm.Plugins.AppManagement` (+ `.Client`), id `oadm.app-management`, rail page **Applications**
+Core plugin `plugins/Oadm.Plugins.AppManagement` (+ `.Client`), id `oadm.app-management`, rail page **Development Center**, tab **Applications**
 (group Maintenance: the SDK has no Devices group; icon of the Applications context menu group), free, **off by default** (its own package, so the
 always-on `oadm.acap` stays as it is). The context menu dialog **Applications (ACAP)** stays unchanged.
 

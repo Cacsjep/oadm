@@ -1,6 +1,6 @@
 # Development Center
 
-Status: **spec 2026-12-12, not built**.
+Status: **built 2026-12-12** (real Axis services and hardware runs open).
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 
@@ -118,9 +118,21 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
 ## MCP
 
 Tools in the same change (`ICorePlugin.Tools`, [mcp.md](mcp.md)): `oadm_loan_products` (the products, filters, pages),
-`oadm_loans` (the caller's loans, never a password), `oadm_loans_create` and `oadm_loans_return` (preview then Run),
+`oadm_loans_list` (the caller's loans, never a password; the host names tools `oadm_<area>_<name>`), `oadm_loans_create` and `oadm_loans_return` (preview then Run),
 Developer Mode through the task tools. So an agent can loan an AXIS OS 13 camera, wait until it is ready with
 Developer Mode on, install an app and return the camera.
+
+## Built 2026-12-12: choices of the build
+
+- The picture column shows the device kind's icon (camera, speaker, intercom, encoder), never a picture from axis.com: the
+  client loads nothing from Axis.
+- Loan limits: at most 20 products at once, 720 hours or 30 days, a start within 90 days.
+- Open in OADM: client SDK `ICorePluginClientContext.ShowDevicesAsync` (0.17.0; older hosts open the Devices page only).
+- The Developer Mode column of the Applications tab finds the app by its name (`developermode`, `devmode`) until the
+  real name is known (open item above).
+- My loans follows the server's watch through the plugin event `loans`, sent only to the loan's user.
+- The product filters are chips (`FilterButton`, `FilterBar`) with check boxes (`CheckChoicePanel`), as in License Plate
+  Center's log.
 
 ## Tests
 

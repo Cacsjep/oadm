@@ -117,6 +117,12 @@ public sealed class FakeTaskContext : ITaskExecutionContext
     /// <summary>Downloads from axis.com (a <see cref="FakeAxisDownloads"/>); null = a host without them or a system task.</summary>
     public IAxisDownloads? AxisDownloads { get; set; }
 
+    /// <summary>
+    /// Developer Mode with the sign-in of the user who started the task (a <see cref="FakeAxisDeveloperMode"/>, SDK 0.17.0);
+    /// null = an older host or a system task.
+    /// </summary>
+    public IAxisDeveloperMode? AxisDeveloperMode { get; set; }
+
     /// <inheritdoc />
     public void PlanSteps(params string[] names) => Steps.Plan(names);
 
@@ -359,8 +365,11 @@ public sealed class FakeCoreContext : ICorePluginContext, IDeviceRepository, IVa
     /// <inheritdoc />
     public IProtectedTags? ProtectedTags => FakeProtectedTags;
 
-    /// <summary>The server's automatic add (<see cref="ICorePluginContext.AutoAdd"/>); null by default. Tests set a fake.</summary>
-    public IDeviceAutoAdd? AutoAdd { get; init; }
+    /// <summary>
+    /// The server's automatic add (<see cref="ICorePluginContext.AutoAdd"/>); null by default. Tests set a fake, e.g. a
+    /// <see cref="FakeDeviceAutoAdd"/> over this context (settable after construction for that).
+    /// </summary>
+    public IDeviceAutoAdd? AutoAdd { get; set; }
 
     /// <summary>The plugin's own files as uploads (<see cref="ICorePluginContext.Uploads"/>, SDK 0.15.0): in memory; the tasks the plugin starts find them in <see cref="FakeUploads"/>.</summary>
     public FakeUploadedFiles FakeUploads { get; } = new();

@@ -69,6 +69,8 @@ public sealed class ScaleTests(ITestOutputHelper output)
         Assert.Equal(Count, vm.Devices.Count);
         Assert.Equal(10, items.Count);
         Assert.Equal(Count, targets.Count);
+        Assert.All(vm.Devices.Take(100), d => Assert.Equal("Not available", d.DeveloperModeText)); // AXIS OS 12: the column is per row, no extra pass
+        Assert.True(vm.TurnOnDeveloperModeCommand.CanExecute(null)); // Turn on Developer Mode for every selected device
 
         output.WriteLine($"load {load.TotalMilliseconds:F0} ms, all rows {unfiltered.TotalMilliseconds:F0} ms, filter {filter.TotalMilliseconds:F0} ms, search {search.TotalMilliseconds:F0} ms, select all {selectAll.TotalMilliseconds:F0} ms");
         Assert.True(load < TimeSpan.FromSeconds(12), $"load took {load.TotalMilliseconds:F0} ms");

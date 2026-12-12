@@ -39,7 +39,7 @@ public sealed record StatusChoice(AppStatusFilter Value, string Text)
 }
 
 /// <summary>
-/// Page "Applications" (docs/spec/app-management.md). Nothing is read before a device choice (<see cref="DeviceChoice"/>):
+/// The Applications tab of Development Center (docs/spec/app-management.md, docs/spec/development-center.md). Nothing is read before a device choice (<see cref="DeviceChoice"/>):
 /// the chosen devices are read when the page is shown with a choice and the server has no rows of this session yet, after
 /// a new choice and on Refresh. The rows of the server arrive as events and pages (<see cref="AppIndex"/>, whole devices);
 /// the device grid and the applications of the selected devices are rebuilt from the index in one pass per change. The actions never write themselves: Install and Install
@@ -211,6 +211,9 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
     public bool MayStartStop => MayView && _ctx.Has(PermissionKeys.Task(AcapPlugin.Id, AcapPermissions.StartStop));
 
     public bool MayRemove => MayView && _ctx.Has(PermissionKeys.Task(AcapPlugin.Id, AcapPermissions.Remove));
+
+    /// <summary>Turn on Developer Mode ("task:oadm.developer-mode:run").</summary>
+    public bool MayDeveloperMode => MayView && _ctx.Has(PermissionKeys.Task(DeveloperMode.TaskPluginId, DeveloperMode.RunPermission));
 
     public bool ShowInstallTools => MayInstall || MayLicense;
 
@@ -526,6 +529,32 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         return rows.Count == 0 ? null : new InstallLicensesViewModel(_ctx, rows, Today);
     }
 
+    private bool CanTurnOnDeveloperMode => MayDeveloperMode && TargetDevices().Count > 0;
+
+    /// <summary>
+    /// Turn on Developer Mode for the selected devices: the task <c>oadm.developer-mode</c> like the context menu starts it (no
+    /// dialog; the host leaves out devices it does not fit and the role's devices decide).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanTurnOnDeveloperMode))]
+    private async Task TurnOnDeveloperModeAsync()
+    {
+        var devices = TargetDevices();
+        if (devices.Count == 0)
+        {
+            return;
+        }
+
+        var error = await GuardedRun.RunAsync(async () =>
+        {
+            await _ctx.RunTaskAsync(DeveloperMode.TaskPluginId, devices, _active?.Token ?? CancellationToken.None).ConfigureAwait(true);
+            ErrorText = null;
+        }, GuardedCancel.Ignore).ConfigureAwait(true);
+        if (error is not null)
+        {
+            ErrorText = error;
+        }
+    }
+
     private bool CanStartStop => MayStartStop && TargetApplications().Count > 0;
 
     private bool CanRemove => MayRemove && TargetApplications().Count > 0;
@@ -705,7 +734,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         {
             AcapAction.Start => ("Start applications", $"Start {apps} on {where}?", "Start"),
             AcapAction.Stop => ("Stop applications", $"Stop {apps} on {where}?", "Stop"),
-            _ => ("Remove applications", $"Remove {apps} from {where}? The applications and their settings are deleted from the devices.", "Remove"),
+            _ => ("Remove applications", $"Remove {apps} from {where}? The applications and their settings are deleted from the devices."
+                + (RemovesDeveloperMode() ? " " + DeveloperMode.RemoveWarning : string.Empty), "Remove"),
         };
         if (!await _ctx.ConfirmAsync(title, message, confirm).ConfigureAwait(true))
         {
@@ -723,6 +753,9 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
             ErrorText = error;
         }
     }
+
+    /// <summary>One of the selected application rows is the Developer Mode app (its removal removes every unsigned app).</summary>
+    private bool RemovesDeveloperMode() => _selectedRows.Any(r => r.App is { } app && DeveloperMode.IsDeveloperModeApp(app));
 
     /// <summary>
     /// The grids from the index after the filters, one reset each; the selected devices and application rows stay selected
@@ -784,6 +817,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(ShowEmpty));
         InstallCommand.NotifyCanExecuteChanged();
         InstallLicensesCommand.NotifyCanExecuteChanged();
+        TurnOnDeveloperModeCommand.NotifyCanExecuteChanged();
         StartCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
@@ -808,6 +842,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(MayLicense));
         OnPropertyChanged(nameof(MayStartStop));
         OnPropertyChanged(nameof(MayRemove));
+        OnPropertyChanged(nameof(MayDeveloperMode));
         OnPropertyChanged(nameof(ShowInstallTools));
         OnPropertyChanged(nameof(ShowRunTools));
         RefreshCommand.NotifyCanExecuteChanged();

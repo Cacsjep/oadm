@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Oadm.Sdk.Client.Controls"
+             xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
+             x:Class="Oadm.Plugins.AppManagement.Client.MyLoansView"
+             x:DataType="vm:MyLoansViewModel">
+  <!-- The My loans tab (docs/spec/development-center.md "My loans tab"): Refresh, the sign-in or Axis's message, the
+       user's loans; each row's ⋯ menu: Open in OADM, Copy password and, apart and red, Return. -->
+  <Border Classes="card" Padding="{StaticResource Oadm.GridCardPadding}">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <ui:ToolbarOverflowPanel Grid.Column="0" Spacing="4">
+          <ui:ToolbarButton x:Name="RefreshButton" IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" />
+        </ui:ToolbarOverflowPanel>
+        <TextBlock Grid.Column="1" x:Name="NoticeText" Classes="secondary" VerticalAlignment="Center" Text="{Binding Notice}"
+                   IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </Grid>
+
+      <ui:StatusChip x:Name="MessageChip" Grid.Row="1" Text="{Binding Message}" IsWarning="True" MaxLines="2" IsVisible="{Binding HasMessage}" />
+
+      <Panel Grid.Row="2">
+        <DataGrid x:Name="LoansGrid" Classes="wrapRows" ItemsSource="{Binding Loans}" IsReadOnly="True" SelectionMode="Single"
+                  CanUserSortColumns="True" CanUserReorderColumns="True" CanUserResizeColumns="True">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:MyLoanRow">
+                  <ui:DeviceIcon Category="{Binding Category}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Model" Width="1.6*" MinWidth="150" Binding="{Binding Model}" x:DataType="vm:MyLoanRow" />
+            <DataGridTextColumn Header="AXIS OS" Width="1*" MinWidth="90" Binding="{Binding AxisOs}" x:DataType="vm:MyLoanRow" />
+            <DataGridTemplateColumn Header="Status" Width="1.2*" MinWidth="140" CanUserSort="True" SortMemberPath="Status">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:MyLoanRow">
+                  <ui:StatusChip Text="{Binding Status}" IsOk="{Binding IsReady}" IsAccent="{Binding IsWaiting}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Start" Width="1.1*" MinWidth="135" Binding="{Binding StartText}" x:DataType="vm:MyLoanRow" />
+            <DataGridTemplateColumn Header="End" Width="1.2*" MinWidth="140" CanUserSort="True" SortMemberPath="EndText">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:MyLoanRow">
+                  <StackPanel VerticalAlignment="Center" Margin="10,4">
+                    <TextBlock Text="{Binding EndText}" />
+                    <TextBlock Classes="secondary" Text="{Binding TimeLeft}" IsVisible="{Binding HasTimeLeft}" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Address" Width="1.3*" MinWidth="150" Binding="{Binding Address}" x:DataType="vm:MyLoanRow" />
+            <DataGridTextColumn Header="User name" Width="1*" MinWidth="100" Binding="{Binding UserName}" x:DataType="vm:MyLoanRow" />
+            <DataGridTemplateColumn Header="Developer Mode" Width="1.5*" MinWidth="140" CanUserSort="True" SortMemberPath="DeveloperMode">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:MyLoanRow">
+                  <ui:StatusChip Text="{Binding DeveloperMode}" MaxLines="2" IsError="{Binding IsDeveloperModeFailed}" IsOk="{Binding IsDeveloperModeOn}"
+                                 IsAccent="{Binding IsDeveloperModeTurningOn}"
+                                 IsVisible="{Binding DeveloperMode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Width="48" CanUserResize="False" CanUserSort="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:MyLoanRow">
+                  <Button Classes="toolbar iconOnly" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{x:Static ui:RowActions.Tip}" Click="OnRowActions">
+                    <ui:OadmIcon Data="{StaticResource Icon.more}" />
+                  </Button>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding EmptyText}" IsVisible="{Binding ShowEmpty}" />
+        <ui:LoadingOverlay Text="{x:Static vm:MyLoansViewModel.Reading}" IsVisible="{Binding IsLoading}" />
+      </Panel>
+    </Grid>
+  </Border>
+</UserControl>

@@ -431,12 +431,27 @@ mode. Spec: [vpn-fleet.md](vpn-fleet.md).
   `install`, both off for Operator.
 - Device groups: one table per device scope; chosen ids outside the group are refused whole (NOT_FOUND).
 
-## Application management (core plugin)
+## Development Center (core plugin, Application management)
 
-`plugins/Oadm.Plugins.AppManagement` (+ `.Client`), id `oadm.app-management`, rail page **Applications** (group
-Maintenance, icon `app`), free, **off by default**. The chosen devices and the applications (ACAP) of the selected ones,
-with the actions of the Applications plugin for many rows at once, the log and the settings of an application.
-Details: [Application management](app-management.md) and the plugin's README.
+`plugins/Oadm.Plugins.AppManagement` (+ `.Client`), id `oadm.app-management`, rail page **Development Center** (group
+Maintenance, icon `app`), free, **off by default**. Tabs **Applications** (the chosen devices and the applications (ACAP)
+of the selected ones, with the actions of the Applications plugin for many rows at once, the log and the settings of an
+application, the column Developer Mode), **Virtual Loan** and **My loans** (cameras of the AXIS Virtual Loan Tool with the
+user's own MyAxis sign-in). Details: [Application management](app-management.md),
+[Development Center](development-center.md) and the plugin's README.
+
+- Task plugin `oadm.developer-mode` (same package; context menu group Applications, **Turn on Developer Mode**, no
+  dialog): AXIS OS 13 or later with `oak` 1.x and `application` 1.x; a fresh API check, then the key from the camera,
+  the app from Axis (`ITaskExecutionContext.AxisDeveloperMode`), the install with the Applications plugin's linked
+  checks (nothing is uploaded when they refuse) and the check that it runs. The key is never stored, logged or shown.
+  Permission `task:oadm.developer-mode:run`.
+- Loan watch: per user with a loan that is not ended, one read every 60 s and at each loan's start and end
+  (`ICorePluginContext.UserCalls`, the user's `AxisLoans`), kept in the plugin settings (`loanWatch`). Active: added with
+  the tag **Virtual Loan** (`AddToOadmAsync`); AXIS OS 13+ once Ok: the Developer Mode task as the user. Ended, returned
+  or gone: `AutoAdd.RemoveAsync`, only for devices the watch added itself (a device at that address added by hand is
+  never removed). An expired sign-in stops the reads; removal by end time goes on.
+- Permission `oadm.app-management:loan` "Loan devices" (Administrator, Operator): both loan tabs, Loan, Return, Copy
+  password.
 
 - Devices: the "Selected devices" command button (`PageDeviceChoice`); nothing is read before a choice; reads only on
   demand (choice, Refresh, after a task of the page), kept in server memory per login session.
@@ -449,6 +464,9 @@ Details: [Application management](app-management.md) and the plugin's README.
 - MCP ([mcp.md](mcp.md)): the read-only tool `oadm_app_management_applications` (what the page read last in the
   caller's login session, of the devices the caller sees; it reads no device).
 - Page actions as tools (decision 2026-11-15, [mcp.md](mcp.md) "Page actions"), with the page's rights: `oadm_app_management_read`, `oadm_app_management_log`, `oadm_app_management_settings` (reads; changes stay tasks).
+- Loan tools with "Loan devices": `oadm_loan_products`, `oadm_loans_list` (never a password; the host names a tool
+  `oadm_<area>_<name>`, so the spec's `oadm_loans` is `oadm_loans_list`), `oadm_loans_create` and `oadm_loans_return`
+  (preview then run). Developer Mode through the task tools.
 
 ## Load test (core plugin)
 

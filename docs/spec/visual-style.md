@@ -266,6 +266,8 @@ Every shared control (Coding Rules: "reuse UI components") and what it is for.
   (`Border.chatChip` with class `filterChip`: the text, which opens the kind's editor in a flyout, and an x "Remove
   filter") in one row below the toolbar, with **Clear filters** last; the row exists only while a chip shows. The page gives
   each kind's editor a DataTemplate. A chip whose editor closes without a value goes; a filter set elsewhere gets its chip.
+  `CheckChoicePanel` is the editor of a kind with check boxes (the DataTemplate of `ui:CheckChoiceList`: License Plate
+  Center's Result and Tags, Development Center's product filters).
 - `TagChipRow`, `TagChips`, `TagColorPicker`, `TagColors`: tags look the same everywhere. `TagChipRow` lays out tags on one
   line (`Border.tagChip`, "+N" for what does not fit, every name in the tooltip): the device grid's `TagChipList` and
   `TagChips` (plain `TagChip` name and colour: License Plate Center's plate tags). `TagColorPicker` (the eight colours as

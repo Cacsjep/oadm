@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Oadm.Sdk.Client.Controls"
+             xmlns:vm="using:Oadm.Plugins.AppManagement.Client"
+             x:Class="Oadm.Plugins.AppManagement.Client.DevelopmentCenterView"
+             x:DataType="vm:DevelopmentCenterViewModel"
+             ui:PageHeader.Subtitle="Applications, loan cameras and Developer Mode.">
+  <!-- Own cards (ICorePluginPage.HasOwnCards), docs/spec/development-center.md: the tabs Applications, Virtual Loan and
+       My loans (the loan tabs with "Loan devices"), then the shown tab's cards. -->
+  <Grid RowDefinitions="Auto,*">
+    <ItemsControl Grid.Row="0" ItemsSource="{Binding Tabs}" Margin="0,0,0,8">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:CenterTabViewModel">
+          <ui:PageTab Title="{Binding Title}" IsActive="{Binding IsActive}" ActivateCommand="{Binding ActivateCommand}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <vm:ApplicationsView x:Name="ApplicationsPage" Grid.Row="1" DataContext="{Binding Applications}"
+                         IsVisible="{Binding $parent[vm:DevelopmentCenterView].((vm:DevelopmentCenterViewModel)DataContext).IsApplicationsTab}" />
+    <vm:VirtualLoanView x:Name="VirtualLoanPage" Grid.Row="1" DataContext="{Binding VirtualLoan}"
+                        IsVisible="{Binding $parent[vm:DevelopmentCenterView].((vm:DevelopmentCenterViewModel)DataContext).IsVirtualLoanTab}" />
+    <vm:MyLoansView x:Name="MyLoansPage" Grid.Row="1" DataContext="{Binding MyLoans}"
+                    IsVisible="{Binding $parent[vm:DevelopmentCenterView].((vm:DevelopmentCenterViewModel)DataContext).IsMyLoansTab}" />
+  </Grid>
+</UserControl>
