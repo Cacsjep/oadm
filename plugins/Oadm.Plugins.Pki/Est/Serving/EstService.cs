@@ -23,8 +23,7 @@ public sealed record EstHost(
     IPluginSettings Settings,
     IDeviceRepository Devices,
     IPluginNetwork? Network,
-    Func<IDeviceCertificateAuthority?> Authority,
-    Func<bool> ProActive)
+    Func<IDeviceCertificateAuthority?> Authority)
 {
     /// <summary>The bound sites and their relays; null on hosts without sites.</summary>
     public ISites? Sites { get; init; }
@@ -137,7 +136,7 @@ public sealed partial class EstService : IAsyncDisposable
             Time = host.Time,
         };
         _deviceIds = host.DeviceIds ?? new AxisDeviceId();
-        _endpoint = new EstEndpoint(_store, _deviceIds, FindBySerialAsync, host.Authority, host.ProActive, host.Time,
+        _endpoint = new EstEndpoint(_store, _deviceIds, FindBySerialAsync, host.Authority, host.Time,
             async (id, ct) => await host.Devices.FindAsync(id, ct).ConfigureAwait(false) is not null, InAnyGroup)
         {
             IssuingOf = IssuingOf,
@@ -187,9 +186,6 @@ public sealed partial class EstService : IAsyncDisposable
 
     /// <summary>The OADM CA now (null without PKI).</summary>
     public IDeviceCertificateAuthority? Authority => _host.Authority();
-
-    /// <summary>OADM PRO is active.</summary>
-    public bool ProActive => _host.ProActive();
 
     /// <summary>The Axis device ID CAs the server checks cameras against.</summary>
     public AxisDeviceId DeviceIds => _deviceIds;
@@ -434,11 +430,7 @@ public sealed partial class EstService : IAsyncDisposable
         var config = _store.Config;
         string text;
         var ok = false;
-        if (!_host.ProActive())
-        {
-            text = EstRefusals.NotPro;
-        }
-        else if (_host.Authority() is not { IsReady: true })
+        if (_host.Authority() is not { IsReady: true })
         {
             text = EstRefusals.NoCa;
         }

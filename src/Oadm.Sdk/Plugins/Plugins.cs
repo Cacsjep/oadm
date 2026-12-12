@@ -402,10 +402,11 @@ public interface ITaskExecutionContext
     IPluginLicense? License => null;
 
     /// <summary>
-    /// The server's OADM PRO license, live (<see cref="IProLicense.Changed"/>): whether PRO is active, the plan, the devices
-    /// and the last day. OADM only checks; a PRO plugin decides what runs without it. Null on hosts without licenses.
+    /// Kept for plugins built against an older SDK: OADM PRO was removed in OADM 5.5, every plugin is free, so this is
+    /// always active.
     /// </summary>
-    IProLicense? Pro => null;
+    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. IsActive is always true.")]
+    IProLicense? Pro => AlwaysActiveProLicense.Instance;
 
     /// <summary>
     /// Network checks towards this task's device, routed like it (through its site or on the server's own network): the
@@ -591,10 +592,11 @@ public interface ICorePluginContext
     IPluginLicense? License => null;
 
     /// <summary>
-    /// The server's OADM PRO license, live (<see cref="IProLicense.Changed"/>): whether PRO is active, the plan, the devices
-    /// and the last day. OADM only checks; a PRO plugin decides what runs without it. Null on hosts without licenses.
+    /// Kept for plugins built against an older SDK: OADM PRO was removed in OADM 5.5, every plugin is free, so this is
+    /// always active.
     /// </summary>
-    IProLicense? Pro => null;
+    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. IsActive is always true.")]
+    IProLicense? Pro => AlwaysActiveProLicense.Instance;
 
     /// <summary>
     /// Publishes the plugin's events to the server's event rules (the plugin implements
@@ -734,10 +736,8 @@ public sealed record PluginManifest(
     /// <summary>Ports the package listens on at sites (relays), known in advance; null = none.</summary>
     public IReadOnlyList<Sites.SitePort>? SitePorts { get; init; }
 
-    /// <summary>
-    /// An OADM PRO plugin: listed for everyone, but the host turns it on only with an active OADM PRO license or trial and
-    /// turns it off when the license ends (<see cref="Licensing.IProLicense"/>).
-    /// </summary>
+    /// <summary>Kept so that older manifests with <c>"pro": true</c> still read: OADM PRO was removed in OADM 5.5, the host ignores it.</summary>
+    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. The host ignores this.")]
     public bool Pro { get; init; }
 }
 

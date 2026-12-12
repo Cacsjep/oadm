@@ -61,8 +61,6 @@ public sealed partial class PluginRowViewModel : ObservableObject
         License = PluginPackageStore.ToInfo(info.License);
         SiteText = SiteTextOf(info);
         SitePortsText = string.Join(", ", info.SitePorts.Select(p => $"{(p.Protocol == "udp" ? "UDP" : "TCP")} {p.Port}"));
-        IsPro = info.Pro;
-        ProLocked = info.Pro && !owner.ProActive;
         if (owner.SwitchingTo(Id) is { } target)
         {
             // A rebuild while this package is being switched: the tile keeps its ring and the state it is going to.
@@ -120,19 +118,6 @@ public sealed partial class PluginRowViewModel : ObservableObject
     /// <summary>The plugin is sold with a license: the tile shows its state and the license buttons.</summary>
     public bool NeedsLicense => License.Status != LicenseStatus.NotRequired;
 
-    /// <summary>An OADM PRO plugin.</summary>
-    public bool IsPro { get; }
-
-    /// <summary>A PRO plugin while OADM PRO is not active: it stays off, the tile says why and a click explains it.</summary>
-    public bool ProLocked { get; }
-
-    public bool ProActive => IsPro && !ProLocked;
-
-    /// <summary>The reason line of a locked PRO plugin.</summary>
-    public string ProDetail => ProLocked ? ProLicenseTexts.NeedsPro : "OADM PRO is active.";
-
-    public bool CanActivatePro => ProLocked && _owner.IsAdmin;
-
     /// <summary>"Licensed", "Trial", "Expired" ... for the status chip.</summary>
     public string LicenseText => License.Status switch
     {
@@ -173,13 +158,13 @@ public sealed partial class PluginRowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanToggle), nameof(ShowCheck))]
     public partial bool IsBusy { get; private set; }
 
-    public bool CanToggle => _owner.IsAdmin && !IsBusy && !AlwaysOn && !ProLocked;
+    public bool CanToggle => _owner.IsAdmin && !IsBusy && !AlwaysOn;
 
     /// <summary>The check top right: on, and no switch running.</summary>
     public bool ShowCheck => IsEnabled && !IsBusy;
 
-    /// <summary>"Click to turn on" or "Click to turn off"; a locked PRO plugin says why inside the tile instead.</summary>
-    public string? TileTip => ProLocked ? null : IsEnabled ? "Click to turn off" : "Click to turn on";
+    /// <summary>"Click to turn on" or "Click to turn off".</summary>
+    public string TileTip => IsEnabled ? "Click to turn off" : "Click to turn on";
 
     /// <summary>Why the last turn on or off or license removal failed: in red inside the tile, kept over a reload of the list.</summary>
     [ObservableProperty]
@@ -208,7 +193,7 @@ public sealed partial class PluginRowViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>A click on the tile, Space or Enter: on or off; a locked PRO plugin explains what it needs instead.</summary>
+    /// <summary>A click on the tile, Space or Enter: on or off.</summary>
     /// <remarks>Concurrent runs allowed, so the tile never looks disabled while a switch runs; the page ignores the click.</remarks>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task ToggleAsync() => _owner.ToggleAsync(this);
@@ -217,7 +202,6 @@ public sealed partial class PluginRowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanToggle));
         OnPropertyChanged(nameof(CanEditLicense));
-        OnPropertyChanged(nameof(CanActivatePro));
     }
 
     internal void NotifySites() => OnPropertyChanged(nameof(ShowSiteLine));
@@ -353,18 +337,8 @@ public sealed partial class PluginsViewModel : ObservableObject
         }
     }
 
-    /// <summary>At least one plugin is sold with a license or is a PRO plugin.</summary>
-    public bool HasLicensedPlugins => Plugins.Any(p => p.NeedsLicense || p.IsPro);
-
-    /// <summary>OADM PRO is active on the server: PRO plugins can be turned on.</summary>
-    public bool ProActive => _store.ProActive;
-
-    /// <summary>Asks the shell to open a host page (<c>HostPages</c> key): Activate opens Settings, where OADM PRO is.</summary>
-    public event EventHandler<string>? NavigateRequested;
-
-    /// <summary>Activate of a PRO plugin: opens Settings (OADM PRO).</summary>
-    [RelayCommand]
-    private void ActivatePro() => NavigateRequested?.Invoke(this, Oadm.Sdk.Client.HostPages.Settings);
+    /// <summary>At least one plugin is sold with a license.</summary>
+    public bool HasLicensedPlugins => Plugins.Any(p => p.NeedsLicense);
 
     /// <summary>Every listed package, in rail group order and by name.</summary>
     public Oadm.Sdk.Client.Collections.RangeObservableCollection<PluginRowViewModel> Plugins { get; } = [];
@@ -404,8 +378,7 @@ public sealed partial class PluginsViewModel : ObservableObject
     public bool IsEmpty => Plugins.Count == 0;
 
     /// <summary>
-    /// Reads the plugin list and the add-ons again (the page opened): the PRO lock follows a license that ended or changed
-    /// elsewhere.
+    /// Reads the plugin list and the add-ons again (the page opened): a license or a plugin changed elsewhere shows.
     /// </summary>
     public Task RefreshAsync() => Task.WhenAll(_store.LoadAsync(CancellationToken.None), AddOns?.LoadAsync(CancellationToken.None) ?? Task.CompletedTask);
 
@@ -458,24 +431,12 @@ public sealed partial class PluginsViewModel : ObservableObject
     internal string? ErrorOf(string id) => _errors.GetValueOrDefault(id);
 
     /// <summary>
-    /// A click on a tile: turns its package on or off; a locked PRO plugin asks to open Settings, where OADM PRO is,
-    /// and changes nothing. A click while a switch runs does nothing.
+    /// A click on a tile: turns its package on or off. A click while a switch runs does nothing.
     /// </summary>
     internal async Task ToggleAsync(PluginRowViewModel row)
     {
         if (!IsAdmin || row.IsBusy || row.AlwaysOn)
         {
-            return;
-        }
-
-        if (row.ProLocked)
-        {
-            if (_dialogs is null
-                || await _dialogs.ConfirmAsync("OADM PRO", $"{row.Name} needs an OADM PRO license or trial. Start the trial or import a license in Settings.", "Open Settings").ConfigureAwait(true))
-            {
-                ActivatePro();
-            }
-
             return;
         }
 

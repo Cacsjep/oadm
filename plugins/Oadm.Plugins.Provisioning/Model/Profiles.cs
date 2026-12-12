@@ -201,7 +201,7 @@ public enum CertificateMode
     /// <summary>The HTTPS certificate of a PKI issuing policy, HTTPS on.</summary>
     Policy = 0,
 
-    /// <summary>EST enrollment: the camera enrolls and renews by itself (OADM PRO).</summary>
+    /// <summary>EST enrollment: the camera enrolls and renews by itself.</summary>
     Est = 1,
 }
 

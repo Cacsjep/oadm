@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 
 using Oadm.Plugins.Pki.Servers;
 using Oadm.Sdk.Client;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.Pki.Client.Servers;
@@ -11,9 +10,7 @@ namespace Oadm.Plugins.Pki.Client.Servers;
 /// <summary>
 /// Turn on / Turn off of a server in PKI on its page (the 802.1X and EST servers, docs/spec/pki.md "One plugin"): the state
 /// from the server part (<see cref="ServerSwitchMethods"/>), the buttons for users who may change the server, and
-/// <see cref="RunningChanged"/> for the page, which reads and shows its cards only while the server runs. Without OADM PRO
-/// the status is <see cref="ProLicenseTexts.NeedsPro"/> and Turn on is disabled; while the trial was never used, the off
-/// state offers Start 30-day trial (administrators) through the host.
+/// <see cref="RunningChanged"/> for the page, which reads and shows its cards only while the server runs.
 /// </summary>
 public sealed partial class ServerSwitchViewModel : ObservableObject
 {
@@ -40,8 +37,7 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
 
     /// <summary>The state was read once: until then the page shows its loading overlay.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowOffState), nameof(OffTitle), nameof(ShowOffTurnOn), nameof(ShowAdminLine), nameof(OffStatus), nameof(HasOffStatus),
-        nameof(ShowTrial), nameof(ShowStartTrial), nameof(ShowTrialAdminLine))]
+    [NotifyPropertyChangedFor(nameof(ShowOffState), nameof(OffTitle), nameof(ShowOffTurnOn), nameof(ShowAdminLine), nameof(OffStatus), nameof(HasOffStatus))]
     public partial bool IsLoaded { get; private set; }
 
     /// <summary>The stored choice.</summary>
@@ -53,40 +49,16 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowOffState))]
     public partial bool Running { get; private set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NeedsPro), nameof(OffTitle), nameof(ShowOffTurnOn), nameof(ShowAdminLine), nameof(OffStatus), nameof(HasOffStatus),
-        nameof(ShowTrial), nameof(ShowStartTrial), nameof(ShowTrialAdminLine))]
-    [NotifyCanExecuteChangedFor(nameof(StartTrialCommand))]
-    public partial bool ProActive { get; private set; }
-
-    /// <summary>The 30-day trial was never used on this server.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowTrial), nameof(ShowStartTrial), nameof(ShowTrialAdminLine))]
-    [NotifyCanExecuteChangedFor(nameof(StartTrialCommand))]
-    public partial bool TrialAvailable { get; private set; }
-
-    /// <summary>The trial offer in the off state: OADM PRO is missing and the trial was never used.</summary>
-    public bool ShowTrial => NeedsPro && TrialAvailable;
-
-    /// <summary>Start 30-day trial, the main action of the off state, for administrators.</summary>
-    public bool ShowStartTrial => ShowTrial && _ctx.IsAdministrator;
-
-    /// <summary><see cref="ProLicenseTexts.TrialAdminLine"/> for everyone else.</summary>
-    public bool ShowTrialAdminLine => ShowTrial && !_ctx.IsAdministrator;
-
-    /// <summary>"Off", "Needs an OADM PRO license or trial.", "Could not start: ..." while it does not run.</summary>
+    /// <summary>"Off", "Could not start: ..." while it does not run.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Failed), nameof(OffTitle), nameof(OffStatus), nameof(HasOffStatus))]
     public partial string StatusText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(TurnOnCommand), nameof(TurnOffCommand), nameof(StartTrialCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TurnOnCommand), nameof(TurnOffCommand))]
     public partial bool IsBusy { get; private set; }
 
-    /// <summary>The progress row while Start 30-day trial runs.</summary>
-    public const string StartingTrialText = "Starting the trial";
-
-    /// <summary>"Starting the EST server" / "Stopping the EST server" while a Turn on or Turn off runs (its progress row), <see cref="StartingTrialText"/> for the trial.</summary>
+    /// <summary>"Starting the EST server" / "Stopping the EST server" while a Turn on or Turn off runs (its progress row).</summary>
     [ObservableProperty]
     public partial string? BusyText { get; private set; }
 
@@ -100,23 +72,17 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
     /// <summary>The page shows only this switch (the server does not run).</summary>
     public bool ShowOffState => IsLoaded && !Running;
 
-    /// <summary>OADM PRO is not active: the status chip warns.</summary>
-    public bool NeedsPro => IsLoaded && !ProActive && ReadError is null;
-
     /// <summary>The server is on but could not start: the status chip is red.</summary>
     public bool Failed => ReadError is not null || StatusText.StartsWith(ServerSwitchMethods.StartFailed(string.Empty), StringComparison.Ordinal);
 
     /// <summary>The role may change the server and the user has all devices (the server is server-wide).</summary>
     public bool MayManage => _ctx.HasAllDevices && _ctx.Has(PermissionKeys.Of(_pluginId, PermissionKeys.Manage));
 
-    /// <summary>Turn on: while it is off (without OADM PRO disabled, the tooltip says why).</summary>
+    /// <summary>Turn on: while it is off.</summary>
     public bool ShowTurnOn => MayManage && IsLoaded && ReadError is null && !On;
 
-    /// <summary>Turn off: while it is on, also without OADM PRO (so a lapsed license never brings a server back unasked).</summary>
+    /// <summary>Turn off: while it is on, also when it did not start.</summary>
     public bool ShowTurnOff => MayManage && IsLoaded && ReadError is null && On;
-
-    /// <summary>The tooltip of a disabled Turn on.</summary>
-    public string? TurnOnTip => ProActive ? null : ProLicenseTexts.NeedsPro;
 
     /// <summary>Raised after <see cref="Running"/> changed (the page reads its cards when the server started).</summary>
     public event EventHandler? RunningChanged;
@@ -138,7 +104,7 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             ReadError = ServerErrors.Message(ex);
-            Apply(new ServerSwitchState(On, false, ProActive, ReadError));
+            Apply(new ServerSwitchState(On, false, ReadError));
             return;
         }
 
@@ -154,22 +120,22 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
 
     // ------------------------------------------------------------------ the off state (ui:OffState on the server's tab)
 
-    /// <summary>"The EST server is off", "The EST server needs OADM PRO", "The EST server did not start".</summary>
-    public string OffTitle => NeedsPro ? $"The {_name} needs OADM PRO" : Failed ? $"The {_name} did not start" : $"The {_name} is off";
+    /// <summary>"The EST server is off", "The EST server did not start".</summary>
+    public string OffTitle => Failed ? $"The {_name} did not start" : $"The {_name} is off";
 
-    /// <summary>Turn on in the off state: a user who may change the server, with OADM PRO.</summary>
-    public bool ShowOffTurnOn => ShowTurnOn && ProActive;
+    /// <summary>Turn on in the off state: a user who may change the server.</summary>
+    public bool ShowOffTurnOn => ShowTurnOn;
 
-    /// <summary>Turn off in the off state: the server is on but does not run (license ended, a start that failed).</summary>
+    /// <summary>Turn off in the off state: the server is on but does not run (a start that failed).</summary>
     public bool ShowOffTurnOff => ShowTurnOff;
 
     /// <summary>"An administrator can turn it on." for users who may not.</summary>
-    public bool ShowAdminLine => IsLoaded && ReadError is null && ProActive && !MayManage;
+    public bool ShowAdminLine => IsLoaded && ReadError is null && !MayManage;
 
     public const string AdminLine = "An administrator can turn it on.";
 
-    /// <summary>Why it does not run, below the text: the license it needs, or why it did not start; null when it is just off.</summary>
-    public string? OffStatus => !IsLoaded ? null : NeedsPro ? ProLicenseTexts.NeedsPro : Failed ? StatusText : null;
+    /// <summary>Why it does not run, below the text: why it did not start; null when it is just off.</summary>
+    public string? OffStatus => !IsLoaded ? null : Failed ? StatusText : null;
 
     public bool HasOffStatus => OffStatus is not null;
 
@@ -193,8 +159,6 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
         var wasRunning = Running;
         var wasLoaded = IsLoaded;
         On = state.On;
-        ProActive = state.ProActive;
-        TrialAvailable = state.TrialAvailable;
         StatusText = state.StatusText;
         Running = state.Running;
         IsLoaded = true;
@@ -205,28 +169,10 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
         }
     }
 
-    private bool CanTurnOn() => MayManage && ProActive && !IsBusy;
+    private bool CanTurnOn() => MayManage && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanTurnOn))]
     private Task TurnOnAsync() => ChangeAsync(ServerSwitchMethods.TurnOn);
-
-    private bool CanStartTrial() => ShowStartTrial && !IsBusy;
-
-    /// <summary>
-    /// Start 30-day trial: the host asks the server (Administrator, once per server); the server part follows the license
-    /// at once, so Turn on is offered next. A refusal shows below the buttons.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanStartTrial))]
-    private async Task StartTrialAsync()
-    {
-        BusyText = StartingTrialText;
-        IsBusy = true;
-        Error = null;
-        Error = await GuardedRun.RunAsync(() => _ctx.StartProTrialAsync(CancellationToken.None)).ConfigureAwait(true);
-        IsBusy = false;
-
-        await LoadAsync(CancellationToken.None).ConfigureAwait(true); // the license state the server part sees now
-    }
 
     private bool CanTurnOff() => MayManage && !IsBusy;
 
@@ -261,15 +207,10 @@ public sealed partial class ServerSwitchViewModel : ObservableObject
         OnPropertyChanged(nameof(MayManage));
         OnPropertyChanged(nameof(ShowTurnOn));
         OnPropertyChanged(nameof(ShowTurnOff));
-        OnPropertyChanged(nameof(TurnOnTip));
         OnPropertyChanged(nameof(ShowOffTurnOn));
         OnPropertyChanged(nameof(ShowOffTurnOff));
         OnPropertyChanged(nameof(ShowAdminLine));
-        OnPropertyChanged(nameof(NeedsPro));
-        OnPropertyChanged(nameof(ShowStartTrial));
-        OnPropertyChanged(nameof(ShowTrialAdminLine));
         TurnOnCommand.NotifyCanExecuteChanged();
-        StartTrialCommand.NotifyCanExecuteChanged();
         TurnOffCommand.NotifyCanExecuteChanged();
     }
 }

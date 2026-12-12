@@ -395,7 +395,7 @@ public sealed class TestDeviceIds : IDisposable
 }
 
 /// <summary>
-/// The 802.1X server plugin started on a <see cref="FakeCoreContext"/> with OADM PRO, a test CA, encrypted secrets, a fake
+/// The 802.1X server plugin started on a <see cref="FakeCoreContext"/> with a test CA, encrypted secrets, a fake
 /// clock, fixed network cards and recorded events; switches talk to it through the in-memory UDP listener (or a site's relay).
 /// </summary>
 public sealed class PluginHarness : IAsyncDisposable
@@ -478,8 +478,6 @@ public sealed class PluginHarness : IAsyncDisposable
 
     public RadiusService Service => Plugin.Service!;
 
-    public FakeProLicense Pro => (FakeProLicense)Ctx.Pro!;
-
     public FakeCallContext Admin => field ??= Ctx.CallAsAllDevices();
 
     /// <summary>The listener on this server's network.</summary>
@@ -487,7 +485,7 @@ public sealed class PluginHarness : IAsyncDisposable
 
     public static async Task<PluginHarness> CreateAsync(Action<PluginHarness>? beforeStart = null, int workers = 4, bool start = true, TestAuthority? authority = null)
     {
-        var ctx = new FakeCoreContext { Pro = FakeProLicense.ActivePro(), Secrets = new FakeSecrets() };
+        var ctx = new FakeCoreContext { Secrets = new FakeSecrets() };
         var ca = authority ?? new TestAuthority();
         ctx.FakeServices.Offer<IDeviceCertificateAuthority>(ca);
         var harness = new PluginHarness(ctx, ca, new TestDeviceIds(), new FakeTimeProvider(DateTimeOffset.UtcNow), new FixedInterfaces(FixedInterfaces.Card("eth0", "10.0.0.17")));

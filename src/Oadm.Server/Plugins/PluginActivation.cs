@@ -168,7 +168,7 @@ public sealed partial class PluginActivation(
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var before = registry.ChoiceOf(packageId); // the stored choice, not the effective state (a PRO lock is not a choice)
+            var before = registry.ChoiceOf(packageId); // the stored choice
             var states = registry.SetEnabled(packageId, enabled);
             try
             {
@@ -221,52 +221,6 @@ public sealed partial class PluginActivation(
         }
     }
 
-    /// <summary>
-    /// Starts and stops the PRO packages when the OADM PRO license changes (imported, removed, ran out): the registry gates
-    /// them, this applies it to the running core plugins. The administrator's choice stays stored.
-    /// </summary>
-    public void FollowPro(Sdk.Licensing.IProLicense pro)
-    {
-        ArgumentNullException.ThrowIfNull(pro);
-        pro.Changed += (_, _) =>
-        {
-            // No shortcut on a remembered state: changes can overlap, the sync reads the current one.
-            registry.ProChanged();
-            _ = SyncAsync(pro.IsActive);
-        };
-    }
-
-    private async Task SyncAsync(bool proActive)
-    {
-        try
-        {
-            await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (ObjectDisposedException)
-        {
-            return; // the server stops: the next start applies the license
-        }
-
-        try
-        {
-            await host.SyncEnabledAsync(CancellationToken.None).ConfigureAwait(false);
-            foreach (var package in registry.Packages.Where(p => p.Origin.Pro))
-            {
-                LogProChanged(logger, package.Id, package.Enabled ? "on" : "off", proActive ? "active" : "not active");
-            }
-        }
-#pragma warning disable CA1031 // A failed sync is logged; the next change or restart applies it.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            LogProSyncFailed(logger, ex);
-        }
-        finally
-        {
-            ReleaseQuietly();
-        }
-    }
-
     public void Dispose() => _gate.Dispose();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Plugin {PackageId} was added while the server runs and is {State}")]
@@ -277,12 +231,6 @@ public sealed partial class PluginActivation(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The added plugin {PackageId} could not be followed; it is read again at the next start")]
     private static partial void LogAddFailed(ILogger logger, Exception ex, string packageId);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Plugin {PackageId} is {State}: OADM PRO is {Pro}")]
-    private static partial void LogProChanged(ILogger logger, string packageId, string state, string pro);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The PRO plugins could not follow the license change")]
-    private static partial void LogProSyncFailed(ILogger logger, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The stored plugin states cannot be read; every plugin uses its default")]
     private static partial void LogUnreadable(ILogger logger, Exception ex);

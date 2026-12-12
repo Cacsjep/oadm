@@ -234,7 +234,7 @@ public sealed record EstState
 {
     public EstConfig Config { get; init; } = new();
 
-    /// <summary>"Running on port 9454", "Port in use", "OADM PRO is not active", ...</summary>
+    /// <summary>"Running on port 9454", "Port in use", ...</summary>
     public string StatusText { get; init; } = string.Empty;
 
     public bool StatusOk { get; init; }
@@ -361,7 +361,7 @@ public sealed record SetupPayload(bool ReplaceDot1x = false)
 /// The input of "Set up certificate enrollment" for AI agents (SDK 0.13.0): the JSON of <see cref="SetupPayload"/> without the
 /// clock answer. A camera whose clock is behind refuses the task ("Nothing was changed"); fix the clock or run it in OADM.
 /// </summary>
-[System.ComponentModel.Description("Set up certificate enrollment on cameras (the EST server's profiles; the cameras then renew their certificates by themselves), or remove enrollment profiles from them. Needs OADM PRO and the EST server on.")]
+[System.ComponentModel.Description("Set up certificate enrollment on cameras (the EST server's profiles; the cameras then renew their certificates by themselves), or remove enrollment profiles from them. Needs the EST server on.")]
 public sealed record EstMcpPayload(
     [property: System.ComponentModel.Description("Setup adds the EST server's profiles; Remove removes the profiles named in profiles.")] SetupAction Action = SetupAction.Setup,
     [property: System.ComponentModel.Description("Setup only: also replace the network access certificate of cameras with IEEE 802.1X on. They drop off the network if the RADIUS server does not trust its CA.")] bool ReplaceDot1x = false,

@@ -140,7 +140,6 @@ public static partial class OadmServerHost
         app.MapGrpcService<Compliance.ComplianceGrpcService>();
         app.MapGrpcService<Oadm.Server.DeviceWeb.DeviceWebGrpcService>();
         app.MapGrpcService<Backup.BackupGrpcService>();
-        app.MapGrpcService<Licensing.LicenseGrpcService>();
         app.MapGrpcService<Support.SupportGrpcService>();
         app.MapGrpcService<Folders.ServerFolderGrpcService>();
         app.MapGrpcService<Vulnerabilities.VulnerabilityGrpcService>();
@@ -412,7 +411,6 @@ public static partial class OadmServerHost
             sp.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<OadmDbContext>>(),
             sp.GetRequiredService<DeviceRepository>(),
             sp.GetRequiredService<PluginRegistry>(),
-            sp.GetRequiredService<Core.Licensing.ProLicense>(),
             sp.GetRequiredService<Backup.BackupManager>(),
             sp.GetRequiredService<ServerRunMode>(),
             sp.GetRequiredService<TimeProvider>(),
@@ -519,13 +517,6 @@ public static partial class OadmServerHost
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<Contracts.Updates.IDiskSpace>()));
         services.TryAddSingleton<AddOns.IAddOnInstaller>(sp => sp.GetRequiredService<AddOns.AddOnInstaller>());
-        // OADM PRO license (docs/spec/licensing.md): for the server ID plugin licenses use; OADM itself never depends on it.
-        services.AddSingleton(sp => new Core.Licensing.ProLicense(
-            sp.GetRequiredService<ServerSettingsStore>(),
-            () => sp.GetRequiredService<PluginLicenses>().ServerId,
-            sp.GetRequiredService<TimeProvider>(),
-            logger: sp.GetRequiredService<ILogger<Core.Licensing.ProLicense>>(),
-            dataDirectory: sp.GetRequiredService<OadmPaths>().DataDirectory));
         services.AddHostedService<PluginLicenseRefreshHostedService>();
         services.AddSingleton(sp => new CorePluginHost(
             sp.GetRequiredService<PluginRegistry>(),
@@ -928,10 +919,6 @@ public static partial class OadmServerHost
         // 4a. Licenses of commercial plugins: the server ID, the entered licenses, trials; before any plugin runs.
         await sp.GetRequiredService<PluginLicenses>().InitializeAsync(ct).ConfigureAwait(false);
         sp.GetRequiredService<ActionRunner>().Licenses = sp.GetRequiredService<PluginLicenses>();
-        var pro = sp.GetRequiredService<Core.Licensing.ProLicense>();
-        await pro.InitializeAsync(ct).ConfigureAwait(false);
-        registry.Pro = pro;
-        sp.GetRequiredService<PluginActivation>().FollowPro(pro); // PRO plugins turn on and off with the license
 
         // 4b. Event rules before the core plugins: their publishers queue into a running engine, and each event type
         // waits for its source's first full report before a rule that uses it runs anything.

@@ -6,7 +6,6 @@ using Oadm.Contracts.Mcp;
 using Oadm.Contracts.Settings;
 using Oadm.Server.Assistant;
 using Oadm.Server.Auth;
-using Oadm.Server.Licensing;
 using Oadm.Server.Settings;
 
 using static Oadm.Server.Tools.ToolSchema;
@@ -24,8 +23,6 @@ internal sealed record PlannedAgentServer(Proto.McpSettings Settings);
 /// <summary>The assistant settings a preview fixed (the API key comes from the secret channel, never from the plan).</summary>
 internal sealed record PlannedAssistant(Proto.AssistantSettings Settings);
 
-/// <summary>A trial start a preview found possible.</summary>
-
 /// <summary>
 /// The reads and writes of the agents' own server: the MCP part of the page MCP &amp; Assistant. The tools never name the MCP
 /// adapter, so the host hands them its <c>McpService</c> calls as functions (like <see cref="ServerStatusTool"/>).
@@ -38,7 +35,7 @@ internal sealed record AgentServerCalls(Func<ToolCall, Task<Proto.McpState>> Get
 /// The server's own settings as previews and runs (docs/spec/mcp.md "Server settings", decision 2026-11-15): the Settings
 /// page's server fields (<c>SettingsService.Set</c>, a per-field allow-list, a diff of old and new values, the page's
 /// checks and texts), the MCP server (<c>McpService.Set</c>), the assistant (<c>AssistantService.SetSettings</c> with the
-/// API key through the secret channel, <c>Test</c> as a read) and the 30-day OADM PRO trial (<c>LicenseService.StartTrial</c>).
+/// API key through the secret channel, <c>Test</c> as a read).
 /// Every one is Administrator only, as in the client; the run writes through the gRPC service, which checks and audits again.
 /// </summary>
 internal static class ServerChangeTools

@@ -278,21 +278,6 @@ internal static class AssistantCards
                 Add(details, "List of", Text(answer["updated"]));
                 (count, unit) = (1, "list");
                 break;
-            case "oadm_license_import_preview":
-                Add(details, "Imports", "the OADM PRO license key you enter here");
-                Add(details, "License now", Text(answer["text"]));
-                (count, unit) = (1, "license");
-                break;
-            case "oadm_license_remove_preview":
-                Add(details, "Removes", "the OADM PRO license key");
-                Add(details, "License now", Text(answer["text"]));
-                (count, unit) = (1, "license");
-                card.Destructive = true;
-                break;
-            case "oadm_license_trial_preview":
-                Add(details, "Starts", "the 30-day trial of OADM PRO");
-                (count, unit) = (1, "license");
-                break;
             case "oadm_plugins_enable_preview":
                 Add(details, Flag(answer["enabled"]) == true ? "Turns on" : "Turns off", Text(answer["name"]));
                 (count, unit) = (1, "plugin");

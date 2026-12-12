@@ -52,9 +52,6 @@ public sealed class PluginLicenseTests
         Assert.Equal(["reports", "export"], Package(list).License.AvailableFeatures);
         Assert.Null(list.Packages.First(p => p.Id != PluginId).License); // free plugins carry none
         Assert.NotNull(plugin.Context?.License);
-        // The server's OADM PRO license, through a view of this plugin run (its handlers end when the plugin stops).
-        Assert.IsType<Oadm.Core.Plugins.PluginProLicense>(plugin.Context!.Pro);
-        Assert.Equal(host.Get<Oadm.Core.Licensing.ProLicense>().Current, plugin.Context.Pro!.Current);
         Assert.False(plugin.Context!.License!.IsValid);
         var changed = 0;
         plugin.Context.License.Changed += (_, _) => changed++;

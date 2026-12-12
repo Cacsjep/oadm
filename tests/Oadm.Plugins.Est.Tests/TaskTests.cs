@@ -36,7 +36,7 @@ public sealed class TaskTests : IAsyncLifetime
     {
         _policies = await TestPolicies.EstStoreAsync();
         // No device group covers the device: the host name the camera reports goes into its profile.
-        _est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca, () => true) { Scopes = new FakeCoreContext().FakeScopes, Policies = () => _policies, HandshakeTimeout = ServerTests.RealHandshake });
+        _est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca) { Scopes = new FakeCoreContext().FakeScopes, Policies = () => _policies, HandshakeTimeout = ServerTests.RealHandshake });
         await _est.StartAsync(CancellationToken.None);
         _camera.Server = _est;
         _camera.Device = _device;
@@ -273,7 +273,7 @@ public sealed class TaskTests : IAsyncLifetime
         var sites = new FakeSites();
         var site = sites.Add("Building B");
         site.AllowedPorts.Add((Sdk.Sites.SiteProtocol.Tcp, EstPluginInfo.DefaultPort));
-        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(sites), () => _ca, () => true) { Sites = sites, Policies = () => _policies, HandshakeTimeout = ServerTests.RealHandshake });
+        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(sites), () => _ca) { Sites = sites, Policies = () => _policies, HandshakeTimeout = ServerTests.RealHandshake });
         await est.StartAsync(CancellationToken.None);
         await est.SaveAsync(Named(new EstConfig { Profiles = [new EstProfile("https", ProfileUse.Https)] }), CancellationToken.None);
         var device = _device with { Address = "192.168.5.20", SiteId = site.Id };
@@ -389,7 +389,7 @@ public sealed class TaskTests : IAsyncLifetime
     public async Task A_camera_that_reports_enrolled_but_keeps_its_older_certificate_says_so()
     {
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca, () => true) { Time = time, Policies = () => _policies });
+        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca) { Time = time, Policies = () => _policies });
         await est.StartAsync(CancellationToken.None);
         await est.SaveAsync(Named(new EstConfig { Profiles = [new EstProfile("https", ProfileUse.Https)] }), CancellationToken.None);
         _camera.Server = est;
@@ -415,7 +415,7 @@ public sealed class TaskTests : IAsyncLifetime
     public async Task A_camera_without_a_certificate_after_two_minutes_says_whether_it_reached_the_server(string status, bool unreachable)
     {
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca, () => true) { Time = time, Policies = () => _policies });
+        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca) { Time = time, Policies = () => _policies });
         await est.StartAsync(CancellationToken.None);
         await est.SaveAsync(Named(new EstConfig { Profiles = [new EstProfile("https", ProfileUse.Https)] }), CancellationToken.None);
         _camera.Enroll = false;
@@ -437,7 +437,7 @@ public sealed class TaskTests : IAsyncLifetime
     public async Task A_written_profile_needs_a_new_certificate_the_previous_one_does_not_count()
     {
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
-        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca, () => true) { Time = time, Policies = () => _policies });
+        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(), () => _ca) { Time = time, Policies = () => _policies });
         await est.StartAsync(CancellationToken.None);
         await est.SaveAsync(Named(new EstConfig { Profiles = [new EstProfile("https", ProfileUse.Https)] }), CancellationToken.None);
         _camera.Server = null; // the camera says ENROLLED with the certificate it had, nothing new reaches the server

@@ -19,8 +19,8 @@ namespace Oadm.Server.Tests.Mcp;
 
 /// <summary>
 /// The server's own settings and services as tools (docs/spec/mcp.md "Server settings and services", decision 2026-11-15): the
-/// Settings page's fields with a diff, the MCP server, the Assistant (its API key only through the secret channel), the PRO
-/// trial, the Sites page's changes, Trust new certificate and Delete all devices. Each change: the preview writes nothing and
+/// Settings page's fields with a diff, the MCP server, the Assistant (its API key only through the secret channel), the
+/// Sites page's changes, Trust new certificate and Delete all devices. Each change: the preview writes nothing and
 /// checks with the page's texts, the run does it once and is audited like the client, only administrators see the tools, and
 /// the Assistant's card shows the plan.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class McpServerChangeTests
     public static readonly string[] Methods =
     [
         "/oadm.v1.AssistantService/SetSettings", "/oadm.v1.AssistantService/Test", "/oadm.v1.DeviceService/GetPresentedCertificates",
-        "/oadm.v1.DeviceService/TrustNewCertificates", "/oadm.v1.LicenseService/StartTrial", "/oadm.v1.McpService/Set", "/oadm.v1.SettingsService/Set",
+        "/oadm.v1.DeviceService/TrustNewCertificates", "/oadm.v1.McpService/Set", "/oadm.v1.SettingsService/Set",
         "/oadm.v1.SiteService/BindSite", "/oadm.v1.SiteService/ListSites", "/oadm.v1.SiteService/RemoveSite", "/oadm.v1.SiteService/ReplaceSite",
         "/oadm.v1.SiteService/SetAccept",
     ];

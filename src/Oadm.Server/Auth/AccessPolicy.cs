@@ -244,10 +244,6 @@ public static class AccessPolicy
         ["/oadm.v1.SettingsService/AddCredential"] = AccessRule.Admin.ForAllDevices(),
         ["/oadm.v1.SettingsService/RemoveCredential"] = AccessRule.Admin.ForAllDevices(),
         ["/oadm.v1.SettingsService/RevealCredential"] = AccessRule.Admin.ForAllDevices(),
-        ["/oadm.v1.LicenseService/GetLicense"] = AccessRule.SignedIn,
-        ["/oadm.v1.LicenseService/ImportLicense"] = AccessRule.Admin,
-        ["/oadm.v1.LicenseService/RemoveLicense"] = AccessRule.Admin,
-        ["/oadm.v1.LicenseService/StartTrial"] = AccessRule.Admin,
         ["/oadm.v1.SupportService/CreateReport"] = AccessRule.Admin,
         // The server folder picker (docs/spec/security.md "Folders a plugin writes to"): names only, Create audited.
         ["/oadm.v1.ServerFolderService/List"] = AccessRule.Admin,

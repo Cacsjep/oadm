@@ -47,7 +47,7 @@ public static class PolicyKinds
     /// <summary>The EST server's certificate: CA, valid days, key (one only).</summary>
     public const string EstServer = "estServer";
 
-    /// <summary>"MCP server": the certificate of the host's MCP server (one only, not PRO; docs/spec/mcp.md).</summary>
+    /// <summary>"MCP server": the certificate of the host's MCP server (one only; docs/spec/mcp.md).</summary>
     public const string McpServer = "mcpServer";
 
     /// <summary>"802.1X trusted CA": certificates of a CA may pass the 802.1X server.</summary>
@@ -110,12 +110,6 @@ public static class PolicyKinds
     /// Certificates list (<see cref="PkiPolicy.CertificateId"/>; decision 2026-10-25), no CA, days or key of its own.
     /// </summary>
     public static bool IsServer(string? kind) => kind is Dot1xServer or EstServer or McpServer;
-
-    /// <summary>
-    /// A kind only the OADM PRO servers read (the two server policies, 802.1X access, EST enrollment): the Policies tab hides
-    /// them without an active OADM PRO license (decision 2026-10-25; stored ones stay and come back with a license).
-    /// </summary>
-    public static bool IsPro(string? kind) => kind is Dot1xServer or EstServer or AllowCa or Vlan or Block or Enrollment or SignInCa;
 
     /// <summary>An issuing kind of device certificates (the task dialogs and the EST profiles pick one).</summary>
     public static bool IsDeviceIssuing(string? kind) => kind is HttpsCertificate or Dot1xCertificate;
@@ -466,9 +460,6 @@ public sealed record PolicyList
 
     /// <summary>The caller may change the policies ("Manage the certificate authority" and all devices).</summary>
     public bool MayManage { get; init; }
-
-    /// <summary>OADM PRO is active: the kinds of the PRO servers (<see cref="PolicyKinds.IsPro"/>) show.</summary>
-    public bool Pro { get; init; }
 
     /// <summary>The CA that issued the certificate of the 802.1X server policy (the hint below RADIUS server CA); null without one.</summary>
     public string? Dot1xServerIssuer { get; init; }

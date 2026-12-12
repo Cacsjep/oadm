@@ -545,7 +545,7 @@ public sealed class McpPluginToolTests
         Assert.Equal(0, apps["total"]!.GetValue<int>());
         Assert.Empty(apps["applications"]!.AsArray());
         var enrollments = await server.ToolAsync(key, "oadm_est_enrollments");
-        Assert.False(enrollments["running"]!.GetValue<bool>()); // no OADM PRO here
+        Assert.False(enrollments["running"]!.GetValue<bool>()); // the server is off here
         Assert.False(string.IsNullOrEmpty(enrollments["status"]!.GetValue<string>()));
         var radius = await server.ToolAsync(key, "oadm_radius_log", new JsonObject { ["result"] = "failed" });
         Assert.False(radius["running"]!.GetValue<bool>());

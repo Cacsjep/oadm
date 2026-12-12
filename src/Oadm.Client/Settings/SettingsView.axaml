@@ -4,9 +4,7 @@
              xmlns:ui="using:Oadm.Sdk.Client.Controls"
              xmlns:c="using:Oadm.Client.Controls"
              xmlns:backup="using:Oadm.Client.Backup"
-             xmlns:licensing="using:Oadm.Client.Licensing"
              xmlns:support="using:Oadm.Client.Support"
-             xmlns:lic="using:Oadm.Sdk.Licensing"
              x:Class="Oadm.Client.Settings.SettingsView"
              x:DataType="settings:SettingsViewModel">
   <!-- The Settings page (docs/spec/settings-backup.md "Settings page"): search and the one Save on top, then one column of
@@ -251,43 +249,8 @@
                   <TextBlock Text="{Binding ListenUrl}" VerticalAlignment="Center" IsVisible="{Binding IsOperator}" />
                 </Panel>
               </c:SettingsCard>
-              <!-- docs/spec/licensing.md: every user sees the state; administrators import, remove and start the trial -->
-              <c:SettingsExpander Icon="{StaticResource Icon.star}" Title="OADM PRO" Hint="{Binding Hint}"
-                                  DataContext="{Binding License}" x:DataType="licensing:LicenseViewModel"
-                                  IsShown="{Binding $parent[UserControl].((settings:SettingsViewModel)DataContext).ShowLicense}">
-                <c:SettingsExpander.HeaderContent>
-                  <Panel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" IsVisible="{Binding !HasLicense}" />
-                    <ui:StatusChip Text="{Binding StatusText}" IsOk="{Binding IsActive}" IsWarning="{Binding IsTrial}" IsError="{Binding IsProblem}"
-                                   MaxLines="2" MaxWidth="360" IsVisible="{Binding HasLicense}" />
-                  </Panel>
-                </c:SettingsExpander.HeaderContent>
-                <c:SettingsCard Icon="{StaticResource Icon.key}" Title="License key" Hint="Import the key you received for this server" IsShown="{Binding IsAdmin}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding Message}" Classes.error="{Binding MessageIsError}" Classes.secondary="{Binding !MessageIsError}" VerticalAlignment="Center"
-                               TextWrapping="Wrap" MaxWidth="280" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <Button Classes="secondary" Command="{Binding ImportCommand}">
-                      <ui:IconLabel Icon="{StaticResource Icon.key}" Text="Import license" />
-                    </Button>
-                    <ui:ToolbarButton Classes="danger" Text="Remove license" IconKey="remove" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
-                    <Button Classes="link" Content="Activate license" Command="{Binding ActivateCommand}" IsVisible="{Binding ShowActivate}" VerticalAlignment="Center" />
-                  </StackPanel>
-                </c:SettingsCard>
-                <!-- Once per server, while no trial ran and PRO is not active; administrators start it, others are told who can -->
-                <c:SettingsCard Icon="{StaticResource Icon.clock}" Title="Try OADM PRO for 30 days" Hint="Once per server." IsShown="{Binding ShowStartTrial}">
-                  <Panel>
-                    <StackPanel Spacing="4" IsVisible="{Binding ShowTrialButton}">
-                      <Button Classes="secondary" HorizontalAlignment="Right" Command="{Binding StartTrialCommand}">
-                        <ui:IconLabel Icon="{StaticResource Icon.clock}" Text="{x:Static lic:ProLicenseTexts.StartTrial}" />
-                      </Button>
-                      <TextBlock Classes="fieldMessage error" Text="{Binding TrialError}" MaxWidth="320" IsVisible="{Binding HasTrialError}" />
-                    </StackPanel>
-                    <TextBlock Classes="secondary" Text="{x:Static lic:ProLicenseTexts.TrialAdminLine}" VerticalAlignment="Center" IsVisible="{Binding ShowTrialAdminLine}" />
-                  </Panel>
-                </c:SettingsCard>
-              </c:SettingsExpander>
-              <c:SettingsCard Icon="{StaticResource Icon.hash}" Title="Server ID" Hint="A license key is made for this ID"
-                              DataContext="{Binding License}" x:DataType="licensing:LicenseViewModel" IsShown="{Binding HasServerId, FallbackValue=False}">
+              <c:SettingsCard Icon="{StaticResource Icon.hash}" Title="Server ID" Hint="Licenses of commercial plugins name this ID"
+                              IsShown="{Binding HasServerId}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <SelectableTextBlock Classes="mono" Text="{Binding ServerId}" VerticalAlignment="Center" />
                   <Button Classes="toolbar iconOnly" ToolTip.Tip="Copy server ID" Command="{Binding CopyServerIdCommand}">

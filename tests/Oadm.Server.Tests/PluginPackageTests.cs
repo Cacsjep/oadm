@@ -66,38 +66,6 @@ public sealed class PluginPackageTests
     }
 
     [Fact]
-    public async Task APackageOfOadmProTurnsOnOnlyWithTheLicenseAndFollowsIt()
-    {
-        await using var host = await TestServerHost.StartAsync();
-        var core = new CountingCorePlugin("test.est");
-        var registry = host.Get<PluginRegistry>();
-        var pro = new Sdk.Testing.FakeProLicense();
-        registry.Pro = pro;
-        host.Get<PluginActivation>().FollowPro(pro);
-        registry.RegisterCorePlugin(core, new PluginOrigin("test.est", "1.0.0", null) { DisplayName = "EST server", EnabledByDefault = false, Pro = true });
-        await host.Get<PluginActivation>().LoadAsync(CancellationToken.None);
-        await host.Get<CorePluginHost>().StartAllAsync(CancellationToken.None);
-
-        var list = await host.Plugins.ListPackagesAsync(new Proto.Empty());
-        Assert.False(list.ProActive);
-        Assert.True(list.Packages.Single(p => p.Id == "test.est").Pro);
-        var refused = await Assert.ThrowsAsync<RpcException>(async () => await host.Plugins.SetPackageEnabledAsync(new Proto.SetPackageEnabledRequest { Id = "test.est", Enabled = true }));
-        Assert.Equal((StatusCode.FailedPrecondition, Sdk.Licensing.ProLicenseTexts.NeedsPro), (refused.StatusCode, refused.Status.Detail));
-        Assert.Equal(0, core.Starts);
-
-        pro.Current = Sdk.Testing.FakeProLicense.ActivePro().Current;
-        await host.Plugins.SetPackageEnabledAsync(new Proto.SetPackageEnabledRequest { Id = "test.est", Enabled = true });
-        Assert.Equal(1, core.Starts);
-
-        // The license ends: the plugin stops by itself; a new license starts it again (the choice stays stored).
-        pro.Current = Sdk.Licensing.ProLicenseInfo.None;
-        await Eventually.TrueAsync(() => core.Stops == 1, "the PRO plugin stops");
-        Assert.False((await host.Plugins.ListPackagesAsync(new Proto.Empty())).Packages.Single(p => p.Id == "test.est").Enabled);
-        pro.Current = Sdk.Testing.FakeProLicense.ActivePro().Current;
-        await Eventually.TrueAsync(() => core.Starts == 2, "the PRO plugin starts again");
-    }
-
-    [Fact]
     public async Task APackageReportsTheRailGroupOfItsCorePlugin()
     {
         await using var host = await TestServerHost.StartAsync();
@@ -228,10 +196,9 @@ public sealed class PluginPackageTests
             manifests.Where(m => m.AlwaysOn).Select(m => m.Id).Order());
         Assert.All(manifests, m => Assert.False(string.IsNullOrWhiteSpace(m.Description), m.Id));
 
-        // No bundled package is an OADM PRO plugin: the EST and 802.1X servers are parts of PKI (docs/spec/pki.md "One plugin"),
-        // they need OADM PRO on their own; PKI itself is free and says so in its description.
-        Assert.DoesNotContain(manifests, m => m.Pro);
-        Assert.Contains("802.1X and EST servers need OADM PRO.", manifests.Single(m => m.Id == "oadm.pki").Description, StringComparison.Ordinal);
+        // Every bundled plugin is free (OADM PRO was removed in 5.5): no description names it. The EST and 802.1X servers are
+        // parts of PKI (docs/spec/pki.md "One plugin").
+        Assert.All(manifests, m => Assert.DoesNotContain("OADM PRO", m.Description, StringComparison.Ordinal));
         Assert.DoesNotContain(manifests, m => m.Id is "oadm.est" or "oadm.radius");
     }
 

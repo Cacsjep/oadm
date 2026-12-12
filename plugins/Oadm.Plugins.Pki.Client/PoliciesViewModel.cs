@@ -404,7 +404,7 @@ public sealed partial class PoliciesViewModel : ObservableObject
         get
         {
             var taken = _list.Rows.Where(r => PolicyKinds.OneOnly(r.Policy.Kind)).Select(r => r.Policy.Kind).ToHashSet(StringComparer.Ordinal);
-            return [.. PolicyKinds.All.Where(k => !taken.Contains(k) && (_list.Pro || !PolicyKinds.IsPro(k)))
+            return [.. PolicyKinds.All.Where(k => !taken.Contains(k))
                 .Select(k => new PolicyKindChoice(k, PolicyKinds.Name(k), PolicyKinds.Description(k)))];
         }
     }
@@ -487,7 +487,7 @@ public sealed partial class PoliciesViewModel : ObservableObject
         _list = IsShown ? list : new PolicyList();
         var issuing = _list.IssuingCas.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var order = PolicyTableGroups.All.Select((g, i) => (g, i)).ToDictionary(p => p.g, p => p.i, StringComparer.Ordinal);
-        _all = [.. _list.Rows.Where(r => _list.Pro || !PolicyKinds.IsPro(r.Policy.Kind)).Select(r => new PolicyRowViewModel(r, ProblemOf(r, issuing)))
+        _all = [.. _list.Rows.Select(r => new PolicyRowViewModel(r, ProblemOf(r, issuing)))
             .OrderBy(r => order[r.Group]).ThenBy(r => r.IsSystem ? 0 : 1)]; // stable: the server's order within
 
         _selecting = true;

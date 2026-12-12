@@ -3,7 +3,6 @@
              xmlns:settings="using:Oadm.Client.Settings"
              xmlns:c="using:Oadm.Client.Controls"
              xmlns:ui="using:Oadm.Sdk.Client.Controls"
-             xmlns:lic="using:Oadm.Sdk.Licensing"
              xmlns:addons="using:Oadm.Client.Plugins.AddOns"
              x:Class="Oadm.Client.Settings.PluginsPageView"
              x:DataType="settings:PluginsViewModel">
@@ -75,7 +74,6 @@
                           </Grid>
                           <c:HighlightText Classes="tileText" Source="{Binding Description}" Words="{Binding SearchWords}" />
                           <TextBlock Classes="tileText" Text="{Binding SiteLine}" IsVisible="{Binding ShowSiteLine}" />
-                          <TextBlock Classes="tileText" Text="{x:Static lic:ProLicenseTexts.NeedsPro}" IsVisible="{Binding ProLocked}" />
                           <!-- A plugin sold with a license: its state (the reason as tooltip) and the license buttons. -->
                           <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding NeedsLicense}">
                             <ui:StatusChip Text="{Binding LicenseText}" IsOk="{Binding LicenseOk}" IsWarning="{Binding LicenseWarning}"

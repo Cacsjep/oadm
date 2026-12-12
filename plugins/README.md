@@ -111,7 +111,7 @@ Written by hand for a bundled plugin:
   (`docs/spec/plugins.md` "SDK versions"). Never below 0.4.0: users with a device group could not use the plugin.
 - `siteSupport`: always written (`full` or `none`); a `plugin.json` without it counts as `none`. `sitePorts` lists the
   ports the plugin listens on at sites.
-- `license`, `pro`: `docs/spec/plugins.md` "Plugin licenses" and "OADM PRO plugins".
+- `license`: `docs/spec/plugins.md` "Plugin licenses". A `pro` entry of older plugins is ignored.
 
 ## A new plugin
 
@@ -202,7 +202,7 @@ Other plugins' code is linked the same way: the disk list of the Edge storage AP
   part together) and copies it next to both exes, so a new plugin is packaged without further changes
   (`docs/spec/packaging.md`).
 - `THIRD-PARTY-NOTICES.txt` is generated from the `*.deps.json` of every plugin folder (`tools/Oadm.Notices`). A plugin
-  folder, or a part of one, with its own `LICENSE` is named at the top (PKI's `Est/` and `Radius/`).
+  folder, or a part of one, with its own `LICENSE` is named at the top.
 - An optional plugin (`<OadmAddOn>true</OadmAddOn>`: Text recognition, Vision Center) is never in the installers: `manage package
   addons` makes its ZIP per platform (`docs/spec/add-ons.md`).
 - `Oadm.Server --self-check` of the published server loads every plugin and calls its `ICorePlugin.SelfCheck`; the

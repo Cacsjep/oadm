@@ -222,11 +222,11 @@ public sealed partial class PkiService
     internal static IReadOnlyList<string> SharedServerKinds { get; } = [PolicyKinds.Dot1xServer, PolicyKinds.EstServer];
 
     /// <summary>
-    /// OADM PRO became active (and every start with it), Turn on of a PRO server (decision 2026-10-25): every PRO server policy
-    /// without a certificate gets the shared one ("802.1X and EST server": ECDSA P-256, 10 years, from the OADM CA, naming
-    /// <paramref name="names"/>, the names both PRO servers give and this computer's addresses and name). The policy MCP server
-    /// never gets it (<see cref="EnsureMcpServerCertificateAsync"/>). The one a server policy already shows is taken when it is still usable; else it
-    /// is made. Nothing when every policy has one, the list cannot be read or no CA can issue yet (the next start tries again).
+    /// Every start of PKI once both server plugins started, Turn on of the 802.1X or EST server (decision 2026-10-25): every
+    /// policy of these two servers without a certificate gets the shared one ("802.1X and EST server": ECDSA P-256, 10 years,
+    /// from the OADM CA, naming <paramref name="names"/>, the names both servers give and this computer's addresses and name).
+    /// The policy MCP server never gets it (<see cref="EnsureMcpServerCertificateAsync"/>). The one a server policy already
+    /// shows is taken when it is still usable; else it is made. Nothing when every policy has one, the list cannot be read or no CA can issue yet (the next start tries again).
     /// </summary>
     internal async Task EnsureServerCertificatesAsync(IReadOnlyList<string>? names, CancellationToken ct)
     {
@@ -280,7 +280,7 @@ public sealed partial class PkiService
     public const string McpServerCertificateName = "MCP Server Certificate";
 
     /// <summary>
-    /// The first Turn on of the MCP server, also without OADM PRO (decision 2026-11-15): the policy MCP server without a certificate
+    /// The first Turn on of the MCP server (decision 2026-11-15): the policy MCP server without a certificate
     /// gets its own one ("MCP Server Certificate": ECDSA P-256, 10 years, server authentication, from the CA of the shared
     /// server certificate, naming this computer's addresses and host name; site nodes do not relay it, so no site addresses).
     /// Nothing when the policy has one (the user's choice stays), the list cannot be read or no CA can issue yet.
@@ -461,7 +461,7 @@ public sealed partial class PkiService
     [LoggerMessage(Level = LogLevel.Warning, Message = "PKI: no certificate for the {Server}: {Error}")]
     private partial void LogServerCertificateFailed(string server, string error);
 
-    /// <summary>The certificate for both servers could not be made (OADM PRO became active): the servers try again on Turn on.</summary>
+    /// <summary>The certificate for both servers could not be made: the servers try again on Turn on.</summary>
     internal void LogServerCertificatesFailed(Exception ex) => LogServerCertificateFailed(SharedServerCertificateName, ex.Message);
 
     private void OnRevocationChanged(object? sender, EventArgs e) => Interlocked.Increment(ref _revocations);
@@ -480,7 +480,7 @@ public sealed partial class PkiService
 /// <summary>
 /// PKI's <see cref="IServerCertificates"/>, offered through the plugin services while PKI runs: the certificate the policy AI
 /// agents picks, for the host's MCP server (docs/spec/mcp.md "Transport and certificate"). The host loads it only while AI
-/// agents is on: the first load of a policy without a certificate makes "MCP Server Certificate", also without OADM PRO
+/// agents is on: the first load of a policy without a certificate makes "MCP Server Certificate"
 /// (<see cref="PkiService.EnsureMcpServerCertificateAsync"/>); its Certificate field can change it afterwards.
 /// </summary>
 internal sealed class PkiServerCertificates : IServerCertificates

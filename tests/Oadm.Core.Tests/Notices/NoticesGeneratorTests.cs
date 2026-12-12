@@ -228,7 +228,7 @@ public sealed class NoticesGeneratorTests : IDisposable
     [Fact]
     public void PartsOfAPluginWithTheirOwnLicenseAreNamedAtTheTop()
     {
-        // PKI with the EST and 802.1X servers (docs/spec/pki.md "One plugin"): each part keeps its source-available license.
+        // A plugin whose parts ship a LICENSE file of their own (a third-party plugin, for example; no bundled plugin has one).
         var text = NoticesWriter.Build(Options() with { OwnLicensePlugins = ["oadm.pki/Est", "oadm.pki/Radius"] }, [], (id, _) => throw new KeyNotFoundException(id), Templates()).Text;
 
         Assert.Contains("Apache License 2.0 (LICENSE.txt).\n"

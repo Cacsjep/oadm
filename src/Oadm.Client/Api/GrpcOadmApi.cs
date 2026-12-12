@@ -728,8 +728,6 @@ public sealed class GrpcOadmApi : IOadmApi, IDisposable
 
     public async Task<MyAxisStateReply> SignOutMyAxisAsync(CancellationToken ct) => await C.MyAxis.SignOutAsync(new Empty(), cancellationToken: ct);
 
-    public async Task<ProLicenseState> GetLicenseAsync(CancellationToken ct) => await C.License.GetLicenseAsync(new Empty(), cancellationToken: ct);
-
     public async Task<McpState> GetMcpAsync(CancellationToken ct) => await C.Mcp.GetAsync(new Empty(), cancellationToken: ct);
 
     public async Task<McpState> SetMcpAsync(McpSettings settings, CancellationToken ct) => await C.Mcp.SetAsync(settings, cancellationToken: ct);
@@ -796,13 +794,6 @@ public sealed class GrpcOadmApi : IOadmApi, IDisposable
 
     public Task<Oadm.Sdk.Plugins.PluginDownload> CreateSupportReportAsync(CancellationToken ct) =>
         OpenDownloadAsync(C.Support.CreateReport(new Empty(), cancellationToken: CancellationToken.None), ct);
-
-    public async Task<ProLicenseState> ImportLicenseAsync(string license, CancellationToken ct) =>
-        await C.License.ImportLicenseAsync(new ImportLicenseRequest { License = license }, cancellationToken: ct);
-
-    public async Task<ProLicenseState> RemoveLicenseAsync(CancellationToken ct) => await C.License.RemoveLicenseAsync(new Empty(), cancellationToken: ct);
-
-    public async Task<ProLicenseState> StartTrialAsync(CancellationToken ct) => await C.License.StartTrialAsync(new Empty(), cancellationToken: ct);
 
     public async Task<BackupState> GetBackupStateAsync(CancellationToken ct) => await C.Backup.GetStateAsync(new Empty(), cancellationToken: ct);
 
@@ -949,7 +940,6 @@ public sealed class GrpcOadmApi : IOadmApi, IDisposable
         public ComplianceService.ComplianceServiceClient Compliance { get; } = new(channel);
         public VulnerabilityService.VulnerabilityServiceClient Vulnerabilities { get; } = new(channel);
         public BackupService.BackupServiceClient Backup { get; } = new(channel);
-        public LicenseService.LicenseServiceClient License { get; } = new(channel);
         public MyAxisService.MyAxisServiceClient MyAxis { get; } = new(channel);
         public SupportService.SupportServiceClient Support { get; } = new(channel);
         public ServerFolderService.ServerFolderServiceClient ServerFolders { get; } = new(channel);

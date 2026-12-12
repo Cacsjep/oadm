@@ -12,7 +12,6 @@ using Oadm.Sdk.Certificates;
 using Oadm.Sdk.Client;
 using Oadm.Sdk.Client.Controls;
 using Oadm.Sdk.Devices;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 using Oadm.Sdk.Testing;
 
@@ -21,7 +20,7 @@ namespace Oadm.Plugins.Est.Tests;
 /// <summary>The page against the running plugin (fake core context with a fake CA): form, errors below fields, lists.</summary>
 public sealed class PageTests : IAsyncLifetime
 {
-    private readonly FakeCoreContext _core = new() { Pro = FakeProLicense.ActivePro() };
+    private readonly FakeCoreContext _core = new();
     private readonly FakeAuthority _ca = new();
     private readonly EstPlugin _plugin = new();
     private PageContext _ctx = null!;
@@ -370,12 +369,11 @@ public sealed class PageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Turned_off_the_page_shows_the_off_state_with_turn_on_which_waits_for_oadm_pro()
+    public async Task Turned_off_the_page_shows_the_off_state_with_turn_on()
     {
         // docs/spec/pki.md "One plugin": the server is off by default and turned on on its own page.
         await _plugin.InvokeAsync(Oadm.Plugins.Pki.Servers.ServerSwitchMethods.TurnOff, null, CancellationToken.None);
         var outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
-        var pro = (FakeProLicense)_core.Pro!;
         static List<string?> Texts(Window window) =>
             [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)];
         static Button? Button(Window window, string label) => window.GetVisualDescendants().OfType<Button>()
@@ -394,20 +392,12 @@ public sealed class PageTests : IAsyncLifetime
             Capture(window, outDir, "est-page-off.png");
             var off = (Texts(window), Button(window, "Turn on")?.IsEffectivelyEnabled, Button(window, "Turn off") is null, vm.IsLoading);
 
-            pro.Current = ProLicenseInfo.None;
-            await vm.Server.LoadAsync(CancellationToken.None);
-            Pump();
-            Capture(window, outDir, "est-page-needs-pro.png");
-            var noPro = (Texts(window), Button(window, "Turn on") is null);
-
-            pro.Current = FakeProLicense.ActivePro().Current;
-            await vm.Server.LoadAsync(CancellationToken.None);
             await vm.Server.TurnOnCommand.ExecuteAsync(null);
             await vm.LoadAsync(CancellationToken.None); // the live watch would read the cards (not started here)
             Pump();
             var on = (Texts(window), Button(window, "Turn off") is not null, Button(window, "Turn on") is null);
             window.Close();
-            return (off, noPro, on);
+            return (off, on);
         }, CancellationToken.None);
         GC.KeepAlive(session);
 
@@ -419,10 +409,6 @@ public sealed class PageTests : IAsyncLifetime
         Assert.True(checks.off.Item2);
         Assert.True(checks.off.Item3);
         Assert.False(checks.off.Item4);
-
-        Assert.Contains("The EST server needs OADM PRO", checks.noPro.Item1);
-        Assert.Contains(ProLicenseTexts.NeedsPro, checks.noPro.Item1);
-        Assert.True(checks.noPro.Item2); // no Turn on without OADM PRO
 
         Assert.Contains("Profiles", checks.on.Item1);
         Assert.Contains("Enrollments", checks.on.Item1);

@@ -5,22 +5,21 @@ namespace Oadm.Plugins.Pki.Tests;
 
 /// <summary>
 /// The server policy MCP server (docs/spec/mcp.md "Transport and certificate", docs/spec/pki.md "Server certificates"): a system
-/// policy on every server, not a PRO part, that gets its own "MCP Server Certificate" on the first Turn on (the host's first
-/// load) also without OADM PRO and never the shared 802.1X and EST server certificate, refusing a certificate that names none of the server's addresses or its host name, and the host's
-/// certificate through <see cref="IServerCertificates"/>.
+/// policy on every server that gets its own "MCP Server Certificate" on the first Turn on (the host's first load) and never
+/// the shared 802.1X and EST server certificate, refusing a certificate that names none of the server's addresses or its
+/// host name, and the host's certificate through <see cref="IServerCertificates"/>.
 /// </summary>
 public sealed class McpServerPolicyTests
 {
     [Fact]
-    public async Task Every_server_has_the_system_policy_AI_agents_and_its_first_Turn_on_makes_its_own_certificate_also_without_OADM_PRO()
+    public async Task Every_server_has_the_system_policy_AI_agents_and_its_first_Turn_on_makes_its_own_certificate()
     {
-        await using var pki = await PkiHarness.StartAsync(pro: false);
+        await using var pki = await PkiHarness.StartAsync();
         var policy = Assert.Single(pki.Policies.PoliciesOf(PolicyKinds.McpServer));
         Assert.Equal("MCP server", policy.Name);
         Assert.Equal("MCP server", PolicyKinds.Name(PolicyKinds.McpServer));
         Assert.Null(policy.CertificateId);
         Assert.True(PolicyStore.IsSystem(policy, pki.Policies.All));
-        Assert.False(PolicyKinds.IsPro(PolicyKinds.McpServer));
         Assert.Equal("The MCP server has no certificate yet.", PolicyStore.Summary(policy, new Dictionary<string, string>()));
 
         var refused = await pki.Policies.DeleteAsync(policy.Id, "admin", CancellationToken.None);
@@ -85,10 +84,10 @@ public sealed class McpServerPolicyTests
     }
 
     [Fact]
-    public async Task With_OADM_PRO_a_start_with_AI_agents_off_makes_or_assigns_nothing_for_its_policy()
+    public async Task A_start_with_AI_agents_off_makes_or_assigns_nothing_for_its_policy()
     {
         await using var pki = await PkiHarness.StartAsync();
-        await pki.Service.EnsureServerCertificatesAsync(null, CancellationToken.None); // OADM PRO: the start, a license change, the server plugins
+        await pki.Service.EnsureServerCertificatesAsync(null, CancellationToken.None); // the start, the server plugins
         var shared = pki.Policies.FirstOf(PolicyKinds.EstServer)!.CertificateId;
         Assert.NotNull(shared);
         Assert.Null(pki.Policies.FirstOf(PolicyKinds.McpServer)!.CertificateId);

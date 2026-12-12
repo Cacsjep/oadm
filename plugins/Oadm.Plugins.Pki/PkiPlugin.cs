@@ -24,9 +24,7 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
     private ExpiryEvents? _expiry;
     private CancellationTokenSource? _importStop;
     private Task _import = Task.CompletedTask;
-    private Oadm.Sdk.Licensing.IProLicense? _pro;
-    private EventHandler? _onPro;
-    private EventHandler? _onProPolicies;
+    private EventHandler? _onServerPlugins;
 
     /// <summary>Who revokes in calls without a user (in-process callers, tests).</summary>
     public const string InProcessUser = "OADM";
@@ -84,7 +82,6 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
             DataDirectory = ctx.DataDirectory,
         };
         await service.StartAsync(ct).ConfigureAwait(false);
-        service.IsPro = () => ctx.Pro?.IsActive == true; // the PRO servers' policies show only with OADM PRO
         _service = service;
         ctx.Services?.Offer<IDeviceCertificateAuthority>(new PkiCertificateAuthority(service)); // the OADM CA for EST and others
         ctx.Services?.Offer(service.Policies); // the policies for the 802.1X server inside PKI (in process, no SDK contract)
@@ -105,29 +102,22 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
         var import = new ExistingCertificateImport(service, system, ctx.Settings, _options.Time, _options.ExistingImportDelay, ctx.Logger) { RetryInterval = _options.ExistingImportRetry };
         _import = Task.Run(() => import.RunAsync(stopping.Token), CancellationToken.None);
 
-        // OADM PRO active (now, or later): one certificate for the 802.1X and EST server policies that have none (decision
-        // 2026-10-25), once both server plugins started (they tell their names) and none of them is turned on (the one that is
-        // makes it at its start with its names; the 802.1X server first takes over the certificate it kept).
-        if (ctx.Pro is { } pro)
-        {
-            _pro = pro;
-            _onPro = (_, _) => EnsureServerCertificates(service, pro);
-            pro.Changed += _onPro;
-            _onProPolicies = (_, _) => service.PublishPolicies(); // the PRO policies show or hide on the open pages at once
-            pro.Changed += _onProPolicies;
-            service.Policies.ServerPluginsChanged += _onPro;
-            EnsureServerCertificates(service, pro);
-        }
+        // One certificate for the 802.1X and EST server policies that have none (decision 2026-10-25), once both server
+        // plugins started (they tell their names) and none of them is turned on (the one that is makes it at its start with
+        // its names; the 802.1X server first takes over the certificate it kept).
+        _onServerPlugins = (_, _) => EnsureServerCertificates(service);
+        service.Policies.ServerPluginsChanged += _onServerPlugins;
+        EnsureServerCertificates(service);
     }
 
-    /// <summary>OADM PRO is active, both server plugins started and neither server is turned on (its own start makes the certificate).</summary>
-    internal static bool MakesServerCertificates(PkiService service, Oadm.Sdk.Licensing.IProLicense pro) =>
-        pro.IsActive && service.Policies.ServerPluginsKnown && !service.Policies.AnyServerTurnedOn;
+    /// <summary>Both server plugins started and neither server is turned on (its own start makes the certificate).</summary>
+    internal static bool MakesServerCertificates(PkiService service) =>
+        service.Policies.ServerPluginsKnown && !service.Policies.AnyServerTurnedOn;
 
-    /// <summary>In the background: never holds up the start or the license change; errors are logged by the service.</summary>
-    private static void EnsureServerCertificates(PkiService service, Oadm.Sdk.Licensing.IProLicense pro)
+    /// <summary>In the background: never holds up the start; errors are logged by the service.</summary>
+    private static void EnsureServerCertificates(PkiService service)
     {
-        if (MakesServerCertificates(service, pro))
+        if (MakesServerCertificates(service))
         {
             _ = Task.Run(async () =>
             {
@@ -147,22 +137,14 @@ public sealed class PkiPlugin : ICorePlugin, ICorePluginDownloads, IEventSource,
 
     public async Task StopAsync(CancellationToken ct)
     {
-        if (_pro is { } pro && _onPro is { } onPro)
+        if (_onServerPlugins is { } onServerPlugins)
         {
-            pro.Changed -= onPro;
-            if (_onProPolicies is { } onProPolicies)
-            {
-                pro.Changed -= onProPolicies;
-                _onProPolicies = null;
-            }
-
             if (_service is { } running)
             {
-                running.Policies.ServerPluginsChanged -= onPro;
+                running.Policies.ServerPluginsChanged -= onServerPlugins;
             }
 
-            _pro = null;
-            _onPro = null;
+            _onServerPlugins = null;
         }
 
         if (_expiry is { } expiry)

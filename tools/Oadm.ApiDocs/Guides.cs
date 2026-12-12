@@ -27,7 +27,7 @@ internal static class Guides
         ["Oadm.Sdk.Plugins"] = "The plugin interfaces and the context the server gives them: task plugins, core plugins, steps, permissions.",
         ["Oadm.Sdk.Tasks"] = "Starting and cancelling tasks from a core plugin.",
         ["Oadm.Sdk.Sites"] = "Sites: the routes to devices at a site, and relays and listeners for plugins that serve devices.",
-        ["Oadm.Sdk.Licensing"] = "Licenses of commercial plugins and the server's OADM PRO license.",
+        ["Oadm.Sdk.Licensing"] = "Licenses of commercial plugins (and the obsolete OADM PRO types, kept for older plugins).",
         ["Oadm.Sdk.Certificates"] = "The OADM CA for plugins: device certificates signed by the PKI plugin.",
         ["Oadm.Sdk.Vapix"] = "The logged-in VAPIX client of a device, API checks, request options and safe XML parsing.",
         ["Oadm.Sdk.Client"] = "The client parts of a plugin: task dialogs, rail pages and toolbar entries, and what the client gives them.",

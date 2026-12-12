@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 using Oadm.Plugins.Pki.Servers;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.Est.Tools;
@@ -39,7 +38,7 @@ internal static class EstPageTools
                 return Task.FromResult(new ClearResult(plan.WillChange));
             })
         .Change<EnableArgs, EnablePlan, EnableResult>(
-            new("enable", "Turn the EST server on or off", "Turns the EST server on (needs OADM PRO) or off. Off closes its port: cameras cannot get or renew certificates over EST."),
+            new("enable", "Turn the EST server on or off", "Turns the EST server on or off. Off closes its port: cameras cannot get or renew certificates over EST."),
             ServerSwitchMethods.TurnOn,
             (plugin, _, input, _) => Task.FromResult(CheckSwitch(Switch(plugin), input.Args.Enabled)),
             async (plugin, _, input, _, ct) =>
@@ -99,11 +98,6 @@ internal static class EstPageTools
         var state = server.State;
         if (enabled)
         {
-            if (!state.ProActive)
-            {
-                throw new InvalidOperationException(ProLicenseTexts.NeedsPro);
-            }
-
             return state.On ? throw new InvalidOperationException(AlreadyOn)
                 : new EnablePlan(true, state.StatusText, ["The server opens its port and cameras that are set up get and renew certificates over EST."]);
         }

@@ -1167,7 +1167,6 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
                     _time)
                 {
                     License = _plugins.Licenses?.LicenseOf(task.Registration.Origin.PackageId),
-                    Pro = _plugins.Pro,
                     Network = (_options.Networks ?? Sites.DeviceNetworks.Local).For(device!),
                     Caller = ownerView is not null && task.Caller is { } owner
                         ? new TaskCallContext(owner, ownerView, _vapix, ForView(ownerView, owner))

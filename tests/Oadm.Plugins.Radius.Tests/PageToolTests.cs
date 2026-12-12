@@ -195,8 +195,5 @@ public sealed class PageToolTests
 
         await CallAsync(harness, "tool.enable", new JsonObject { ["enabled"] = true });
         Assert.True(harness.Plugin.Server!.On);
-        harness.Pro.Current = Oadm.Sdk.Licensing.ProLicenseInfo.None;
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => CallAsync(harness, "tool.enable.preview", new JsonObject { ["enabled"] = true }));
-        Assert.Equal(Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro, refused.Message);
     }
 }

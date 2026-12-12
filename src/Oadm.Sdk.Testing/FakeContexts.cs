@@ -84,9 +84,6 @@ public sealed class FakeTaskContext : ITaskExecutionContext
     /// <inheritdoc />
     public IPluginLicense? License { get; init; }
 
-    /// <inheritdoc />
-    public IProLicense? Pro { get; init; }
-
     /// <summary>The device's route (<see cref="Sites.IDeviceNetwork"/>): the server's own network unless a test sets a site's.</summary>
     public Sites.IDeviceNetwork? Network { get; init; } = new FakeDeviceNetwork();
 
@@ -311,9 +308,6 @@ public sealed class FakeCoreContext : ICorePluginContext, IDeviceRepository, IVa
 
     /// <inheritdoc />
     public IPluginLicense? License { get; init; }
-
-    /// <inheritdoc />
-    public IProLicense? Pro { get; init; }
 
     /// <summary>The services of other plugins (<see cref="FakePluginServices"/>); a test offers fakes here.</summary>
     public FakePluginServices FakeServices { get; } = new();
@@ -742,30 +736,4 @@ public sealed class FakeCoreContext : ICorePluginContext, IDeviceRepository, IVa
         private static global::System.Net.IPAddress? ParseAddress(string? text) =>
             global::System.Net.IPAddress.TryParse(text?.Trim().Trim('[', ']'), out var ip) ? ip : null;
     }
-}
-
-/// <summary>
-/// An OADM PRO license for <see cref="FakeCoreContext.Pro"/> and <see cref="FakeTaskContext.Pro"/>: set
-/// <see cref="Current"/> to change it; <see cref="IProLicense.Changed"/> follows.
-/// </summary>
-public sealed class FakeProLicense : IProLicense
-{
-    /// <summary>An active PRO license, by default without a device limit or last day.</summary>
-    public static FakeProLicense ActivePro(string plan = "Unlimited", long? maxDevices = null, DateOnly? expires = null, bool trial = false) =>
-        new() { Current = new ProLicenseInfo(ProLicenseStatus.Active, ProLicenseTexts.Active(plan, expires, trial), "Test customer", plan, maxDevices, expires, trial) };
-
-    /// <inheritdoc />
-    public ProLicenseInfo Current
-    {
-        get;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            field = value;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    } = ProLicenseInfo.None;
-
-    /// <inheritdoc />
-    public event EventHandler? Changed;
 }

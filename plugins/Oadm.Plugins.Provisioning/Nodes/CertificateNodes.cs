@@ -9,7 +9,7 @@ namespace Oadm.Plugins.Provisioning.Nodes;
 /// Certificate (spec node 9): the HTTPS certificate of the chosen PKI issuing policy with PKI's task "Enable HTTPS"
 /// (<c>oadm.pki.https-enable</c>: the camera's clock is checked first and a clock that is behind refuses, never confirmed by
 /// the flow), or EST enrollment with the EST server's task "Set up EST" (<c>oadm.est.setup</c>), so the camera enrolls and
-/// renews by itself. EST is OADM PRO: without it the task's own text ("OADM PRO is not active. Nothing was changed.").
+/// renews by itself. While the EST server is off, the task's own text says so.
 /// </summary>
 public sealed class CertificateNode : TaskNode<CertificateSettings>
 {

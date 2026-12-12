@@ -160,7 +160,7 @@ public sealed partial class PluginGrpcService(PluginRegistry registry, CorePlugi
 
     private Proto.PluginPackageList PackageList()
     {
-        var reply = new Proto.PluginPackageList { ServerId = licenses.ServerId, ProActive = registry.ProActive };
+        var reply = new Proto.PluginPackageList { ServerId = licenses.ServerId };
         reply.Packages.AddRange(registry.Packages.Select(p => WithSites(p, new Proto.PluginPackageInfo
         {
             Id = p.Id,
@@ -174,7 +174,6 @@ public sealed partial class PluginGrpcService(PluginRegistry registry, CorePlugi
             Description = p.Origin.Description ?? string.Empty,
             Group = p.Group.ToString(),
             License = LicenseState(p),
-            Pro = p.Origin.Pro,
         })));
         return reply;
     }

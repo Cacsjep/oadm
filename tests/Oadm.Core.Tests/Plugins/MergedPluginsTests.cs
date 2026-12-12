@@ -65,7 +65,6 @@ public sealed class MergedPluginsTests : IAsyncLifetime
         Assert.Equal(["lock", "shield", "lock"], registry.AllCorePlugins.Select(c => c.Plugin.IconKey));
         var state = Assert.Single(registry.Packages);
         Assert.True(state.Origin.AlwaysOn);
-        Assert.False(state.Origin.Pro); // PKI is free; only its two servers need OADM PRO
         Assert.Equal(["udp 1812", "tcp 9454"], state.Origin.SitePorts.Select(p => $"{p.Protocol} {p.Port}".ToLowerInvariant()));
 
         // The task of the EST server keeps its id and its owner; the PKI tasks stay PKI's.
@@ -88,9 +87,9 @@ public sealed class MergedPluginsTests : IAsyncLifetime
         Assert.All(PermissionCatalog.Build(registry).Entries.Where(e => e.Key.StartsWith("oadm.est:", StringComparison.Ordinal) || e.Key.StartsWith("oadm.radius:", StringComparison.Ordinal)),
             e => Assert.Equal("oadm.pki", e.PackageId));
 
-        // The source-available licenses ship next to their parts; the SDK and BouncyCastle come from the host.
-        Assert.True(File.Exists(Path.Combine(PkiDirectory, "Est", "LICENSE")));
-        Assert.True(File.Exists(Path.Combine(PkiDirectory, "Radius", "LICENSE")));
+        // No license files of its own (Apache-2.0 like all of OADM); the SDK and BouncyCastle come from the host.
+        Assert.False(File.Exists(Path.Combine(PkiDirectory, "Est", "LICENSE")));
+        Assert.False(File.Exists(Path.Combine(PkiDirectory, "Radius", "LICENSE")));
         Assert.False(File.Exists(Path.Combine(PkiDirectory, "LICENSE")));
         Assert.False(File.Exists(Path.Combine(PkiDirectory, "Oadm.Sdk.dll")));
         Assert.False(File.Exists(Path.Combine(PkiDirectory, "BouncyCastle.Cryptography.dll")));

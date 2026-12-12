@@ -404,8 +404,8 @@ public sealed class StageTwoNodeTests
         Assert.Equal(policy.ToString(), payload.GetProperty("policyId").GetString());
         Assert.False(payload.GetProperty("clockConfirmed").GetBoolean()); // a clock that is behind refuses; the flow never confirms it
 
-        h.Outcomes["oadm.est.setup"] = (TaskEndState.Failed, "OADM PRO is not active. Nothing was changed.");
-        Assert.Equal(NodeResult.Error("OADM PRO is not active. Nothing was changed."), await RunAsync(h, node, new CertificateSettings(CertificateMode.Est), camera));
+        h.Outcomes["oadm.est.setup"] = (TaskEndState.Failed, "The EST server is not running. Nothing was changed.");
+        Assert.Equal(NodeResult.Error("The EST server is not running. Nothing was changed."), await RunAsync(h, node, new CertificateSettings(CertificateMode.Est), camera));
         Assert.Equal("oadm.est.setup", h.Ctx.TaskRuns[1].PluginId);
         Assert.Equal("Setup", Payload(h.Ctx.TaskRuns[1]).GetProperty("action").GetString());
 

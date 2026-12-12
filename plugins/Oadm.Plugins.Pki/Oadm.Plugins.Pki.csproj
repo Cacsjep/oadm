@@ -27,9 +27,6 @@
 
   <ItemGroup>
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The source-available licenses of the EST server (Est/) and the 802.1X server (Radius/), next to their parts. -->
-    <None Update="Est\LICENSE" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Radius\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Axis device ID CA certificates (roots and intermediates) as Axis publishes them: the list of CAs, EST and 802.1X. -->
     <EmbeddedResource Include="..\Shared\DeviceId\*.pem" LogicalName="Oadm.Plugins.Shared.DeviceId.%(Filename)%(Extension)" />
   </ItemGroup>

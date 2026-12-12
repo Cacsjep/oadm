@@ -7,7 +7,6 @@ using Oadm.Plugins.Pki.Servers;
 using Oadm.Plugins.Radius.Api;
 using Oadm.Plugins.Radius.Server;
 using Oadm.Plugins.Shared;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.Radius.Tools;
@@ -72,7 +71,7 @@ internal static class RadiusPageTools
                 return Task.FromResult(new DeleteResult(plan.WillChange));
             })
         .Change<EnableArgs, EnablePlan, EnableResult>(
-            new("enable", "Turn the 802.1X server on or off", "Turns the 802.1X server on (needs OADM PRO) or off. Off closes its port: switches get no answer and their ports fall back to what the switch does without RADIUS."),
+            new("enable", "Turn the 802.1X server on or off", "Turns the 802.1X server on or off. Off closes its port: switches get no answer and their ports fall back to what the switch does without RADIUS."),
             ServerSwitchMethods.TurnOn,
             (plugin, _, input, _) => Task.FromResult(CheckSwitch(Switch(plugin), input.Args.Enabled)),
             async (plugin, _, input, _, ct) =>
@@ -152,11 +151,6 @@ internal static class RadiusPageTools
         var state = server.State;
         if (enabled)
         {
-            if (!state.ProActive)
-            {
-                throw new InvalidOperationException(ProLicenseTexts.NeedsPro);
-            }
-
             return state.On ? throw new InvalidOperationException(AlreadyOn)
                 : new EnablePlan(true, state.StatusText, ["The server opens UDP 1812 and answers the switches with PKI's 802.1X policies."]);
         }

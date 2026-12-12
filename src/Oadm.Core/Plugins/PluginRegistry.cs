@@ -35,9 +35,6 @@ public sealed record PluginOrigin(string PackageId, string Version, string? Dire
     /// <summary>Manifest <c>sitePorts</c>: the ports the package listens on at sites; empty = none.</summary>
     public IReadOnlyList<Sdk.Sites.SitePort> SitePorts { get; init; } = [];
 
-    /// <summary>Manifest <c>pro</c>: an OADM PRO plugin, on only with an active OADM PRO license.</summary>
-    public bool Pro { get; init; }
-
     /// <summary>
     /// Manifest <c>minSdkVersion</c>; null when not known (counts as older than the call context: fail closed). A plugin
     /// compiled into the host has the host's SDK.
@@ -156,15 +153,6 @@ public sealed partial class PluginRegistry
     /// <summary>The licenses of commercial plugins (set by <see cref="PluginLicenses.InitializeAsync"/>); null on hosts without.</summary>
     public IPluginLicenseSource? Licenses { get; set; }
 
-    /// <summary>
-    /// The server's OADM PRO license for the plugins' contexts and the lock of the PRO packages (set at server start); null on
-    /// hosts without (PRO packages stay off).
-    /// </summary>
-    public Sdk.Licensing.IProLicense? Pro { get; set; }
-
-    /// <summary>OADM PRO is active, so PRO packages may run.</summary>
-    public bool ProActive => Pro?.IsActive == true;
-
     /// <summary>Task plugins of enabled packages.</summary>
     public IReadOnlyList<RegisteredTaskPlugin> TaskPlugins
     {
@@ -253,8 +241,8 @@ public sealed partial class PluginRegistry
     }
 
     /// <summary>
-    /// Raised after <see cref="SetEnabled"/>, <see cref="ApplyEnabledStates"/>, <see cref="RestoreChoice"/>,
-    /// <see cref="ProChanged"/> and after a package was added at run time (<see cref="PackageRegistered"/>): the packages
+    /// Raised after <see cref="SetEnabled"/>, <see cref="ApplyEnabledStates"/>, <see cref="RestoreChoice"/> and after a
+    /// package was added at run time (<see cref="PackageRegistered"/>): the packages
     /// that are on, or the set of packages, may have changed.
     /// </summary>
     public event EventHandler? EnabledChanged;
@@ -304,11 +292,6 @@ public sealed partial class PluginRegistry
             if (FindOriginLocked(packageId) is { AlwaysOn: true } origin)
             {
                 throw new InvalidOperationException($"{origin.DisplayName} is always on.");
-            }
-
-            if (enabled && FindOriginLocked(packageId) is { Pro: true } && !ProActive)
-            {
-                throw new InvalidOperationException(Sdk.Licensing.ProLicenseTexts.NeedsPro);
             }
 
             _enabledOverrides[packageId] = enabled;
@@ -370,16 +353,10 @@ public sealed partial class PluginRegistry
         _cores.Select(c => c.Origin).Concat(_tasks.Select(t => t.Origin)).Concat(_actions.Select(a => a.Origin))
             .FirstOrDefault(o => string.Equals(o.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>
-    /// On: always-on, else the administrator's choice or the manifest default; a PRO package only while OADM PRO is active
-    /// (the choice is kept, so a new license turns it on again).
-    /// </summary>
+    /// <summary>On: always-on, else the administrator's choice or the manifest default.</summary>
     private bool IsEnabledLocked(PluginOrigin origin) =>
         origin.AlwaysOn
-        || ((_enabledOverrides.TryGetValue(origin.PackageId, out var enabled) ? enabled : origin.EnabledByDefault) && (!origin.Pro || ProActive));
-
-    /// <summary>The OADM PRO license changed: PRO packages may have turned on or off. Raises <see cref="EnabledChanged"/>.</summary>
-    public void ProChanged() => Oadm.Core.Auth.CallerContext.Raise(EnabledChanged, this, EventArgs.Empty);
+        || (_enabledOverrides.TryGetValue(origin.PackageId, out var enabled) ? enabled : origin.EnabledByDefault);
 
     private static bool SamePackage(PluginOrigin a, PluginOrigin b) =>
         string.Equals(a.PackageId, b.PackageId, StringComparison.OrdinalIgnoreCase);

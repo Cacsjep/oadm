@@ -13,14 +13,12 @@ public sealed class ServerSwitchViewModelTests
     {
         var vm = new ServerSwitchViewModel(new Context((_, _) => Task.FromResult<string?>(null)), "oadm.est", "EST server", "Cameras stop renewing.");
 
-        vm.Apply(new ServerSwitchState(On: true, Running: false, ProActive: false, "Needs an OADM PRO license or trial."));
+        vm.Apply(new ServerSwitchState(On: true, Running: false, ServerSwitchMethods.StartFailed("port 9454 is in use")));
         Assert.True(vm.ShowOffState);
-        Assert.True(vm.ShowOffTurnOff); // the license ended: it can still be turned off
-        Assert.False(vm.ShowOffTurnOn);
-
-        vm.Apply(new ServerSwitchState(On: true, Running: false, ProActive: true, ServerSwitchMethods.StartFailed("port 9454 is in use")));
         Assert.True(vm.ShowOffTurnOff); // a start that failed
-        vm.Apply(new ServerSwitchState(On: false, Running: false, ProActive: true, ServerSwitchMethods.OffText));
+        Assert.False(vm.ShowOffTurnOn);
+        Assert.Equal("The EST server did not start", vm.OffTitle);
+        vm.Apply(new ServerSwitchState(On: false, Running: false, ServerSwitchMethods.OffText));
         Assert.False(vm.ShowOffTurnOff);
         Assert.True(vm.ShowOffTurnOn);
     }
@@ -31,35 +29,17 @@ public sealed class ServerSwitchViewModelTests
         var started = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var vm = new ServerSwitchViewModel(new Context((method, _) => method == ServerSwitchMethods.TurnOn ? started.Task : Task.FromResult<string?>(null)),
             "oadm.est", "EST server", "Cameras stop renewing.");
-        vm.Apply(new ServerSwitchState(On: false, Running: false, ProActive: true, ServerSwitchMethods.OffText));
+        vm.Apply(new ServerSwitchState(On: false, Running: false, ServerSwitchMethods.OffText));
 
         var turningOn = vm.TurnOnCommand.ExecuteAsync(null);
 
         Assert.True(vm.IsBusy);
         Assert.Equal("Starting the EST server", vm.BusyText);
         Assert.False(vm.TurnOnCommand.CanExecute(null)); // the button that started it waits
-        started.SetResult(ServerSwitchMethods.Serialize(new ServerSwitchState(On: true, Running: true, ProActive: true, "Running")));
+        started.SetResult(ServerSwitchMethods.Serialize(new ServerSwitchState(On: true, Running: true, "Running")));
         await turningOn;
         Assert.False(vm.IsBusy);
         Assert.True(vm.Running);
-    }
-
-    [Fact]
-    public async Task Start_trial_shows_its_progress_while_the_server_starts_the_trial()
-    {
-        var trial = new TaskCompletionSource<Oadm.Sdk.Licensing.ProLicenseInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var vm = new ServerSwitchViewModel(new Context((_, _) => Task.FromResult<string?>(null)) { Trial = trial.Task },
-            "oadm.est", "EST server", "Cameras stop renewing.");
-        vm.Apply(new ServerSwitchState(On: false, Running: false, ProActive: false, "Needs an OADM PRO license or trial.", TrialAvailable: true));
-        Assert.True(vm.ShowStartTrial);
-
-        var starting = vm.StartTrialCommand.ExecuteAsync(null);
-
-        Assert.True(vm.IsBusy);
-        Assert.Equal(ServerSwitchViewModel.StartingTrialText, vm.BusyText);
-        trial.SetResult(new Oadm.Sdk.Licensing.ProLicenseInfo(Oadm.Sdk.Licensing.ProLicenseStatus.Active, "Trial"));
-        await starting;
-        Assert.False(vm.IsBusy);
     }
 
     private sealed class Context(Func<string, string?, Task<string?>> answer) : ICorePluginClientContext
@@ -67,10 +47,6 @@ public sealed class ServerSwitchViewModelTests
         public IReadOnlyList<IDeviceInfo> Devices { get; } = [];
 
         public bool IsAdministrator => true;
-
-        public Task<Oadm.Sdk.Licensing.ProLicenseInfo>? Trial { get; init; }
-
-        public Task<Oadm.Sdk.Licensing.ProLicenseInfo> StartProTrialAsync(CancellationToken ct) => Trial ?? throw new NotSupportedException();
 
         public Task<string?> InvokeAsync(string method, string? payloadJson, CancellationToken ct) => answer(method, payloadJson);
     }

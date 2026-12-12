@@ -9,9 +9,8 @@
   <StackPanel Spacing="6">
     <StackPanel Orientation="Horizontal" Spacing="12">
       <ui:StatusChip VerticalAlignment="Center" Text="{Binding StatusText}" IsVisible="{Binding !Running}"
-                     IsWarning="{Binding NeedsPro}" IsError="{Binding Failed}" MaxLines="2" />
-      <Button Classes="primary" Command="{Binding TurnOnCommand}" IsVisible="{Binding ShowTurnOn}"
-              ToolTip.Tip="{Binding TurnOnTip}" ToolTip.ShowOnDisabled="True">
+                     IsError="{Binding Failed}" MaxLines="2" />
+      <Button Classes="primary" Command="{Binding TurnOnCommand}" IsVisible="{Binding ShowTurnOn}">
         <ui:IconLabel Icon="{DynamicResource Icon.start}" Text="Turn on" />
       </Button>
       <Button Classes="secondary" Command="{Binding TurnOffCommand}" IsVisible="{Binding ShowTurnOff}">

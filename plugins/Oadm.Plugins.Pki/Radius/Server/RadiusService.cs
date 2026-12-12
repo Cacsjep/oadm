@@ -31,8 +31,7 @@ public sealed record RadiusHost(
     IPluginSettings Settings,
     IDeviceRepository Devices,
     IPluginNetwork? Network,
-    Func<IDeviceCertificateAuthority?> Authority,
-    Func<bool> ProActive)
+    Func<IDeviceCertificateAuthority?> Authority)
 {
     /// <summary>The bound sites and their relays; null on hosts without sites.</summary>
     public ISites? Sites { get; init; }
@@ -77,7 +76,7 @@ public sealed record RadiusHost(
 /// source address (unknown senders are dropped and counted), runs the protocol layer (<see cref="RadiusProcessor"/>) on at
 /// most <see cref="RadiusHost.Workers"/> datagrams at a time (a bounded queue in front: the switch retransmits), checks the
 /// client certificates (<see cref="DeviceCertificateValidator"/>) and keeps the Sessions tab, the log and the switch rows.
-/// Page methods: <see cref="RadiusMethods"/>. OADM PRO is checked on every datagram.
+/// Page methods: <see cref="RadiusMethods"/>.
 /// </summary>
 public sealed partial class RadiusService : IAsyncDisposable
 {
@@ -325,11 +324,6 @@ public sealed partial class RadiusService : IAsyncDisposable
     /// </summary>
     internal void Accept(Datagram datagram, IDatagramEndpoint replyTo, Guid? siteId)
     {
-        if (!_host.ProActive())
-        {
-            return; // without OADM PRO the server answers nothing (switches fall back to their own rule)
-        }
-
         if (datagram.Data.Length > RadiusPacket.MaxLength)
         {
             Interlocked.Increment(ref _tooLongDrops);
@@ -382,7 +376,7 @@ public sealed partial class RadiusService : IAsyncDisposable
     {
         var table = _switches;
         var entry = table.Find(work.SiteId, work.Datagram.Remote.Address);
-        if (entry is null || !_host.ProActive())
+        if (entry is null)
         {
             return;
         }
@@ -730,11 +724,7 @@ public sealed partial class RadiusService : IAsyncDisposable
         var listener = _listener;
         string text;
         var kind = ServiceStatus.Error;
-        if (!_host.ProActive())
-        {
-            text = RadiusTexts.NotPro;
-        }
-        else if (_host.Authority() is not { IsReady: true })
+        if (_host.Authority() is not { IsReady: true })
         {
             text = RadiusTexts.NoCa;
         }
@@ -2080,7 +2070,6 @@ public static class RadiusErrors
 /// <summary>Status and refusal texts of the 802.1X server (one phrase per concept).</summary>
 public static class RadiusTexts
 {
-    public const string NotPro = "OADM PRO is not active.";
     public const string NoCa = "The PKI has no certificate authority.";
 
     /// <summary>The server in a sentence of its status ("The 802.1X server has no certificate: ...").</summary>

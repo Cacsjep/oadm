@@ -15,7 +15,7 @@ namespace Oadm.Plugins.Pki.Tests;
 /// The Policies tab of the PKI page (docs/spec/pki.md "Policies", decision 2026-10-25) against the in-process plugin: one
 /// table grouped by area with the built-in policies first, the search, the side panel (Create lists the types, Next shows
 /// the form, a row opens its form, Save closes it, changes not saved ask first), read only without the permission, none
-/// for a group user, the PRO groups only with OADM PRO; the form's fields, errors below them, the devices behind Choose
+/// for a group user; the form's fields, errors below them, the devices behind Choose
 /// devices, the overlap below the device choice, the revoke question with the count.
 /// </summary>
 public sealed class PolicyPageTests
@@ -24,11 +24,9 @@ public sealed class PolicyPageTests
     internal static readonly FakeDevice Other = new FakeDevice { Serial = "ACCC8E000002", Address = "10.0.0.49" };
 
     /// <summary>A PKI with the 802.1X defaults (what the 802.1X server adds on a new server), one VLAN, one Block.</summary>
-    internal static async Task<PkiHarness> StartAsync(params IDeviceInfo[] devices) => await StartAsync(true, devices);
-
-    internal static async Task<PkiHarness> StartAsync(bool pro, params IDeviceInfo[] devices)
+    internal static async Task<PkiHarness> StartAsync(params IDeviceInfo[] devices)
     {
-        var pki = await PkiHarness.StartAsync(devices: devices.Length == 0 ? [Camera, Other] : devices, pro: pro);
+        var pki = await PkiHarness.StartAsync(devices: devices.Length == 0 ? [Camera, Other] : devices);
         await pki.Policies.ConvertOnceAsync(Radius.RadiusPlugin.PluginId, _ => Task.FromResult(RadiusPolicies.DefaultPolicies(pki.Service.Authorities())), CancellationToken.None);
         await pki.InvokeAsync<PolicySaveReply>(PolicyMethods.SavePolicy, new PkiPolicy { Name = "Building B", Kind = PolicyKinds.Vlan, Vlan = 30, Devices = new PolicyDevices { ThisServer = true, ExceptSerials = ["ACCC8E000002"] } });
         await pki.InvokeAsync<PolicySaveReply>(PolicyMethods.SavePolicy, new PkiPolicy { Name = "Storage room", Kind = PolicyKinds.Block, Devices = new PolicyDevices { Serials = ["ACCC8E000002"] } });
@@ -297,20 +295,6 @@ public sealed class PolicyPageTests
     }
 
     [Fact]
-    public async Task Without_oadm_pro_the_groups_of_the_pro_servers_and_their_types_are_hidden()
-    {
-        await using var pki = await StartAsync(pro: false);
-        var page = new PoliciesViewModel(Page(pki));
-        await page.LoadAsync(CancellationToken.None);
-
-        Assert.False(page.List.Pro);
-        Assert.Equal([PolicyTableGroups.Issuing, PolicyTableGroups.Servers, PolicyTableGroups.Expiry], page.Rows.Select(r => r.Group).Distinct());
-        Assert.Equal(PolicyKinds.McpServer, page.Rows.Single(r => r.Group == PolicyTableGroups.Servers).Source.Kind); // the MCP server is no PRO part
-        Assert.Equal([PolicyKinds.HttpsCertificate, PolicyKinds.Dot1xCertificate, PolicyKinds.ExpiryWarning], page.KindChoices.Select(k => k.Kind));
-        Assert.Equal(2, pki.Policies.PoliciesOf(PolicyKinds.Vlan).Count + pki.Policies.PoliciesOf(PolicyKinds.Block).Count); // stored, only hidden
-    }
-
-    [Fact]
     public async Task A_new_vlan_policy_shows_errors_below_its_fields_and_the_overlap_below_the_device_choice()
     {
         await using var pki = await StartAsync();
@@ -423,7 +407,7 @@ public sealed class PolicyPageTests
     public async Task The_server_policy_picks_its_certificate_and_checks_its_fields_without_a_cipher_suite_choice()
     {
         await using var pki = await StartAsync();
-        await pki.Service.EnsureServerCertificatesAsync(null, CancellationToken.None); // OADM PRO: one certificate for both servers
+        await pki.Service.EnsureServerCertificatesAsync(null, CancellationToken.None); // one certificate for both servers
         var page = new PoliciesViewModel(Page(pki));
         await page.LoadAsync(CancellationToken.None);
         var editor = Open(page, "802.1X server");

@@ -26,7 +26,6 @@ public sealed record EstResult(HttpResponse Response, string Operation, string P
 /// <summary>Texts of refusals, the same in the HTTP answer, the log and the Enrollments list.</summary>
 public static class EstRefusals
 {
-    public const string NotPro = "OADM PRO is not active.";
     public const string NoCa = "The PKI has no certificate authority.";
 
     /// <summary>The CA of the profile's issuing policy cannot issue (no key, gone from the list).</summary>
@@ -58,7 +57,6 @@ public sealed partial class EstEndpoint(
     AxisDeviceId deviceIds,
     Func<string, CancellationToken, Task<IDeviceInfo?>> findBySerial,
     Func<IDeviceCertificateAuthority?> authority,
-    Func<bool> proActive,
     TimeProvider? time = null,
     Func<Guid, CancellationToken, Task<bool>>? isManaged = null,
     Func<IDeviceInfo, bool>? inAnyGroup = null)
@@ -95,11 +93,6 @@ public sealed partial class EstEndpoint(
         if (profile is null || operation is not ("cacerts" or "simpleenroll" or "simplereenroll"))
         {
             return new EstResult(NotFound(), operation, profileName);
-        }
-
-        if (!proActive())
-        {
-            return new EstResult(Unavailable(EstRefusals.NotPro), operation, profile.Name);
         }
 
         // The CA of the profile's issuing policy (decision 2026-10-25: any CA with its key); its chain is what cacerts answers.

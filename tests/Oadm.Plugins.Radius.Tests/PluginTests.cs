@@ -50,7 +50,7 @@ public sealed class PluginTests
         Assert.Null(harness.Plugin.Service);
         Assert.Empty(listeners);
         var off = ServerSwitchMethods.Deserialize(await harness.Ctx.InvokeAsync(harness.Plugin, harness.Admin, ServerSwitchMethods.Get, null));
-        Assert.Equal(new ServerSwitchState(false, false, true, ServerSwitchMethods.OffText), off);
+        Assert.Equal(new ServerSwitchState(false, false, ServerSwitchMethods.OffText), off);
         await Assert.ThrowsAnyAsync<Exception>(() => harness.CallAsync<RadiusState>(RadiusMethods.GetState));
 
         var on = ServerSwitchMethods.Deserialize(await harness.Ctx.InvokeAsync(harness.Plugin, harness.Admin, ServerSwitchMethods.TurnOn, null));

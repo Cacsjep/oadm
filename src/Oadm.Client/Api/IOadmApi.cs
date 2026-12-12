@@ -445,9 +445,6 @@ public interface IOadmApi
 
     Task<MyAxisStateReply> SignOutMyAxisAsync(CancellationToken ct) => throw new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.Unimplemented, "This connection has no MyAxis sign-in."));
 
-    // LicenseService (Settings page, card License): every signed-in user reads; Import and Remove are Administrator only
-    Task<ProLicenseState> GetLicenseAsync(CancellationToken ct) => throw new NotSupportedException("This connection has no license.");
-
     /// <summary>The MCP server (Settings card AI, section MCP, docs/spec/mcp.md).</summary>
     Task<McpState> GetMcpAsync(CancellationToken ct) => throw new NotSupportedException(NoAiAgents);
 
@@ -516,14 +513,6 @@ public interface IOadmApi
     const string NoAssistantText = "This server has no assistant. Update the server.";
 
     private static Grpc.Core.RpcException NoAssistant() => new(new Grpc.Core.Status(Grpc.Core.StatusCode.Unimplemented, NoAssistantText));
-
-    /// <summary>Checks and stores an OADM PRO license key (INVALID_ARGUMENT with the reason).</summary>
-    Task<ProLicenseState> ImportLicenseAsync(string license, CancellationToken ct) => throw new NotSupportedException("This connection has no license.");
-
-    Task<ProLicenseState> RemoveLicenseAsync(CancellationToken ct) => throw new NotSupportedException("This connection has no license.");
-
-    /// <summary>Starts the 30-day OADM PRO trial, once per server (FAILED_PRECONDITION with the reason).</summary>
-    Task<ProLicenseState> StartTrialAsync(CancellationToken ct) => throw new NotSupportedException("This connection has no license.");
 
     // BackupService (Administrator only, Settings page)
     Task<BackupState> GetBackupStateAsync(CancellationToken ct) => throw new NotSupportedException("This connection has no backups.");

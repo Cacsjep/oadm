@@ -2,15 +2,14 @@ using Oadm.Core.Plugins;
 using Oadm.Plugins.Est.Serving;
 using Oadm.Plugins.Pki.Servers;
 using Oadm.Sdk.Certificates;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 using Oadm.Sdk.Testing;
 
 namespace Oadm.Plugins.Est.Tests;
 
 /// <summary>
-/// The EST server as a PRO part of PKI (docs/spec/pki.md "One plugin"): off by default, Turn on / Turn off on its page with
-/// the stored choice, its port open only while it runs, only with OADM PRO, and the data of OADM 4.1 taken over.
+/// The EST server as a part of PKI (docs/spec/pki.md "One plugin"): off by default, Turn on / Turn off on its page with the
+/// stored choice, its port open only while it runs, and the data of OADM 4.1 taken over.
 /// </summary>
 public sealed class ServerSwitchTests : IAsyncLifetime
 {
@@ -26,9 +25,9 @@ public sealed class ServerSwitchTests : IAsyncLifetime
         _ca.Dispose();
     }
 
-    private async Task StartAsync(FakeProLicense pro, bool? on = null, Action<FakeCoreContext>? before = null)
+    private async Task StartAsync(bool? on = null, Action<FakeCoreContext>? before = null)
     {
-        _core = new FakeCoreContext { Pro = pro };
+        _core = new FakeCoreContext();
         _core.FakeServices.Offer<IDeviceCertificateAuthority>(_ca);
         if (on is { } choice)
         {
@@ -47,11 +46,11 @@ public sealed class ServerSwitchTests : IAsyncLifetime
     [Fact]
     public async Task OffByDefaultTheServerOpensNoPortAndThePageOffersTurnOn()
     {
-        await StartAsync(FakeProLicense.ActivePro());
+        await StartAsync();
 
         Assert.Null(_plugin.Service);
         Assert.Empty(_core.FakeNetwork.Listeners);
-        Assert.Equal(new ServerSwitchState(false, false, true, ServerSwitchMethods.OffText), await CallAsync(ServerSwitchMethods.Get));
+        Assert.Equal(new ServerSwitchState(false, false, ServerSwitchMethods.OffText), await CallAsync(ServerSwitchMethods.Get));
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => _plugin.InvokeAsync(EstMethods.GetState, null, CancellationToken.None));
         Assert.Equal(EstPlugin.NotRunning, refused.Message);
     }
@@ -59,11 +58,11 @@ public sealed class ServerSwitchTests : IAsyncLifetime
     [Fact]
     public async Task TurnOnOpensThePortAndKeepsTheChoiceOverARestartTurnOffClosesIt()
     {
-        await StartAsync(FakeProLicense.ActivePro());
+        await StartAsync();
 
         var on = await CallAsync(ServerSwitchMethods.TurnOn);
 
-        Assert.Equal(new ServerSwitchState(true, true, true, string.Empty), on);
+        Assert.Equal(new ServerSwitchState(true, true, string.Empty), on);
         Assert.NotNull(_plugin.Service);
         Assert.Equal(EstPluginInfo.DefaultPort, Assert.Single(OpenListeners).Port);
         Assert.Equal("true", await _core.Settings.GetAsync(ServerSwitch<EstService>.SettingKey, CancellationToken.None));
@@ -77,45 +76,24 @@ public sealed class ServerSwitchTests : IAsyncLifetime
 
         var off = await CallAsync(ServerSwitchMethods.TurnOff);
 
-        Assert.Equal(new ServerSwitchState(false, false, true, ServerSwitchMethods.OffText), off);
+        Assert.Equal(new ServerSwitchState(false, false, ServerSwitchMethods.OffText), off);
         Assert.Null(_plugin.Service);
         Assert.Empty(OpenListeners);
         Assert.Equal("false", await _core.Settings.GetAsync(ServerSwitch<EstService>.SettingKey, CancellationToken.None));
     }
 
     [Fact]
-    public async Task WithoutOadmProTurnOnIsRefusedAndALicenseStartsAndStopsTheKeptChoice()
+    public async Task AKeptChoiceStartsTheServerAtOnceAndCanBeTurnedOff()
     {
-        var pro = new FakeProLicense(); // no license
-        await StartAsync(pro, on: true);
+        // A choice "on" from an older version: the server runs at the start, no license needed.
+        await StartAsync(on: true);
 
-        Assert.Null(_plugin.Service);
-        Assert.Empty(_core.FakeNetwork.Listeners);
-        Assert.Equal(new ServerSwitchState(true, false, false, ProLicenseTexts.NeedsPro), await CallAsync(ServerSwitchMethods.Get));
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => _plugin.InvokeAsync(ServerSwitchMethods.TurnOn, null, CancellationToken.None));
-        Assert.Equal(ProLicenseTexts.NeedsPro, refused.Message);
-
-        // A license (or trial) starts the server with the kept choice; when it ends the server stops and the choice stays.
-        pro.Current = FakeProLicense.ActivePro().Current;
-        await Eventually.TrueAsync(() => _plugin.Service is not null && OpenListeners.Count() == 1, "the server starts with the license");
-        pro.Current = ProLicenseInfo.None;
-        await Eventually.TrueAsync(() => _plugin.Service is null && !OpenListeners.Any(), "the server stops without the license");
-        Assert.Equal("true", await _core.Settings.GetAsync(ServerSwitch<EstService>.SettingKey, CancellationToken.None));
-        pro.Current = FakeProLicense.ActivePro().Current;
-        await Eventually.TrueAsync(() => _plugin.Service is not null, "a new license starts it again");
-    }
-
-    [Fact]
-    public async Task WithoutOadmProTheKeptChoiceCanBeTurnedOffSoALaterLicenseStartsNothing()
-    {
-        var pro = new FakeProLicense(); // a 4.1 choice "on" on a server whose license ran out
-        await StartAsync(pro, on: true);
+        Assert.NotNull(_plugin.Service);
+        Assert.Single(OpenListeners);
+        Assert.Equal(new ServerSwitchState(true, true, string.Empty), await CallAsync(ServerSwitchMethods.Get));
 
         await _plugin.InvokeAsync(ServerSwitchMethods.TurnOff, null, CancellationToken.None);
         Assert.Equal("false", await _core.Settings.GetAsync(ServerSwitch<EstService>.SettingKey, CancellationToken.None));
-
-        pro.Current = FakeProLicense.ActivePro().Current;
-        await Eventually.TrueAsync(async () => (await CallAsync(ServerSwitchMethods.Get)).ProActive, "the page sees the license");
         Assert.Null(_plugin.Service);
         Assert.Empty(OpenListeners);
     }
@@ -130,7 +108,7 @@ public sealed class ServerSwitchTests : IAsyncLifetime
             SerialNumber = "7DFD0549", DeviceId = Guid.NewGuid(), Device = "10.0.0.48", Profile = "https",
             IssuedUtc = DateTime.UtcNow.AddDays(-10), NotAfterUtc = DateTime.UtcNow.AddDays(355),
         };
-        await StartAsync(FakeProLicense.ActivePro(), on: true, core =>
+        await StartAsync(on: true, before: core =>
         {
             core.Settings.SetAsync(EstStore.ConfigKey, """{"port":9455,"interfaceId":"all","enrollmentsKept":500}""", CancellationToken.None).GetAwaiter().GetResult();
             core.PluginRecords.SetManyAsync(EstStore.CertificatesKey, [new(issued.SerialNumber, EstJson.Serialize(issued))], CancellationToken.None).GetAwaiter().GetResult();
@@ -145,7 +123,7 @@ public sealed class ServerSwitchTests : IAsyncLifetime
     [Fact]
     public async Task TurningOnAndOffIsAChangeOfTheServerReadingIsForEveryone()
     {
-        await StartAsync(FakeProLicense.ActivePro());
+        await StartAsync();
 
         Assert.Equal(UserRole.Operator, _plugin.RequiredRole(ServerSwitchMethods.Get));
         Assert.False(_plugin.RequiresAllDevices(ServerSwitchMethods.Get));

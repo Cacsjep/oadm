@@ -13,11 +13,8 @@ using Microsoft.Extensions.Time.Testing;
 using Oadm.Contracts.Updates;
 using Oadm.Core.Auth;
 using Oadm.Core.Backup;
-using Oadm.Core.Licensing;
 using Oadm.Core.Persistence;
 using Oadm.Core.Plugins;
-using Oadm.Core.Settings;
-using Oadm.Sdk.Licensing;
 using Oadm.Server.AddOns;
 using Oadm.Server.Assistant;
 using Oadm.Server.Backup;
@@ -32,7 +29,7 @@ using Proto = Oadm.Contracts.V1;
 namespace Oadm.Server.Tests.Mcp;
 
 /// <summary>
-/// The administration through agents (docs/spec/mcp.md "Administration", decision 2026-11-15): license and plugins, optional
+/// The administration through agents (docs/spec/mcp.md "Administration", decision 2026-11-15): plugins and their licenses, optional
 /// plugins from an upload link, backups (schedule, back up now as a file, download, delete, restore) and the support report,
 /// and Install now of a new version. Every change: Administrator only, the preview writes nothing, the run once with its own
 /// handle, secrets only through the secret channel (never in an answer, the audit log or a log line), files through links,
@@ -45,8 +42,7 @@ public sealed class McpAdminToolTests
     [
         "oadm_backups", "oadm_backups_create_preview", "oadm_backups_create_run", "oadm_backups_delete_preview", "oadm_backups_delete_run",
         "oadm_backups_download", "oadm_backups_restore_preview", "oadm_backups_restore_run", "oadm_backups_schedule_preview", "oadm_backups_schedule_run",
-        "oadm_license_import_preview", "oadm_license_import_run", "oadm_license_remove_preview", "oadm_license_remove_run", "oadm_license_trial_preview",
-        "oadm_license_trial_run", "oadm_plugins_enable_preview", "oadm_plugins_enable_run", "oadm_plugins_license_preview", "oadm_plugins_license_remove_preview",
+        "oadm_plugins_enable_preview", "oadm_plugins_enable_run", "oadm_plugins_license_preview", "oadm_plugins_license_remove_preview",
         "oadm_plugins_license_remove_run", "oadm_plugins_license_run", "oadm_plugins_optional", "oadm_plugins_optional_install_preview",
         "oadm_plugins_optional_install_run", "oadm_plugins_optional_remove_preview", "oadm_plugins_optional_remove_run", "oadm_plugins_optional_restart_preview",
         "oadm_plugins_optional_restart_run", "oadm_support_report", "oadm_update_install_preview", "oadm_update_install_run",
@@ -57,7 +53,6 @@ public sealed class McpAdminToolTests
     [
         "/oadm.v1.BackupService/Create", "/oadm.v1.BackupService/Delete", "/oadm.v1.BackupService/Download", "/oadm.v1.BackupService/GetState",
         "/oadm.v1.BackupService/Inspect", "/oadm.v1.BackupService/Restore", "/oadm.v1.BackupService/SetSchedule",
-        "/oadm.v1.LicenseService/ImportLicense", "/oadm.v1.LicenseService/RemoveLicense", "/oadm.v1.LicenseService/StartTrial",
         "/oadm.v1.PluginService/InstallAddOn", "/oadm.v1.PluginService/ListAddOns", "/oadm.v1.PluginService/RemoveAddOn",
         "/oadm.v1.PluginService/RemovePackageLicense", "/oadm.v1.PluginService/RestartForAddOns", "/oadm.v1.PluginService/SetPackageEnabled",
         "/oadm.v1.PluginService/SetPackageLicense", "/oadm.v1.PluginService/UploadAddOn",
@@ -67,7 +62,7 @@ public sealed class McpAdminToolTests
     public static string[] RunTools => [.. ToolNames.Where(n => n.EndsWith("_run", StringComparison.Ordinal))];
 
     /// <summary>The runs that only add (<c>destructiveHint</c> false).</summary>
-    public static readonly string[] AddingRuns = ["oadm_backups_create_run", "oadm_license_trial_run", "oadm_plugins_optional_install_run"];
+    public static readonly string[] AddingRuns = ["oadm_backups_create_run", "oadm_plugins_optional_install_run"];
 
     /// <summary>The runs that act outside OADM (Install now downloads the release).</summary>
     public static readonly string[] ActsOutside = ["oadm_update_install_run"];
@@ -83,9 +78,6 @@ public sealed class McpAdminToolTests
             ["oadm_backups_download"] = new() { ["name"] = "none" },
             ["oadm_backups_restore_preview"] = new() { ["name"] = "none" },
             ["oadm_backups_schedule_preview"] = new() { ["enabled"] = false },
-            ["oadm_license_import_preview"] = [],
-            ["oadm_license_remove_preview"] = [],
-            ["oadm_license_trial_preview"] = [],
             ["oadm_plugins_enable_preview"] = new() { ["plugin_id"] = "none", ["enabled"] = true },
             ["oadm_plugins_license_preview"] = new() { ["plugin_id"] = "none" },
             ["oadm_plugins_license_remove_preview"] = new() { ["plugin_id"] = "none" },
@@ -105,8 +97,6 @@ public sealed class McpAdminToolTests
     }
 
     private const string Canary = "canary-backup-Pw!9 \"ü\"";
-
-    private static readonly (string PrivateKeyPem, string PublicKey) Key = LicenseFile.CreateKeys();
 
     private sealed class RecordingRestart : IServerRestart
     {
@@ -143,8 +133,6 @@ public sealed class McpAdminToolTests
         var hashes = new FakeAddOnHashes();
         var server = await McpTestServer.StartAsync(accessClock: clock, configureServices: services =>
         {
-            services.RemoveAll<ProLicense>();
-            services.AddSingleton(sp => new ProLicense(sp.GetRequiredService<ServerSettingsStore>(), () => sp.GetRequiredService<PluginLicenses>().ServerId, publicKeys: [Key.PublicKey]));
             services.RemoveAll<BackupArchive>();
             services.AddSingleton(sp => new BackupArchive(sp.GetRequiredService<OadmPaths>()) { Iterations = 1000 });
             services.RemoveAll<IServerRestart>();
@@ -252,60 +240,6 @@ public sealed class McpAdminToolTests
         var refused = await rig.Server.CallToolAsync(operatorKey, "oadm_backups_create_preview");
         Assert.True(refused["isError"]!.GetValue<bool>());
         Assert.Contains("Only administrators", Text(refused), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task TheLicenseKeyComesOnlyThroughTheSecretChannelAndTheLicenseIsImportedRemovedAndTheTrialStartedByTheRuns()
-    {
-        await using var rig = await StartAsync();
-        var server = rig.Server;
-        var key = await server.CreateKeyAsync(name: "Lic-bot");
-        var answers = new StringBuilder();
-
-        var preview = await server.ToolAsync(key, "oadm_license_import_preview");
-        answers.Append(preview.ToJsonString());
-        Assert.Equal("None", preview["status"]!.GetValue<string>());
-        Assert.Equal(["license_key"], preview["needs_secrets"]!.AsArray().Select(n => n!.GetValue<string>()));
-        Assert.StartsWith(AdminTools.ActivatePage, preview["activate_url"]!.GetValue<string>(), StringComparison.Ordinal);
-        Assert.Equal("1 license", Card(server, "oadm_license_import_preview", preview).CountText);
-        var handle = preview["handle"]!.GetValue<string>();
-
-        var early = await server.CallToolAsync(key, "oadm_license_import_run", new JsonObject { ["handle"] = handle });
-        Assert.True(early["isError"]!.GetValue<bool>());
-        Assert.Contains("Enter the license key.", Text(early), StringComparison.Ordinal);
-        Assert.Equal(Proto.ProLicenseStatus.ProLicenseNone, (await new Proto.LicenseService.LicenseServiceClient(server.Host.Invoker).GetLicenseAsync(new Proto.Empty())).Status);
-
-        var serverId = (await new Proto.LicenseService.LicenseServiceClient(server.Host.Invoker).GetLicenseAsync(new Proto.Empty())).ServerId;
-        var license = ProLicenseFile.Sign(Key.PrivateKeyPem, serverId, "ACME GmbH", "Up to 500 devices", 500, DateOnly.FromDateTime(DateTime.Today), new DateOnly(2099, 12, 31), false);
-        await SetSecretAsync(server, key, preview, "license_key", license);
-        var run = await server.ToolAsync(key, "oadm_license_import_run", new JsonObject { ["handle"] = handle });
-        answers.Append(run.ToJsonString());
-        Assert.Equal(("Active", "Up to 500 devices"), (run["status"]!.GetValue<string>(), run["plan"]!.GetValue<string>()));
-        await AssertOnceAsync(server, key, "oadm_license_import_run", handle);
-        Assert.Contains(await AuditAsync(server), e => e.Action == AuditActions.ProLicenseImported && e.UserName == AccessKeyStore.AgentNameOf("Lic-bot"));
-
-        rig.Clock.Advance(TimeSpan.FromMinutes(2));
-        var remove = await server.ToolAsync(key, "oadm_license_remove_preview");
-        Assert.True(Card(server, "oadm_license_remove_preview", remove).Destructive);
-        Assert.True(remove["has_key"]!.GetValue<bool>());
-        Assert.Equal(Proto.ProLicenseStatus.ProLicenseActive, (await new Proto.LicenseService.LicenseServiceClient(server.Host.Invoker).GetLicenseAsync(new Proto.Empty())).Status);
-        var removed = await server.ToolAsync(key, "oadm_license_remove_run", new JsonObject { ["handle"] = remove["handle"]!.GetValue<string>() });
-        Assert.Equal("None", removed["status"]!.GetValue<string>());
-        var nothing = await server.ToolAsync(key, "oadm_license_remove_preview");
-        Assert.Null(nothing["handle"]);
-        Assert.Contains(AdminTools.NoKey, nothing["warnings"]!.ToJsonString(), StringComparison.Ordinal);
-
-        var trial = await server.ToolAsync(key, "oadm_license_trial_preview");
-        Assert.True(trial["trial_available"]!.GetValue<bool>());
-        var started = await server.ToolAsync(key, "oadm_license_trial_run", new JsonObject { ["handle"] = trial["handle"]!.GetValue<string>() });
-        Assert.True(started["trial"]!.GetValue<bool>());
-        var again = await server.ToolAsync(key, "oadm_license_trial_preview");
-        Assert.Null(again["handle"]); // once per server
-
-        // The key is in no answer, audit entry or log line.
-        answers.Append((await AuditAsync(server)).Select(e => e.Detail + e.Target).Aggregate(string.Empty, string.Concat));
-        Assert.DoesNotContain(license, answers.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain(license[..40], string.Concat(McpSecretTests.ReadLogs(server.Host.Get<OadmPaths>().LogsDirectory)), StringComparison.Ordinal);
     }
 
     [Fact]

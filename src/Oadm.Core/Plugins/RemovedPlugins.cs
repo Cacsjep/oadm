@@ -13,7 +13,7 @@ namespace Oadm.Core.Plugins;
 /// Bundled plugins a release no longer ships (docs/spec/plugin-removal.md): the server remembers which ids the bundled root
 /// had (<see cref="SettingKey"/>), and at the next start every id of that set it no longer knows loses all its state once:
 /// its on/off choice, settings, records, data folder, role permissions and a start page of it. Nothing at a start with any
-/// plugin load error; never an id that is only turned off, PRO-locked, installed in the data folder or an add-on.
+/// plugin load error; never an id that is only turned off, installed in the data folder or an add-on.
 /// </summary>
 public sealed partial class RemovedPlugins(
     IDbContextFactory<OadmDbContext> dbFactory,

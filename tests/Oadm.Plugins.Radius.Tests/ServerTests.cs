@@ -8,7 +8,6 @@ using Oadm.Plugins.Radius.Protocol.Radius;
 using Oadm.Plugins.Radius.Server;
 using Oadm.Plugins.Radius.Tests.Support;
 using Oadm.Sdk.Certificates;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Sites;
 using Oadm.Sdk.Testing;
 using Org.BouncyCastle.Tls;
@@ -267,20 +266,6 @@ public sealed class ServerTests
 
         await Eventually.TrueAsync(() => harness.Service.ListSwitches().Switches[0].DroppedCount == 1, "the dropped request counted");
         Assert.Equal(SwitchStates.WrongSecret, harness.Service.ListSwitches().Switches[0].State);
-    }
-
-    [Fact]
-    public async Task WithoutOadmProNothingIsAnswered()
-    {
-        await using var harness = await PluginHarness.CreateAsync(h => h.AddDevice(Serial));
-        await harness.AddSwitchAsync("Core switch", "10.0.0.2");
-        var listener = harness.Listener;
-        harness.Pro.Current = ProLicenseInfo.None;
-
-        // The license ran out: the server stops (its port closes) and the page says why; the choice stays on.
-        await Eventually.TrueAsync(() => harness.Plugin.Service is null && listener.IsDisposed, "the server stops without OADM PRO");
-        var state = ServerSwitchMethods.Deserialize(await harness.Ctx.InvokeAsync(harness.Plugin, harness.Admin, ServerSwitchMethods.Get, null));
-        Assert.Equal((true, false, false, ProLicenseTexts.NeedsPro), (state.On, state.Running, state.ProActive, state.StatusText));
     }
 
     [Fact]

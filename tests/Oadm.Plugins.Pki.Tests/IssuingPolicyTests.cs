@@ -36,7 +36,7 @@ public sealed class IssuingPolicyTests
         // server CA (decisions 2026-10-25).
         Assert.Equal(("IEEE 802.1X", 365, PolicyKeys.Ecc, 2, Dot1xIdentity.IpAddress, CertificateAuthorityInfo.OadmId),
             (dot1x.Name, dot1x.ValidDays!.Value, dot1x.Key, dot1x.EapolVersion!.Value, dot1x.Identity, dot1x.RadiusCaId));
-        // The EST server's policy picks a certificate of the list (decision 2026-10-25); none before OADM PRO makes one.
+        // The EST server's policy picks a certificate of the list (decision 2026-10-25); none before OADM makes one.
         var est = Assert.Single(store.PoliciesOf(PolicyKinds.EstServer));
         Assert.Equal(("EST server", null, null), (est.Name, est.CertificateId, est.ValidDays));
         Assert.All(store.All.Where(p => PolicyKinds.IsIssuing(p.Kind)), p => Assert.Null(PolicyRules.Validate(p, Suites)));
@@ -74,7 +74,7 @@ public sealed class IssuingPolicyTests
         var mac = (await store.SaveAsync(custom with { Identity = Dot1xIdentity.Mac }, "admin", Suites, CancellationToken.None)).Saved!;
         Assert.Equal(string.Empty, mac.CustomIdentity); // only the fields that count are kept
 
-        // The server policies: one each, a certificate of the list (decision 2026-10-25; OADM PRO made the shared one).
+        // The server policies: one each, a certificate of the list (decision 2026-10-25; OADM made the shared one).
         Assert.Equal(PolicyFields.Certificate, (await RefusedAsync(store, TestServerPolicy() with { CertificateId = null }))?.Field);
         await pki.Service.EnsureServerCertificatesAsync(null, CancellationToken.None);
         var est = store.EstServerPolicy!;

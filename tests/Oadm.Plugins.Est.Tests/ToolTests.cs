@@ -11,7 +11,7 @@ namespace Oadm.Plugins.Est.Tests;
 /// <summary>The tool of the EST server (docs/spec/mcp.md "Plugins"): its state and the enrollments of the caller's devices, newest first, paged.</summary>
 public sealed class ToolTests : IAsyncLifetime
 {
-    private readonly FakeCoreContext _core = new() { Pro = FakeProLicense.ActivePro() };
+    private readonly FakeCoreContext _core = new();
     private readonly FakeAuthority _ca = new();
     private readonly EstPlugin _plugin = new();
     private readonly FakeDevice _inside = new() { Serial = "B8A44F631339", Address = "10.0.0.48" };

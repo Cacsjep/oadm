@@ -78,13 +78,10 @@ public sealed class PkiTabHeadlessTests
     }
 
     [Fact]
-    public async Task Without_oadm_pro_the_tab_shows_the_off_state_with_the_trial()
+    public async Task Turned_off_the_tab_shows_the_off_state_with_turn_on()
     {
-        // The website's picture of the off state (pki-tab-802-1x-trial.png): the tab as the user sees it, inside the PKI page.
-        var server = new FakeRadiusBackend
-        {
-            Switch = new ServerSwitchState(false, false, false, Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro, TrialAvailable: true),
-        };
+        // The website's picture of the off state (pki-tab-802-1x-off.png): the tab as the user sees it, inside the PKI page.
+        var server = new FakeRadiusBackend { Switch = new ServerSwitchState(false, false, ServerSwitchMethods.OffText) };
         var ctx = new FakePageContext(server);
         var checks = await HeadlessEntry.Session.Dispatch(async () =>
         {
@@ -102,7 +99,7 @@ public sealed class PkiTabHeadlessTests
             radius.DataContext = radiusVm;
             await radiusVm.LoadAllAsync(CancellationToken.None);
             HeadlessPageTests.Pump();
-            HeadlessPageTests.Capture(window, "pki-tab-802-1x-trial.png");
+            HeadlessPageTests.Capture(window, "pki-tab-802-1x-off.png");
 
             var tabs = window.GetVisualDescendants().OfType<PageTab>().Where(t => t.IsEffectivelyVisible).Select(t => (t.Title, t.IsActive)).ToList();
             var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
@@ -112,8 +109,8 @@ public sealed class PkiTabHeadlessTests
 
         Assert.Contains(("802.1X server", true), checks.tabs);
         Assert.Contains("PKI", checks.texts);
-        Assert.Contains("The 802.1X server needs OADM PRO", checks.texts);
-        Assert.Contains(Oadm.Sdk.Licensing.ProLicenseTexts.StartTrial, checks.texts);
+        Assert.Contains("The 802.1X server is off", checks.texts);
+        Assert.Contains("Turn on", checks.texts);
         Assert.DoesNotContain("Switches", checks.texts);
     }
 

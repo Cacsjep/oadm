@@ -168,7 +168,7 @@ public sealed partial class CorePluginHost : IAsyncDisposable
 
     public async Task StartAllAsync(CancellationToken ct)
     {
-        // The background boundary: a plugin started by an administrator's call (turned on, a PRO license imported) keeps
+        // The background boundary: a plugin started by an administrator's call (turned on) keeps
         // no caller in its timers and loops.
         using var detached = CallerContext.Suppress();
         if (_deviceScopes is not null)
@@ -191,7 +191,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
                 entry.State = CorePluginState.Starting;
                 entry.Error = null;
                 entry.Subscriptions?.Dispose();
-                DisposePro(entry);
                 entry.Subscriptions = _eventSubscriptions is null ? null : new PluginEventSubscriptions(_eventSubscriptions(registered.Id));
                 await DisposeNetworkAsync(entry).ConfigureAwait(false);
                 entry.Network = _networks?.Invoke();
@@ -221,7 +220,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
                 {
                     // Not for devices at a site: no route into a site and no relays (docs/spec/sites.md, Plugins at sites: siteSupport).
                     Network = SiteSupportGuard.Guard(entry.Network, siteSupport),
-                    Pro = entry.Pro = _registry.Pro is { } pro ? new PluginProLicense(pro) : null,
                     Services = _services?.For(registered.Id),
                     Records = _settings.GetRecords(registered.Id),
                     Sites = siteSupport == Sdk.Sites.SiteSupport.Full ? entry.Network?.Sites : null,
@@ -249,7 +247,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
                 {
                     entry.State = CorePluginState.Stopped;
                     entry.Subscriptions?.Dispose();
-                    DisposePro(entry);
                     await DisposeNetworkAsync(entry).ConfigureAwait(false);
                     _services?.RemoveOwner(registered.Id);
                     _protectedTags?.Detach(registered.Id); // the set stays while the plugin is installed
@@ -262,7 +259,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
                     entry.State = CorePluginState.Faulted;
                     entry.Error = ex.Message;
                     entry.Subscriptions?.Dispose();
-                    DisposePro(entry);
                     await DisposeNetworkAsync(entry).ConfigureAwait(false);
                     _services?.RemoveOwner(registered.Id);
                     _protectedTags?.Detach(registered.Id); // the set stays while the plugin is installed
@@ -340,7 +336,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
         {
             await entry.Plugin.StopAsync(ct).ConfigureAwait(false);
             entry.Subscriptions?.Dispose(); // a stopped plugin receives no more events
-            DisposePro(entry);
             await DisposeNetworkAsync(entry).ConfigureAwait(false); // its listeners and relays close
             entry.State = CorePluginState.Stopped;
             _trustAnchors?.Remove(id); // a stopped plugin's CAs are no longer vouched for
@@ -353,16 +348,9 @@ public sealed partial class CorePluginHost : IAsyncDisposable
             entry.State = CorePluginState.Faulted;
             entry.Error = ex.Message;
             entry.Subscriptions?.Dispose();
-            DisposePro(entry);
             await DisposeNetworkAsync(entry).ConfigureAwait(false);
             LogStopFailed(ex, id);
         }
-    }
-
-    private static void DisposePro(Entry entry)
-    {
-        entry.Pro?.Dispose();
-        entry.Pro = null;
     }
 
     /// <summary>Closes the listeners and relays a plugin run left open.</summary>
@@ -709,9 +697,6 @@ public sealed partial class CorePluginHost : IAsyncDisposable
         /// <summary>The network of the current run (listeners, relays); closed when the plugin stops or fails.</summary>
         public Sites.PluginNetworkScope? Network;
 
-        /// <summary>The OADM PRO license of the current run; its handlers are dropped when the plugin stops or fails.</summary>
-        public PluginProLicense? Pro;
-
         /// <summary>The plugin's VAPIX factory without the guard (site rules applied): what the call contexts scope.</summary>
         public IVapixClientFactory? CallVapix;
 
@@ -739,8 +724,6 @@ internal sealed class CorePluginContext(
     Sdk.Licensing.IPluginLicense? license = null) : ICorePluginContext
 {
     public Sdk.Licensing.IPluginLicense? License { get; } = license;
-
-    public Sdk.Licensing.IProLicense? Pro { get; init; }
 
     private readonly Lazy<string?> _dataDirectory = new(() =>
     {

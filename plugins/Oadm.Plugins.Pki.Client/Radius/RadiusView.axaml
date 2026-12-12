@@ -12,7 +12,7 @@
        as the page; one column on narrower pages (RadiusView.Arrange). The rules are PKI's policies ("6 policies applied", a link left in the Save row). Users limited to a device group see
        the Sessions table only. Card headers: the title and its buttons in one row. -->
   <Panel>
-  <!-- The server does not run (turned off, no OADM PRO, a start that failed): the off state with Turn on
+  <!-- The server does not run (turned off, a start that failed): the off state with Turn on
        (docs/spec/pki.md "One plugin"). -->
   <srv:ServerOffStateView DataContext="{Binding Server}" IsVisible="{Binding ShowOffState}" Icon="{DynamicResource Icon.network}"
                           Text="Switch ports let only cameras with a trusted certificate into the network." />

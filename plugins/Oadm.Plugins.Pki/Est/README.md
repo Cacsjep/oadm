@@ -1,11 +1,11 @@
 # EST server (oadm.est)
 
-A PRO part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). Spec: `docs/spec/est-server.md`. License:
-`LICENSE` in this folder (source-available, not Apache-2.0), also for `plugins/Oadm.Plugins.Pki.Client/Est`.
+A part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). Spec: `docs/spec/est-server.md`. License:
+Apache-2.0 like the rest of OADM (`LICENSE` at the repository root).
 
 - Core plugin `oadm.est` of the PKI package, its page the tab **EST server** of the PKI page (`EstPage.TabOf`). The core
   plugin always runs; the server (`EstService`) runs only while it is turned on (`ServerSwitch`, plugin setting `serverOn`,
-  off by default) and OADM PRO is active; every request checks the license again (503 "OADM PRO is not active."). Page
+  off by default). Page
   methods `getServer`, `turnOn`, `turnOff` (`../Servers/ServerSwitch.cs`) besides `EstMethods`.
 - Server part (in `Oadm.Plugins.Pki.Server.dll`, namespace `Oadm.Plugins.Est`):
   - `Serving/EstService`: listens on TCP 9454 (setting `config.port`, 1025 to 65535) on the server's network through
@@ -31,7 +31,7 @@ A PRO part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). 
     base64 at 76 characters, leaf and chain. Refusals: 401 (no or no valid identity), 403 (not managed, other site, no
     enrollment policy, certificate of another camera, a certificate PKI no longer accepts: `IDeviceCertificateAuthority.IsRevoked`,
     `Ca/NotAcceptedTexts`), 400 (request unreadable or refused by the CA), 404 (unknown or not allowed profile), 503 (no
-    PRO, no CA). Every request names its use (`DeviceCertificateRequest.Purpose`) for PKI's list.
+    CA). Every request names its use (`DeviceCertificateRequest.Purpose`) for PKI's list.
   - `Serving/EstRules`: PKI's EST policies, built from PKI's `PolicyStore` again when its version moves or PKI started again:
     EST sign-in CA policies name the CAs a camera may sign in with (`SignInCas(kind)`: for new certificates also renews, for
     renewals only `simplereenroll`; only those PKI still lists count; no store, an unreadable one or none: nothing signs in);
@@ -85,7 +85,7 @@ A PRO part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). 
   `sites`) and opens the site's relay (`ISites.OpenTcpRelayAsync`); the relay's connections get the same server
   certificate. `Device/CameraEstApi.cs`: the camera's REST calls.
 - Client part (in `Oadm.Plugins.Pki.Client.dll`, `Est/`, namespace `Oadm.Plugins.Est.Client`): while the server does not run
-  only the off state (`Servers/ServerOffStateView`: Turn on, Start 30-day trial, the needs-PRO title); else Server (Listen
+  only the off state (`Servers/ServerOffStateView`: Turn on); else Server (Listen
   on, Port, Enrollments kept; Save with the status and Turn off left of it, the "N policies applied" link) above Profiles
   (name, use, issuing policy; at most one per use; Add profile) in the left column, Enrollments right (live, search, View
   certificate, Delete all; `EstPage.HasOwnCards`, one column on a narrow page); Not renewed (only while there are any). No
@@ -107,8 +107,8 @@ The task **EST - Certificate Enrollment** is offered to agents through the task 
 without the clock answer (a camera whose clock is behind refuses, nothing changed). `ValidatePayload`
 (`EstSetupTask.CheckPayload`, also at the start of `ExecuteAsync`, before any request): "Choose a profile to remove.",
 too many or invalid ids at `profiles`, "Profiles are for Remove only.", the replacement at `replaceDot1x`. `PlanAsync`
-from cached data and the EST server's state: Setup skips every camera with the task's refusal while the EST server is off,
-OADM PRO is not active or PKI has no CA, else `CanRun` (AXIS OS 12.10); warnings: cameras with IEEE 802.1X on (cached,
+from cached data and the EST server's state: Setup skips every camera with the task's refusal while the EST server is off
+or PKI has no CA, else `CanRun` (AXIS OS 12.10); warnings: cameras with IEEE 802.1X on (cached,
 unknown counts as on) keep their network access certificate, or with `replaceDot1x` get a new one and drop off the network
 if the RADIUS server does not trust its CA; the clock note. Remove: per profile what the cameras lose, the dialog's own
 sentences (`EstTaskIds.RemoveEffect`). The permission stays `enroll` (Set up certificate enrollment, off for Operators).
@@ -118,7 +118,7 @@ The page's Delete all as `oadm_est_enrollments_clear_preview` / `_run` (`Tools/E
 not); the preview counts the entries and deletes nothing, an empty list is refused ("The enrollments list is empty.").
 Tests: `PageToolTests`.
 
-The server's actions (decision 2026-11-15, same file): `oadm_est_enable` (Turn on with OADM PRO, Turn off; audited as
+The server's actions (decision 2026-11-15, same file): `oadm_est_enable` (Turn on, Turn off; audited as
 `turnOn` / `turnOff`), `oadm_est_settings_save` (port, interface, enrollments kept), `oadm_est_profile_save` (adds the
 profile or changes the one with its name: use, issuing policy, on) and `oadm_est_profile_delete`. Each builds the whole
 configuration from the stored one and checks it with `EstService.SaveRefusal` (the checks of Save without saving; the

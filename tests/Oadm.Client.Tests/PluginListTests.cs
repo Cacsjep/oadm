@@ -52,37 +52,6 @@ public sealed class PluginListTests
     }
 
     [Fact]
-    public async Task A_pro_plugin_is_locked_until_oadm_pro_is_active()
-    {
-        var api = Substitute.For<IOadmApi>();
-        var list = new PluginPackageList { ServerId = "server" };
-        list.Packages.Add(new PluginPackageInfo { Id = "example.pro", DisplayName = "PRO sample", Pro = true, Group = "Security" });
-        api.ListPluginPackagesAsync(Arg.Any<CancellationToken>()).Returns(list);
-        var store = new PluginPackageStore(api, NullLogger<PluginPackageStore>.Instance);
-        var vm = new PluginsViewModel(store, NullLogger<PluginsViewModel>.Instance);
-        string? opened = null;
-        vm.NavigateRequested += (_, key) => opened = key;
-        await store.LoadAsync(CancellationToken.None);
-
-        var est = vm.Plugins.Single();
-        Assert.True(est.ProLocked);
-        Assert.False(est.CanToggle);
-        Assert.True(est.CanActivatePro);
-        Assert.Equal(Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro, est.ProDetail);
-        Assert.True(vm.HasLicensedPlugins); // the License column shows "OADM PRO"
-        vm.ActivateProCommand.Execute(null);
-        Assert.Equal(Oadm.Sdk.Client.HostPages.Settings, opened);
-
-        list.ProActive = true;
-        await store.LoadAsync(CancellationToken.None);
-        est = vm.Plugins.Single();
-        Assert.False(est.ProLocked);
-        Assert.True(est.ProActive);
-        Assert.True(est.CanToggle);
-        Assert.False(est.CanActivatePro);
-    }
-
-    [Fact]
     public async Task Core_plugins_are_always_on_and_not_listed()
     {
         using var api = new FakeOadmApi(TimeSpan.Zero);

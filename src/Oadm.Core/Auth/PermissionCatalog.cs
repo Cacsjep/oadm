@@ -147,7 +147,7 @@ public sealed class PermissionCatalog
 
         // Tasks: in the Tasks group after the host rows, by name; a task with declared permissions lists them in order. A task
         // hidden from the menus is left out (its page's methods carry the rights), unless it declares permissions of its own:
-        // those stay grantable while it is hidden for a while (Certificate enrollment without OADM PRO, decision 2026-10-25).
+        // those stay grantable while it is hidden for a while.
         foreach (var task in registry.AllTaskPlugins.Where(t => t.Plugin.ShowInMenus || HasOwnPermissions(t.Plugin)).OrderBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase))
         {
             foreach (var entry in TaskEntries(task))

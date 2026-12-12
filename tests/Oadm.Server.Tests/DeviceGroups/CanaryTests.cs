@@ -453,7 +453,6 @@ public sealed partial class CanaryTests
         ["/oadm.v1.PluginService/GetAddOnClientPart"] = "the files of an add-on's client part, no device data",
         ["/oadm.v1.PluginService/Watch"] = "no device id; events reach a group user only through audiences that cover the user (PluginServiceGroupTests)",
         ["/oadm.v1.SettingsService/Get"] = "server settings, no device data",
-        ["/oadm.v1.LicenseService/GetLicense"] = "the license (its device count is an accepted existence leak, docs/spec/device-scope.md)",
     };
 
     /// <summary>Bundled plugins that need no PluginCanary, with the reason and the tests that cover them.</summary>

@@ -11,7 +11,7 @@ namespace Oadm.Plugins.Est.Tests;
 /// <summary>Delete all of the Enrollments tab as a tool (docs/spec/mcp.md "Plugins", decision 2026-11-15), with the rights of its page method.</summary>
 public sealed class PageToolTests : IAsyncLifetime
 {
-    private readonly FakeCoreContext _core = new() { Pro = FakeProLicense.ActivePro() };
+    private readonly FakeCoreContext _core = new();
     private readonly FakeAuthority _ca = new();
     private readonly EstPlugin _plugin = new();
 
@@ -122,7 +122,7 @@ public sealed class PageToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Turn_off_and_on_change_the_server_only_with_the_run_and_need_oadm_pro()
+    public async Task Turn_off_and_on_change_the_server_only_with_the_run()
     {
         var plan = await CallAsync("tool.enable.preview", new JsonObject { ["enabled"] = false });
         Assert.NotEmpty(plan["warnings"]!.AsArray());
@@ -135,8 +135,5 @@ public sealed class PageToolTests : IAsyncLifetime
 
         await CallAsync("tool.enable", new JsonObject { ["enabled"] = true });
         Assert.True(_plugin.Server!.On);
-        ((FakeProLicense)_core.Pro!).Current = Oadm.Sdk.Licensing.ProLicenseInfo.None;
-        Assert.Equal(Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro,
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => CallAsync("tool.enable.preview", new JsonObject { ["enabled"] = true }))).Message);
     }
 }

@@ -21,7 +21,6 @@ namespace Oadm.Client.Shell;
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IOadmApi _api;
-    private readonly Licensing.LicenseViewModel? _license;
     private readonly ILiveVideoAccess? _liveVideo;
     private readonly IClientPluginRegistry _plugins;
     private readonly IUiDispatcher? _ui;
@@ -164,7 +163,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _pluginsItem = pluginList is null ? null : new NavItemViewModel(HostPages.Plugins, "Plugins", "plugin", pluginList);
         _logsItem = new NavItemViewModel(HostPages.Logs, "Logs", "logs", logs);
         _settingsItem = new NavItemViewModel(HostPages.Settings, "Settings", "settings", settings);
-        _license = settings?.License;
         _aboutItem = new NavItemViewModel(HostPages.About, "About", "info", about);
         SyncBottomNavItems();
         UpdateNavGroups();
@@ -178,11 +176,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
         };
         devices.NavigateRequested += (_, key) => NavigateTo(key);
-        if (pluginList is not null)
-        {
-            pluginList.NavigateRequested += (_, key) => NavigateTo(key);
-        }
-
         devices.OpenInWebViewRequested += (_, deviceId) => OpenInWebView(deviceId);
         if (assistant is not null)
         {
@@ -556,7 +549,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _ = credentials.LoadAsync();
         }
 
-        // The plugin list is read again when the page opens: OADM PRO may have ended or been imported on another client.
+        // The plugin list is read again when the page opens: another client may have changed it.
         if (item.Page is PluginsViewModel plugins)
         {
             _ = plugins.RefreshAsync();
@@ -928,16 +921,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ClosePluginWindowsRequested?.Invoke(this, hostId);
     }
 
-    /// <summary>
-    /// The context of a plugin page: the host's data and dialogs, and Start 30-day trial through the Settings card's view model
-    /// (the card shows the new state, the plugin list and task catalog follow its LicenseChanged).
-    /// </summary>
+    /// <summary>The context of a plugin page: the host's data and dialogs.</summary>
     private CorePluginClientContext NewPluginContext(string pluginId) =>
         new(_api, pluginId, Devices.ToolbarContext, _liveVideo, _settings, PluginOn, id => _packages?.LicenseOf(id),
             isAdmin: () => Session.IsAdmin,
-            startTrial: _license is { } license
-                ? license.StartTrialFromPageAsync
-                : async ct => Licensing.LicenseViewModel.ToInfo(await _api.StartTrialAsync(ct).ConfigureAwait(true)),
             openDevicePage: OpenDevicePageInWebView);
 
     /// <summary>The page of a plugin shown as a tab: its view with its own context, or the error in its place.</summary>
@@ -1186,13 +1173,11 @@ internal sealed class CorePluginClientContext : ICorePluginClientContext, IDispo
 
     public CorePluginClientContext(IOadmApi api, string pluginId, IToolbarContext host, ILiveVideoAccess? liveVideo = null, IClientSettingsStore? settings = null,
         Func<string, bool?>? pluginOn = null, Func<string, Oadm.Sdk.Licensing.PluginLicenseInfo?>? licenseOf = null,
-        Func<bool>? isAdmin = null, Func<CancellationToken, Task<Oadm.Sdk.Licensing.ProLicenseInfo>>? startTrial = null,
-        Func<Guid, string, bool>? openDevicePage = null)
+        Func<bool>? isAdmin = null, Func<Guid, string, bool>? openDevicePage = null)
     {
         _openDevicePage = openDevicePage;
         _licenseOf = licenseOf;
         _isAdmin = isAdmin;
-        _startTrial = startTrial;
         _api = api;
         _pluginId = pluginId;
         _host = host;
@@ -1262,12 +1247,8 @@ internal sealed class CorePluginClientContext : ICorePluginClientContext, IDispo
     public Oadm.Sdk.Licensing.PluginLicenseInfo? LicenseOf(string packageId) => _licenseOf?.Invoke(packageId);
 
     private readonly Func<bool>? _isAdmin;
-    private readonly Func<CancellationToken, Task<Oadm.Sdk.Licensing.ProLicenseInfo>>? _startTrial;
 
     public bool IsAdministrator => _isAdmin?.Invoke() ?? false;
-
-    public Task<Oadm.Sdk.Licensing.ProLicenseInfo> StartProTrialAsync(CancellationToken ct) =>
-        _startTrial?.Invoke(ct) ?? Task.FromException<Oadm.Sdk.Licensing.ProLicenseInfo>(new NotSupportedException("This connection has no license."));
 
     /// <summary>
     /// The stored password of a credential list entry through the Credentials page's call (SettingsService.RevealCredential):

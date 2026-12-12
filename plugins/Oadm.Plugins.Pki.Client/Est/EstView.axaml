@@ -11,7 +11,7 @@
        it) above Profiles left, the enrollments and, only when there are any, the certificates the cameras did not renew in
        time right, as high as the page; one column on narrower pages (EstView.Arrange). Shared controls and theme classes only. -->
   <Panel>
-    <!-- The server does not run (turned off, no OADM PRO, a start that failed): the off state with Turn on (docs/spec/pki.md
+    <!-- The server does not run (turned off, a start that failed): the off state with Turn on (docs/spec/pki.md
          "One plugin"). -->
     <srv:ServerOffStateView DataContext="{Binding Server}" IsVisible="{Binding ShowOffState}" Icon="{DynamicResource Icon.lock}"
                             Text="Cameras get and renew their certificates from OADM by themselves." />

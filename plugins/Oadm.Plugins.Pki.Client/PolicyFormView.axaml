@@ -13,7 +13,7 @@
       <TextBox x:Name="NameBox" Text="{Binding Name}" MaxLength="64" PlaceholderText="{Binding NamePlaceholder}" />
     </ui:FormField>
     <!-- 802.1X server and EST server: the certificate the server shows, from the Certificates list (decision 2026-10-25; OADM
-         makes one for both when OADM PRO becomes active, other ones come from the Certificates tab). -->
+         makes one for both, other ones come from the Certificates tab). -->
     <ui:FormField Label="Certificate" InputWidth="440" Hint="{Binding CertificateHint}" IsVisible="{Binding IsServerKind}">
       <Panel>
         <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding CertificateChoices}" SelectedItem="{Binding Certificate}" IsVisible="{Binding !HasNoCertificates}" />

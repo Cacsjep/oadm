@@ -14,10 +14,9 @@ namespace Oadm.Plugins.Radius;
 /// Core plugin "802.1X server" of the PKI package (docs/spec/radius-server.md): OADM answers the switches as their RADIUS
 /// server and authenticates the cameras on the switch ports with EAP-TLS. The protocol layer is in <c>Protocol/</c> (no
 /// sockets, no host), the server part in <c>Server/</c> (<see cref="RadiusService"/>), the page contract in <c>Api/</c>.
-/// A PRO part of PKI (docs/spec/pki.md "One plugin"): the core plugin always runs, the server only while it is turned on and
-/// OADM PRO is active (<see cref="ServerSwitch{TService}"/>); the server checks the license again on every request. Its
-/// rules are PKI's policies (<see cref="PolicyStore"/>, in process): a new server gets the default policies of the 802.1X
-/// kinds once, at the first start (<see cref="RadiusPolicies.DefaultPolicies"/>). Events: "Device authenticated",
+/// A part of PKI (docs/spec/pki.md "One plugin"): the core plugin always runs, the server only while it is turned on
+/// (<see cref="ServerSwitch{TService}"/>). Its rules are PKI's policies (<see cref="PolicyStore"/>, in process): a new
+/// server gets the default policies of the 802.1X kinds once, at the first start (<see cref="RadiusPolicies.DefaultPolicies"/>). Events: "Device authenticated",
 /// "Authentication failed".
 /// </summary>
 public sealed class RadiusPlugin : ICorePlugin, ICorePluginDownloads, IEventSource, IAsyncDisposable
@@ -54,7 +53,7 @@ public sealed class RadiusPlugin : ICorePlugin, ICorePluginDownloads, IEventSour
 
     public IReadOnlyList<ITaskPlugin> TaskPlugins { get; } = [];
 
-    /// <summary>The running server (null while stopped, turned off or without OADM PRO).</summary>
+    /// <summary>The running server (null while stopped or turned off).</summary>
     public RadiusService? Service => _server?.Service;
 
     /// <summary>The one-time files of the tools' runs (a generated shared secret), in memory only.</summary>
@@ -113,15 +112,14 @@ public sealed class RadiusPlugin : ICorePlugin, ICorePluginDownloads, IEventSour
         // The tags of the 802.1X policies were protected under this plugin until OADM 4.5; PKI protects its policies' tags now.
         ctx.ProtectedTags?.Protect(Array.Empty<string>(), PolicyTexts.TagRefusal, PolicyTexts.TagChangeRefusal);
         await ConvertAsync(ctx, ct).ConfigureAwait(false);
-        var server = new ServerSwitch<RadiusService>(DisplayName, ctx.Settings, ctx.Pro, async token =>
+        var server = new ServerSwitch<RadiusService>(DisplayName, ctx.Settings, async token =>
         {
             await ConvertAsync(ctx, token).ConfigureAwait(false); // PKI was not there at the start: the defaults come with the first server start
             var host = new RadiusHost(
                 ctx.Settings,
                 ctx.Devices,
                 ctx.Network,
-                () => ctx.Services?.Find<IDeviceCertificateAuthority>(),
-                () => ctx.Pro?.IsActive == true)
+                () => ctx.Services?.Find<IDeviceCertificateAuthority>())
             {
                 Sites = ctx.Sites,
                 Events = ctx.Events,

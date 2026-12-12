@@ -74,7 +74,7 @@ public sealed class EstHardwareWriteTests(ITestOutputHelper output)
         var settings = new FakeSettings();
         await settings.SetAsync(EstStore.ConfigKey, EstJson.Serialize(new EstConfig { Profiles = [new EstProfile("https", ProfileUse.Https, 30) { PolicyId = thirtyDays.Id }] }), ct);
         await using var network = new RealNetwork();
-        await using var est = new EstService(new EstHost(settings, devices, network, () => ca, () => true)
+        await using var est = new EstService(new EstHost(settings, devices, network, () => ca)
         {
             LocalAddresses = () => [serverAddress.ToString()],
             HostName = "oadm-test",

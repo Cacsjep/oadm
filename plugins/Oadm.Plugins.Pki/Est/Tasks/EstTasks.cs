@@ -138,7 +138,6 @@ public static class EstTaskIds
     public const int MaxProfilesPerCamera = 2;
 
     public const string NotRunning = "The EST server is off. Turn it on on the EST server page. Nothing was changed.";
-    public const string NoPro = "OADM PRO is not active. Nothing was changed.";
     public const string NoCa = "The PKI has no certificate authority. Create one on the PKI page. Nothing was changed.";
     public const string Dot1xSkipped = "IEEE 802.1X is on: the IEEE 802.1X profile was skipped, so the camera keeps the certificate it uses for network access.";
     public const string Dot1xReplaced = "IEEE 802.1X is on: the IEEE 802.1X profile replaces the certificate the camera uses for network access, as chosen when the task started.";
@@ -206,7 +205,7 @@ public static class EstTaskIds
 }
 
 /// <summary>Common part of the EST tasks: group Security, AXIS OS 12.10+, also at sites (through a relay of the site node).</summary>
-public abstract class EstTaskBase(Func<EstService?> service, Func<bool>? shown = null) : ITaskPlugin
+public abstract class EstTaskBase(Func<EstService?> service) : ITaskPlugin
 {
     public abstract string Id { get; }
 
@@ -218,8 +217,7 @@ public abstract class EstTaskBase(Func<EstService?> service, Func<bool>? shown =
 
     public bool ShowInToolbar => false;
 
-    /// <summary>In the device menu only with OADM PRO (decision 2026-10-25); null (tests): always.</summary>
-    public bool ShowInMenus => shown?.Invoke() ?? true;
+    public bool ShowInMenus => true;
 
     /// <summary>The dialog: the cameras' enrollment profiles, Set up and Remove.</summary>
     public bool RequiresDialog => true;
@@ -264,7 +262,7 @@ public abstract class EstTaskBase(Func<EstService?> service, Func<bool>? shown =
 /// EST server's profiles (at most two, the uses the camera supports), trusts the OADM CA, signs in with its Axis device
 /// ID, enrolls and renews by itself. Safe to run again: the same set writes nothing.
 /// </summary>
-public sealed class EstSetupTask(Func<EstService?> service, Func<bool>? shown = null) : EstTaskBase(service, shown), ITaskPlugin, ITaskPluginQuery
+public sealed class EstSetupTask(Func<EstService?> service) : EstTaskBase(service), ITaskPlugin, ITaskPluginQuery
 {
     private static readonly TimeSpan EnrollTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
@@ -325,8 +323,8 @@ public sealed class EstSetupTask(Func<EstService?> service, Func<bool>? shown = 
     }
 
     /// <summary>
-    /// From the cached data and the EST server's state only: Set up skips every camera while OADM PRO, the EST server or the CA
-    /// is missing (what the task would refuse), else the cameras with AXIS OS 12.10 or later run; the warnings say what happens
+    /// From the cached data and the EST server's state only: Set up skips every camera while the EST server or the CA is
+    /// missing (what the task would refuse), else the cameras with AXIS OS 12.10 or later run; the warnings say what happens
     /// to cameras with IEEE 802.1X on (cached state, unknown counts as on) and that a late clock refuses. Remove says what the
     /// cameras lose with each profile, as the dialog's confirmation.
     /// </summary>
@@ -352,7 +350,6 @@ public sealed class EstSetupTask(Func<EstService?> service, Func<bool>? shown = 
         }
 
         var refusal = est is null ? EstTaskIds.NotRunning
-            : !est.ProActive ? EstTaskIds.NoPro
             : est.Authority is not { IsReady: true } ? EstTaskIds.NoCa
             : null;
         if (refusal is not null)
@@ -402,11 +399,7 @@ public sealed class EstSetupTask(Func<EstService?> service, Func<bool>? shown = 
         IReadOnlyList<(string Alias, string Pem, string Fingerprint)>? radiusCas = null;
         var (est, chain, profiles, address) = await ctx.StepAsync(EstTaskIds.CheckStep, async step =>
         {
-            var est = Service ?? throw new InvalidOperationException(ctx.Pro?.IsActive == true ? EstTaskIds.NotRunning : EstTaskIds.NoPro);
-            if (!est.ProActive)
-            {
-                throw new InvalidOperationException(EstTaskIds.NoPro);
-            }
+            var est = Service ?? throw new InvalidOperationException(EstTaskIds.NotRunning);
 
             if (est.Authority is not { IsReady: true } ca)
             {
@@ -1200,7 +1193,7 @@ public sealed class EstSetupTask(Func<EstService?> service, Func<bool>? shown = 
         var est = Service;
         if (est is null && present.Any(p => EstTaskIds.IsOadm(p.Id)))
         {
-            throw new InvalidOperationException(ctx.Pro?.IsActive == true ? EstTaskIds.NotRunning : EstTaskIds.NoPro); // it has to stop the renewal check of their certificates
+            throw new InvalidOperationException(EstTaskIds.NotRunning); // it has to stop the renewal check of their certificates
         }
 
         await ctx.StepAsync(EstTaskIds.RemoveStep, async step =>

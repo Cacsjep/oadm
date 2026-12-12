@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "minSdkVersion": "0.15.0",
   "displayName": "PKI",
-  "description": "Issues device certificates for HTTPS and IEEE 802.1X. 802.1X and EST servers need OADM PRO.",
+  "description": "Issues device certificates for HTTPS and IEEE 802.1X.",
   "alwaysOn": true,
   "siteSupport": "full",
   "sitePorts": [

@@ -31,7 +31,6 @@ public sealed class ServerTests : IAsyncLifetime
     private X509Certificate2 _intermediate = null!;
     private X509Certificate2 _deviceId = null!;
     private EstService _service = null!;
-    private bool _pro = true;
     private Oadm.Plugins.Pki.Policies.PolicyStore? _policies; // PKI's policies (null: no PKI: nothing signs in)
 
     public async Task InitializeAsync()
@@ -43,7 +42,7 @@ public sealed class ServerTests : IAsyncLifetime
         _intermediate = TestPki.Intermediate(_root, "Device ID Intermediate");
         _deviceId = TestPki.DeviceId(_intermediate, Serial);
         _devices.List.Add(new FakeDevice { Serial = Serial, Address = "10.0.0.48", HostName = "cam-entrance" });
-        _service = new EstService(new EstHost(_settings, _devices, _network, () => _ca, () => _pro)
+        _service = new EstService(new EstHost(_settings, _devices, _network, () => _ca)
         {
             DeviceIds = new AxisDeviceId([X509CertificateLoader.LoadCertificate(_root.RawData)]),
             HandshakeTimeout = RealHandshake, // real TLS on the system clock: never the 10 s of production on a busy runner
@@ -531,16 +530,11 @@ public sealed class ServerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Unknown_paths_and_profiles_look_the_same_and_without_pro_or_ca_nothing_is_issued()
+    public async Task Unknown_paths_and_profiles_look_the_same()
     {
         Assert.Equal(404, (await SendAsync("GET", "/.well-known/est/nope/cacerts", null)).Status);
         Assert.Equal(404, (await SendAsync("GET", "/.well-known/est/https/csrattrs", null)).Status);
         Assert.Equal(404, (await SendAsync("GET", "/index.html", null)).Status);
-
-        _pro = false;
-        var noPro = await SendAsync("GET", "/.well-known/est/https/cacerts", null);
-        Assert.Equal((503, EstRefusals.NotPro), (noPro.Status, noPro.Body.Trim()));
-        Assert.Equal(EstRefusals.NotPro, _service.GetState().StatusText);
     }
 
     [Fact]

@@ -214,7 +214,7 @@ public sealed partial class PkiService
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Tells the open pages to read the policies again (also when OADM PRO starts or ends: its policies show or hide).</summary>
+    /// <summary>Tells the open pages to read the policies again.</summary>
     public void PublishPolicies() => _events?.Publish(PolicyMethods.Topic, "{}", PluginEventAudience.AllDevices);
 
     private void OnPoliciesChanged(object? sender, EventArgs e)
@@ -264,7 +264,6 @@ public sealed partial class PkiService
             Sites = [.. (_sites?.List ?? []).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Select(s => new PolicySite(s.Id, s.Name))],
             Tags = Policies.TagChoices(devices),
             MayManage = mayManage && !unreadable, // nothing can be saved over a list that cannot be read
-            Pro = IsPro(),
             Dot1xServerIssuer = ServerIssuerChain(PolicyKinds.Dot1xServer) is { Count: > 0 } issuer
                 ? Authorities().FirstOrDefault(a => a.Certificates.Count > 0 && a.Certificates[0].AsSpan().SequenceEqual(issuer[0]))?.Name ?? CommonNameOf(issuer[0])
                 : null,

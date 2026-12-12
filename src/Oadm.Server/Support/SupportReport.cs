@@ -9,14 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 using Oadm.Contracts.Logging;
 using Oadm.Core.Devices;
-using Oadm.Core.Licensing;
 using Oadm.Core.Persistence;
 using Oadm.Core.Plugins;
 using Oadm.Core.Settings;
 using Oadm.Core.Sites;
 using Oadm.Core.Tasks;
 using Oadm.Sdk.Formatting;
-using Oadm.Sdk.Licensing;
 using Oadm.Server.Backup;
 using Oadm.Server.Hosting;
 
@@ -25,7 +23,7 @@ namespace Oadm.Server.Support;
 /// <summary>
 /// The support report (Settings page, card Support; docs/spec/settings-backup.md "Support report"): one ZIP with the
 /// server's log files (<c>logs/</c>, newest first up to <see cref="LogArchive.MaxBytes"/>) and <c>summary.txt</c> (versions,
-/// system, folders, counts of devices, tags, rules, tasks, plugins, sites, the license state and the server settings).
+/// system, folders, counts of devices, tags, rules, tasks, plugins, sites and the server settings).
 /// Never a secret: no passwords, credentials, keys, license key text, no database file. The summary lists no device addresses
 /// or serial numbers; the logs, copied as they are, name devices by address and serial number.
 /// Made in <c>&lt;datafolder&gt;/support</c>; the caller deletes it after the download, leftovers go after 30 minutes.
@@ -36,7 +34,6 @@ public sealed class SupportReport(
     IDbContextFactory<OadmDbContext> dbFactory,
     DeviceRepository devices,
     PluginRegistry plugins,
-    ProLicense license,
     BackupManager backups,
     ServerRunMode runMode,
     TimeProvider time,
@@ -198,15 +195,6 @@ public sealed class SupportReport(
         foreach (var error in plugins.Errors)
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"  Not loaded: {error.Source}: {error.Message}");
-        }
-
-        Head("OADM PRO license");
-        var pro = license.Current;
-        Line("State", pro.Status == ProLicenseStatus.None ? pro.Reason : $"{pro.Status}: {pro.Reason}");
-        if (pro.Status != ProLicenseStatus.None)
-        {
-            Line("Plan", pro.Plan);
-            Line("Trial", pro.IsTrial ? "yes" : "no");
         }
 
         Head("Backups");

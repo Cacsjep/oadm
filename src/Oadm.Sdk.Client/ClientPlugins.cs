@@ -339,19 +339,19 @@ public interface ICorePluginClientContext
     }
 
     /// <summary>
-    /// Whether the user is an administrator (SDK 0.4.0), e.g. to offer Start 30-day trial (<see cref="StartProTrialAsync"/>);
-    /// others see who can. Changes come with PermissionsChanged. Default (older hosts): false.
+    /// Whether the user is an administrator (SDK 0.4.0); others see who can. Changes come with PermissionsChanged. Default
+    /// (older hosts): false.
     /// </summary>
     bool IsAdministrator => false;
 
     /// <summary>
-    /// Starts the server's 30-day OADM PRO trial (SDK 0.4.0; administrators, once per server, docs/spec/licensing.md) and
-    /// returns the new state; the host refreshes its plugin list and Settings card, the server raises <c>IProLicense.Changed</c>
-    /// for the server parts. Offer it only while <see cref="Oadm.Sdk.Licensing.ProLicenseInfo.TrialAvailable"/>. Throws with
-    /// the server's reason ("The trial was already used on this server."). Default (older hosts): NotSupportedException.
+    /// Kept for plugins built against an older SDK: OADM PRO and its trial were removed in OADM 5.5, every plugin is free.
+    /// Returns the active state and changes nothing.
     /// </summary>
-    Task<Oadm.Sdk.Licensing.ProLicenseInfo> StartProTrialAsync(CancellationToken ct) =>
-        Task.FromException<Oadm.Sdk.Licensing.ProLicenseInfo>(new NotSupportedException("This version of OADM cannot start the trial here."));
+#pragma warning disable CS0618 // The compatibility member returns the compatibility type.
+    [Obsolete("OADM PRO was removed in OADM 5.5: every plugin is free. Returns the active state and changes nothing.")]
+    Task<Oadm.Sdk.Licensing.ProLicenseInfo> StartProTrialAsync(CancellationToken ct) => Task.FromResult(Oadm.Sdk.Licensing.ProLicenseInfo.Active);
+#pragma warning restore CS0618
 
     /// <summary>
     /// SDK 0.15.0: the stored password of one credential list entry (an id of <c>IDeviceAutoAdd.ListCredentialsAsync</c>), for

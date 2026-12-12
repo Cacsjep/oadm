@@ -13,13 +13,11 @@ using Oadm.Client.Api;
 using Oadm.Client.Backup;
 using Oadm.Client.Controls;
 using Oadm.Client.Dialogs;
-using Oadm.Client.Licensing;
 using Oadm.Client.Settings;
 using Oadm.Client.Shell;
 using Oadm.Client.Support;
 using Oadm.Contracts.V1;
 using Oadm.Sdk.Client.Controls;
-using Oadm.Sdk.Licensing;
 
 namespace Oadm.Client.Tests;
 
@@ -257,10 +255,8 @@ public sealed class SettingsPageTests
             Assert.False(page.Card("Backup file").IsVisible);
             Assert.False(page.Expander("Backups on the server").IsVisible);
             Assert.False(page.Group("Support").IsVisible);
-            Assert.True(page.Expander("OADM PRO").IsEffectivelyVisible);
-            Assert.False(page.Card("License key").IsVisible);
-            Assert.Contains(page.Card("Try OADM PRO for 30 days").GetVisualDescendants().OfType<TextBlock>(),
-                t => t.IsEffectivelyVisible && t.Text == ProLicenseTexts.TrialAdminLine);
+            Assert.Contains(page.Card("Server ID").GetVisualDescendants().OfType<SelectableTextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text == FakeOadmApi.FakeServerId);
             page.Capture("settings-page-operator", height: 1500);
             return true;
         }, CancellationToken.None);
@@ -413,7 +409,7 @@ public sealed class SettingsPageTests
 
         public FakeOadmApi Api { get; }
 
-        /// <summary>The dialogs of the page's backup, license and support parts.</summary>
+        /// <summary>The dialogs of the page's backup and support parts.</summary>
         public IDialogService Dialogs { get; }
 
         public SettingsViewModel Vm { get; }
@@ -442,7 +438,7 @@ public sealed class SettingsPageTests
             var dialogs = Substitute.For<IDialogService>();
             var backup = new BackupViewModel(api, dialogs);
             var vm = new SettingsViewModel(fixture.Api, connection, NullLogger<SettingsViewModel>.Instance, session, ui: new Infrastructure.ImmediateUiDispatcher(),
-                backup: backup, license: new LicenseViewModel(api, dialogs, session: session),
+                backup: backup,
                 support: new SupportViewModel(api, dialogs, Path.GetTempPath()), devices: fixture.Store); // every part, as the app builds the page
             await vm.LoadAsync();
             var window = new Window { Width = 1100, Height = 1000, Content = new SettingsView { DataContext = vm, Margin = new Thickness(24) } };

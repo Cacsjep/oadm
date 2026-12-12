@@ -5,7 +5,6 @@ using Grpc.Core;
 using Oadm.Contracts.Updates;
 using Oadm.Server.Auth;
 using Oadm.Server.Files;
-using Oadm.Server.Licensing;
 using Oadm.Server.Plugins;
 
 using static Oadm.Server.Tools.ToolSchema;
@@ -14,7 +13,7 @@ using Proto = Oadm.Contracts.V1;
 
 namespace Oadm.Server.Tools;
 
-/// <summary>What a license preview fixed: the change (import, remove, trial) and, for a plugin, its package.</summary>
+/// <summary>What a plugin license preview fixed: the change (set, remove) and the plugin's package.</summary>
 internal sealed record PlannedLicenseChange(string Change, string? PackageId = null);
 
 /// <summary>A plugin turned on or off.</summary>
@@ -24,19 +23,14 @@ internal sealed record PlannedPluginSwitch(string PackageId, string Name, bool E
 internal sealed record PlannedAddOnChange(string Change, string AddOnId, string Name, string? FileId = null);
 
 /// <summary>
-/// The administration of license and plugins (docs/spec/mcp.md "Administration", decision 2026-11-15: agents do what an
-/// administrator does in the client): the OADM PRO license (import with the key through the secret channel, remove, the trial),
-/// the license of a commercial plugin, plugins on and off, and the optional plugins (install from an upload link's ZIP, take
-/// back, remove, the restart a waiting update needs). Every change is a preview and a run through <c>LicenseService</c> and
-/// <c>PluginService</c> as the caller, so the Administrator rule, the checks (the add-on's built-in SHA-256) and the audit
-/// are the client's. No answer holds a license key, a customer or the server ID (only the activation link names it).
+/// The administration of plugins (docs/spec/mcp.md "Administration", decision 2026-11-15: agents do what an administrator
+/// does in the client): the license of a commercial plugin (the key through the secret channel), plugins on and off, and the
+/// optional plugins (install from an upload link's ZIP, take back, remove, the restart a waiting update needs). Every change
+/// is a preview and a run through <c>PluginService</c> as the caller, so the Administrator rule, the checks (the add-on's
+/// built-in SHA-256) and the audit are the client's. No answer holds a license key, a customer or the server ID.
 /// </summary>
 internal static class AdminTools
 {
-    public static readonly string LicensePath = ServerStatusTool.LicensePath;
-    public static readonly string ImportLicensePath = InProcessCalls.PathOf(Proto.LicenseService.Descriptor, "ImportLicense");
-    public static readonly string RemoveLicensePath = InProcessCalls.PathOf(Proto.LicenseService.Descriptor, "RemoveLicense");
-    public static readonly string StartTrialPath = InProcessCalls.PathOf(Proto.LicenseService.Descriptor, "StartTrial");
     public static readonly string PackagesPath = ServerStatusTool.PackagesPath;
     public static readonly string SetEnabledPath = InProcessCalls.PathOf(Proto.PluginService.Descriptor, "SetPackageEnabled");
     public static readonly string SetPackageLicensePath = InProcessCalls.PathOf(Proto.PluginService.Descriptor, "SetPackageLicense");
@@ -47,16 +41,11 @@ internal static class AdminTools
     public static readonly string RemoveAddOnPath = InProcessCalls.PathOf(Proto.PluginService.Descriptor, "RemoveAddOn");
     public static readonly string RestartAddOnsPath = InProcessCalls.PathOf(Proto.PluginService.Descriptor, "RestartForAddOns");
 
-    /// <summary>The page where a bought license is activated for a server (Activate license in the OADM PRO row of the Settings page).</summary>
-    public const string ActivatePage = "https://oadm.app/activate/?server=";
-
     public const string UnknownPlugin = "No plugin has this id. See them with oadm_server_status.";
     public const string UnknownAddOn = "No optional plugin has this id. See them with oadm_plugins_optional.";
     public const string AlwaysOn = "This plugin is part of OADM and cannot be turned off.";
-    public const string NeedsPro = "This plugin needs OADM PRO. Import a license or start the trial first.";
     public const string NoLicenseNeeded = "This plugin is free and needs no license.";
     public const string NoPluginLicense = "This plugin has no license to remove.";
-    public const string NoKey = "No license key is imported.";
     public const string SendZip = "Send the plugin's ZIP with oadm_files_upload_link first and pass its file_id.";
 
     /// <summary>The license key's slot: a key is one line of about 500 characters, a .oadmlicense file at most 16 KB.</summary>
@@ -64,74 +53,6 @@ internal static class AdminTools
 
     public static IEnumerable<OadmTool> Create(ToolHandles handles)
     {
-        // ---- OADM PRO ----
-
-        yield return Preview(
-            "oadm_license_import_preview",
-            "Preview importing a license",
-            "Shows the OADM PRO license now; nothing is changed. The user enters the license key through the secret channel, then call oadm_license_import_run with the handle.",
-            Object(null, []),
-            [.. LicenseOutput(), P("activate_url", Out("string", "Where a bought license is activated for this server.")), .. ToolSecretAnswers.OutputProperties()],
-            ["status", "text", "plan", "license_expires", "trial", "has_key", "activate_url", "needs_secrets", "secret_links"],
-            "oadm_license_import_run",
-            [LicensePath, ImportLicensePath],
-            call => LicenseImportPreviewAsync(call, handles));
-
-        yield return Run(
-            "oadm_license_import_run",
-            "Import a license",
-            "Checks and stores the license key the user entered; it applies at once.",
-            "oadm_license_import_preview",
-            LicenseOutput(),
-            ["status", "text", "plan", "license_expires", "trial"],
-            [ImportLicensePath],
-            call => LicenseRunAsync(call, handles, "import"),
-            destructive: true); // the key imported before is replaced
-
-        yield return Preview(
-            "oadm_license_remove_preview",
-            "Preview removing the license",
-            "Shows the OADM PRO license that would be removed; nothing is changed. Then call oadm_license_remove_run with the handle.",
-            Object(null, []),
-            [.. LicenseOutput(), P("has_key", Out("boolean", "A license key is imported."))],
-            ["status", "text", "plan", "license_expires", "trial", "has_key"],
-            "oadm_license_remove_run",
-            [LicensePath, RemoveLicensePath],
-            call => LicenseRemovePreviewAsync(call, handles));
-
-        yield return Run(
-            "oadm_license_remove_run",
-            "Remove the license",
-            "Removes the imported license key. A running trial stays.",
-            "oadm_license_remove_preview",
-            LicenseOutput(),
-            ["status", "text", "plan", "license_expires", "trial"],
-            [RemoveLicensePath],
-            call => LicenseRunAsync(call, handles, "remove"),
-            destructive: true);
-
-        yield return Preview(
-            "oadm_license_trial_preview",
-            "Preview starting the trial",
-            "Says whether the 30-day trial of OADM PRO can start on this server (once per server); nothing is changed. Then call oadm_license_trial_run with the handle.",
-            Object(null, []),
-            [.. LicenseOutput(), P("trial_available", Out("boolean", "The trial can start now."))],
-            ["status", "text", "plan", "license_expires", "trial", "trial_available"],
-            "oadm_license_trial_run",
-            [LicensePath, StartTrialPath],
-            call => TrialPreviewAsync(call, handles));
-
-        yield return Run(
-            "oadm_license_trial_run",
-            "Start the trial",
-            "Starts the 30-day trial of OADM PRO. It runs once per server.",
-            "oadm_license_trial_preview",
-            LicenseOutput(),
-            ["status", "text", "plan", "license_expires", "trial"],
-            [StartTrialPath],
-            call => LicenseRunAsync(call, handles, "trial"),
-            destructive: false); // it only adds
-
         // ---- plugins ----
 
         yield return Preview(
@@ -332,16 +253,6 @@ internal static class AdminTools
             Idempotent = false,
         };
 
-    private static IEnumerable<KeyValuePair<string, JsonObject>> LicenseOutput() =>
-    [
-        P("status", Out("string", "None, Active, Expired, WrongServer or Invalid.")),
-        P("text", Out("string", "What it means, as the OADM PRO row of the Settings page says it.")),
-        P("plan", Out("string", "The plan; empty without one.")),
-        P("license_expires", Out("string", "When it ends (yyyy-MM-dd); empty: never or no license.")),
-        P("trial", Out("boolean", "A trial.")),
-        P("has_key", Out("boolean", "A license key is imported.")),
-    ];
-
     private static IEnumerable<KeyValuePair<string, JsonObject>> PluginLicenseOutput() =>
     [
         P("plugin_id", Out("string", "The plugin id.")),
@@ -357,81 +268,6 @@ internal static class AdminTools
         return answer;
     }
 
-    // ---- OADM PRO ----
-
-    private static Task<Proto.ProLicenseState> LicenseAsync(ToolCall call) =>
-        call.CallAsync<LicenseGrpcService, Proto.Empty, Proto.ProLicenseState>(LicensePath, new Proto.Empty(), (s, r, c) => s.GetLicense(r, c));
-
-    private static JsonObject LicenseJson(Proto.ProLicenseState license) => new()
-    {
-        ["status"] = license.Status switch
-        {
-            Proto.ProLicenseStatus.ProLicenseActive => "Active",
-            Proto.ProLicenseStatus.ProLicenseExpired => "Expired",
-            Proto.ProLicenseStatus.ProLicenseWrongServer => "WrongServer",
-            Proto.ProLicenseStatus.ProLicenseInvalid => "Invalid",
-            _ => "None",
-        },
-        ["text"] = license.Reason,
-        ["plan"] = license.Plan,
-        ["license_expires"] = license.Expires,
-        ["trial"] = license.Trial,
-        ["has_key"] = license.HasKey,
-    };
-
-    private static async Task<JsonObject> LicenseImportPreviewAsync(ToolCall call, ToolHandles handles)
-    {
-        var license = await LicenseAsync(call).ConfigureAwait(false);
-        var answer = LicenseJson(license);
-        answer["activate_url"] = ActivatePage + Uri.EscapeDataString(license.ServerId);
-        List<string> warnings = ["OADM checks the key at the run: it must be an active OADM PRO license for this server."];
-        if (license.HasKey)
-        {
-            warnings.Add("The new key replaces the license key imported now.");
-        }
-
-        ToolChanges.WithHandle(answer, call, handles, "oadm_license_import_run", new PlannedLicenseChange("import"), warnings);
-        ToolSecretAnswers.Declare(call, answer, answer["handle"]!.GetValue<string>(), "oadm_license_import_run", [LicenseKey]);
-        return answer;
-    }
-
-    private static async Task<JsonObject> LicenseRemovePreviewAsync(ToolCall call, ToolHandles handles)
-    {
-        var license = await LicenseAsync(call).ConfigureAwait(false);
-        var answer = LicenseJson(license);
-        return ToolChanges.WithHandle(answer, call, handles, "oadm_license_remove_run", license.HasKey ? new PlannedLicenseChange("remove") : null,
-            license.HasKey ? ["PRO plugins and the 802.1X and EST servers stop unless the trial runs."] : [NoKey]);
-    }
-
-    private static async Task<JsonObject> TrialPreviewAsync(ToolCall call, ToolHandles handles)
-    {
-        var license = await LicenseAsync(call).ConfigureAwait(false);
-        var answer = LicenseJson(license);
-        answer.Remove("has_key");
-        answer["trial_available"] = license.TrialAvailable;
-        var refusal = license.Status == Proto.ProLicenseStatus.ProLicenseActive ? "OADM PRO is already active." : "The trial was already used on this server.";
-        return ToolChanges.WithHandle(answer, call, handles, "oadm_license_trial_run", license.TrialAvailable ? new PlannedLicenseChange("trial") : null,
-            license.TrialAvailable ? ["The trial runs 30 days and starts only once per server."] : [refusal]);
-    }
-
-    private static async Task<JsonObject> LicenseRunAsync(ToolCall call, ToolHandles handles, string change)
-    {
-        var plan = ToolChanges.Take<PlannedLicenseChange>(call, handles);
-        if (plan.Change != change)
-        {
-            throw new ToolException(AreaListing.PreviewEnded, [new ToolFieldError("handle", AreaListing.PreviewEnded)]);
-        }
-
-        var state = change switch
-        {
-            "import" => await call.CallAsync<LicenseGrpcService, Proto.ImportLicenseRequest, Proto.ProLicenseState>(ImportLicensePath,
-                new Proto.ImportLicenseRequest { License = call.Secret(LicenseKey.Name) ?? string.Empty }, (s, r, c) => s.ImportLicense(r, c)).ConfigureAwait(false),
-            "remove" => await call.CallAsync<LicenseGrpcService, Proto.Empty, Proto.ProLicenseState>(RemoveLicensePath, new Proto.Empty(), (s, r, c) => s.RemoveLicense(r, c)).ConfigureAwait(false),
-            _ => await call.CallAsync<LicenseGrpcService, Proto.Empty, Proto.ProLicenseState>(StartTrialPath, new Proto.Empty(), (s, r, c) => s.StartTrial(r, c)).ConfigureAwait(false),
-        };
-        return LicenseJson(state);
-    }
-
     // ---- plugins ----
 
     private static async Task<Proto.PluginPackageInfo> PackageAsync(ToolCall call, string id, Action<Proto.PluginPackageList>? withList = null)
@@ -445,16 +281,10 @@ internal static class AdminTools
     private static async Task<JsonObject> EnablePreviewAsync(ToolCall call, ToolHandles handles)
     {
         var enabled = call.Flag("enabled") ?? false;
-        var proActive = false;
-        var package = await PackageAsync(call, call.Text("plugin_id")!, l => proActive = l.ProActive).ConfigureAwait(false);
+        var package = await PackageAsync(call, call.Text("plugin_id")!).ConfigureAwait(false);
         if (!enabled && package.AlwaysOn)
         {
             throw new ToolException(AlwaysOn, [new ToolFieldError("enabled", AlwaysOn)]);
-        }
-
-        if (enabled && package.Pro && !proActive)
-        {
-            throw new ToolException(NeedsPro, [new ToolFieldError("enabled", NeedsPro)]);
         }
 
         var answer = new JsonObject

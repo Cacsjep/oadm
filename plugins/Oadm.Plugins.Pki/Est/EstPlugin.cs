@@ -10,16 +10,15 @@ using Oadm.Sdk.Plugins;
 namespace Oadm.Plugins.Est;
 
 /// <summary>
-/// Core plugin "EST server" of the PKI package, a PRO part of PKI (docs/spec/est-server.md, docs/spec/pki.md "One plugin"):
+/// Core plugin "EST server" of the PKI package, a part of PKI (docs/spec/est-server.md, docs/spec/pki.md "One plugin"):
 /// an RFC 7030 EST server for the cameras' own EST clients, signing with the OADM CA of PKI (<see cref="IDeviceCertificateAuthority"/>
 /// through the plugin services). The core plugin always runs (PKI is always on); the server itself runs only while it is
-/// turned on and OADM PRO is active (<see cref="ServerSwitch{TService}"/>), and checks the license again on every request.
+/// turned on (<see cref="ServerSwitch{TService}"/>).
 /// Page backend methods: <see cref="EstMethods"/>; events: Certificate enrolled, Enrollment refused.
 /// </summary>
 public sealed class EstPlugin : ICorePlugin, IEventSource, IAsyncDisposable
 {
     private volatile ServerSwitch<EstService>? _server;
-    private volatile Oadm.Sdk.Licensing.IProLicense? _pro;
 
     public string Id => EstPluginInfo.PluginId;
 
@@ -31,13 +30,13 @@ public sealed class EstPlugin : ICorePlugin, IEventSource, IAsyncDisposable
 
     public EstPlugin()
     {
-        TaskPlugins = [new Tasks.EstSetupTask(() => _server?.Service, () => _pro?.IsActive == true)];
+        TaskPlugins = [new Tasks.EstSetupTask(() => _server?.Service)];
     }
 
-    /// <summary>"Certificate enrollment" (device context menu, Security): set up, or remove profiles; only with OADM PRO.</summary>
+    /// <summary>"Certificate enrollment" (device context menu, Security): set up, or remove profiles.</summary>
     public IReadOnlyList<ITaskPlugin> TaskPlugins { get; }
 
-    /// <summary>The running server (null while stopped, turned off or without OADM PRO).</summary>
+    /// <summary>The running server (null while stopped or turned off).</summary>
     public EstService? Service => _server?.Service;
 
     /// <summary>Turn on / Turn off of the server (null while the core plugin is stopped).</summary>
@@ -78,17 +77,15 @@ public sealed class EstPlugin : ICorePlugin, IEventSource, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(ctx);
         await StopAsync(ct).ConfigureAwait(false);
-        _pro = ctx.Pro;
         await FollowPoliciesAsync(ctx, ct).ConfigureAwait(false);
-        var server = new ServerSwitch<EstService>(EstPluginInfo.DisplayName, ctx.Settings, ctx.Pro, async token =>
+        var server = new ServerSwitch<EstService>(EstPluginInfo.DisplayName, ctx.Settings, async token =>
         {
             await FollowPoliciesAsync(ctx, token).ConfigureAwait(false); // PKI was not there at the start: converted with the first server start
             var service = new EstService(new EstHost(
                 ctx.Settings,
                 ctx.Devices,
                 ctx.Network,
-                () => ctx.Services?.Find<IDeviceCertificateAuthority>(),
-                () => ctx.Pro?.IsActive == true)
+                () => ctx.Services?.Find<IDeviceCertificateAuthority>())
             {
                 Events = ctx.Events,
                 Records = ctx.Records ?? throw new InvalidOperationException("The EST server needs OADM 4.1 or later."),
@@ -213,7 +210,7 @@ public sealed class EstPlugin : ICorePlugin, IEventSource, IAsyncDisposable
     /// <summary>The refusal of a page method while the server does not run (the page shows only Turn on then).</summary>
     public const string NotRunning = "The EST server plugin is not running.";
 
-    /// <summary>Turn on (OADM PRO only), Turn off and the switch's state.</summary>
+    /// <summary>Turn on, Turn off and the switch's state.</summary>
     private async Task<string?> InvokeSwitchAsync(string method, CancellationToken ct)
     {
         var server = _server ?? throw new InvalidOperationException(NotRunning);

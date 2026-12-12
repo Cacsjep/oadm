@@ -227,7 +227,6 @@ internal sealed class PkiHarness : IAsyncDisposable
         IReadOnlyList<IDeviceInfo>? devices = null,
         IEventPublisher? publisher = null,
         FakeSites? sites = null,
-        bool pro = true,
         TimeSpan? webServerSettle = null,
         string? dataDirectory = null)
     {
@@ -247,7 +246,6 @@ internal sealed class PkiHarness : IAsyncDisposable
             DataFolder = dataDirectory,
         };
         await plugin.StartAsync(core, CancellationToken.None);
-        plugin.Service!.IsPro = () => pro; // the PRO servers' policies show (the license itself, and what it starts, is tested apart)
         if (waitForDefault)
         {
             await plugin.Service!.Background;

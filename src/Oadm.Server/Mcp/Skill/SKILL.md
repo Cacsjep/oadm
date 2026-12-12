@@ -46,7 +46,7 @@ have the fact, and say why.
 | DHCP | `oadm_dhcp_status`, `oadm_dhcp_leases` |
 | Hardening | `oadm_hardening_results` |
 | Device configuration: settings, its action rules, stream profiles | `oadm_config_parameters`, `oadm_config_action_rules`, `oadm_config_stream_profiles` |
-| Server, license, plugins | `oadm_server_info`, `oadm_server_status`, `oadm_settings_get` |
+| Server, plugins | `oadm_server_info`, `oadm_server_status`, `oadm_settings_get` |
 | How OADM works | `oadm_docs_search` |
 
 A plugin tool is listed only while its plugin is on. A page tool that answers nothing read yet (applications, SD cards,
@@ -124,15 +124,15 @@ More changes, each a preview and a run like the others:
 - Sites: `oadm_sites_rename_preview`, see [Sites](sites.md) for bind, replace and remove. Vulnerability list:
   `oadm_vulnerabilities_update_preview`.
 - Server settings (administrators): `oadm_settings_get` first, then `oadm_settings_set_preview` with only the fields to
-  change; MCP `oadm_mcp_set_preview` (your own connection may drop), the Assistant `oadm_assistant_settings_preview`, the
-  PRO trial `oadm_license_trial_preview`. Show every old and new value and every warning; a new listen URL can cut clients
+  change; MCP `oadm_mcp_set_preview` (your own connection may drop), the Assistant `oadm_assistant_settings_preview`.
+  Show every old and new value and every warning; a new listen URL can cut clients
   off at the next restart.
 - Devices: Trust new certificate `oadm_devices_certificate_trust_preview` (the user compares both fingerprints first),
   Delete all devices `oadm_devices_remove_all_preview`.
 - Camera: read `oadm_devices_optics` or `oadm_devices_ptz` first, then `oadm_devices_optics_preview` (zoom, focus) or
   `oadm_devices_ptz_preview` (home, preset, zoom, center). The camera moves: say so. RTSP port: `oadm_devices_rtsp_port_preview`.
-- Administration (an Administrator key): license `oadm_license_import_preview`, `oadm_license_trial_preview`; plugins
-  `oadm_plugins_enable_preview`, `oadm_plugins_license_preview`; optional plugins `oadm_plugins_optional` and
+- Administration (an Administrator key): plugins `oadm_plugins_enable_preview`, a commercial plugin's license
+  `oadm_plugins_license_preview`; optional plugins `oadm_plugins_optional` and
   `oadm_plugins_optional_install_preview` with the ZIP of an upload link; backups `oadm_backups`,
   `oadm_backups_schedule_preview`, `oadm_backups_create_preview`, `oadm_backups_restore_preview`; `oadm_support_report`;
   a new version `oadm_update_check`, then `oadm_update_install_preview`. A restore, a restart or an update disconnects you:

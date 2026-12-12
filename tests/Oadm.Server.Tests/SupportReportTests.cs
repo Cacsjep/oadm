@@ -3,16 +3,11 @@ using System.Text;
 
 using Grpc.Core;
 
-using Microsoft.Extensions.DependencyInjection;
 
 using Oadm.Contracts.Logging;
 using Oadm.Core.Auth;
 using Oadm.Core.Devices;
-using Oadm.Core.Licensing;
-using Oadm.Core.Plugins;
 using Oadm.Core.Security;
-using Oadm.Core.Settings;
-using Oadm.Sdk.Licensing;
 using Oadm.Sdk.Plugins;
 using Oadm.Server.Backup;
 using Oadm.Server.Support;
@@ -25,19 +20,13 @@ namespace Oadm.Server.Tests;
 /// <summary>SupportService: the support report holds the server's logs and a summary, never a secret; administrators only, audited.</summary>
 public sealed class SupportReportTests
 {
-    private static readonly (string PrivateKeyPem, string PublicKey) Key = LicenseFile.CreateKeys();
-
     private const string DevicePassword = "Device-Secret-7f3c";
     private const string ListPassword = "List-Secret-91ab";
     private const string BackupPassword = "Backup-Secret-55de";
     private const string DeviceAddress = "10.98.76.54";
     private const string DeviceSerial = "B8A44FABCDEF";
 
-    private static Task<TestServerHost> StartAsync() =>
-        TestServerHost.StartAsync(configureServices: services => services.AddSingleton(sp => new ProLicense(
-            sp.GetRequiredService<ServerSettingsStore>(),
-            () => sp.GetRequiredService<PluginLicenses>().ServerId,
-            publicKeys: [Key.PublicKey])));
+    private static Task<TestServerHost> StartAsync() => TestServerHost.StartAsync();
 
     private static async Task<(string Name, Dictionary<string, string> Entries)> DownloadAsync(CallInvoker invoker)
     {
@@ -79,13 +68,11 @@ public sealed class SupportReportTests
         await File.WriteAllTextAsync(Path.Combine(logs, "oadm-server-20261020.log"), "2026-10-20 09:00:00.000 +02:00 [INF] Oadm.Server: older\n");
         await File.WriteAllTextAsync(Path.Combine(logs, "oadm-server-20261021.log"), "2026-10-21 09:00:00.000 +02:00 [INF] Oadm.Server: newer\n");
 
-        // Secrets the report must never carry: a device password, the credential list, the backup password, the license key.
+        // Secrets the report must never carry: a device password, the credential list, the backup password.
         var device = await host.Get<DeviceRepository>().AddAsync(new Device { Serial = DeviceSerial, Address = DeviceAddress, Model = "P3265-V", FirmwareVersion = "12.11.77" }, CancellationToken.None);
         await host.Get<CredentialStore>().SetAsync(device.Id, "root", DevicePassword, CancellationToken.None);
         await host.Get<CredentialListStore>().AddAsync("service", ListPassword, CancellationToken.None);
         await host.Get<BackupManager>().SetScheduleAsync(true, "02:00", 7, BackupPassword, CancellationToken.None);
-        var license = ProLicenseFile.Sign(Key.PrivateKeyPem, host.Get<PluginLicenses>().ServerId, "ACME GmbH", "Up to 500 devices", 500, DateOnly.FromDateTime(DateTime.Today), new DateOnly(2099, 12, 31), false);
-        await host.Get<ProLicense>().ImportAsync(license, CancellationToken.None);
 
         var (name, entries) = await DownloadAsync(host.Invoker);
 
@@ -98,11 +85,11 @@ public sealed class SupportReportTests
         Assert.Contains("Devices: 1", summary, StringComparison.Ordinal);
         Assert.Contains("  P3265-V: 1", summary, StringComparison.Ordinal);
         Assert.Contains("  12.11.77: 1", summary, StringComparison.Ordinal);
-        Assert.Contains("Plan: Up to 500 devices", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("OADM PRO", summary, StringComparison.Ordinal);
         Assert.Contains("Logs in this report: " + entries.Keys.Count(k => k.StartsWith("logs/", StringComparison.Ordinal)) + " files", summary, StringComparison.Ordinal);
         Assert.DoesNotContain(entries.Keys, k => k.EndsWith(".db", StringComparison.OrdinalIgnoreCase) || k.EndsWith(".key", StringComparison.OrdinalIgnoreCase));
 
-        string[] secrets = [DevicePassword, ListPassword, BackupPassword, license, license[..40], DeviceAddress, DeviceSerial];
+        string[] secrets = [DevicePassword, ListPassword, BackupPassword, DeviceAddress, DeviceSerial];
         foreach (var (entry, text) in entries)
         {
             foreach (var secret in secrets)

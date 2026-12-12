@@ -9,7 +9,7 @@ namespace Oadm.Plugins.Pki.Tests;
 
 /// <summary>
 /// PKI as one package with the EST and 802.1X servers (docs/spec/pki.md "One plugin"): three core plugins and three rail
-/// pages with the names of 4.1, and PKI's own parts never need OADM PRO.
+/// pages with the names of 4.1.
 /// </summary>
 public sealed class MergedPackageTests
 {
@@ -39,10 +39,9 @@ public sealed class MergedPackageTests
     }
 
     [Fact]
-    public async Task PkisOwnPartsNeverNeedOadmPro()
+    public async Task PkiGeneratesItsCaAtTheFirstStart()
     {
-        // OADM itself is never limited (docs/spec/licensing.md): without a license PKI generates its CA and lists it.
-        var core = new FakeCoreContext { Pro = new FakeProLicense(), Secrets = TestSecrets.Create() };
+        var core = new FakeCoreContext { Secrets = TestSecrets.Create() };
         await using var plugin = new PkiPlugin(PkiHarness.Options(new FakeTrustStore()));
         await plugin.StartAsync(core, CancellationToken.None);
         await plugin.Service!.Background;
@@ -52,24 +51,5 @@ public sealed class MergedPackageTests
         var state = PkiJson.Deserialize<PkiState>(await plugin.InvokeAsync(PkiMethods.GetState, null, CancellationToken.None));
         Assert.StartsWith("OADM Root CA", state.Ca?.CommonName, StringComparison.Ordinal); // the first-start CA
         Assert.Contains(plugin.Service.Authorities(), a => a.Name == "Contoso CA" && a.Issues); // and the created one
-        Assert.False(core.Pro!.IsActive);
-    }
-
-    [Fact]
-    public async Task Starting_the_PRO_trial_tells_the_open_pages_to_read_the_policies_again()
-    {
-        // The 802.1X and EST policies show only with OADM PRO: the Policies tab must show them at once, not after a page change.
-        var pro = new FakeProLicense();
-        var core = new FakeCoreContext { Pro = pro, Secrets = TestSecrets.Create() };
-        await using var plugin = new PkiPlugin(PkiHarness.Options(new FakeTrustStore()));
-        await plugin.StartAsync(core, CancellationToken.None);
-        await plugin.Service!.Background;
-        while (core.PublishedEvents.TryDequeue(out _))
-        {
-        }
-
-        pro.Current = FakeProLicense.ActivePro(trial: true).Current;
-
-        Assert.Contains(core.PublishedEvents, e => e.Topic == Oadm.Plugins.Pki.Policies.PolicyMethods.Topic);
     }
 }

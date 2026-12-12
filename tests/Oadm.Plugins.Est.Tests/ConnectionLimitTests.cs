@@ -80,7 +80,7 @@ public sealed class ConnectionLimitTests
         var clock = new TimerClock(new FakeTimeProvider(DateTimeOffset.UtcNow));
         var ca = new FakeAuthority();
         var policies = await TestPolicies.EstStoreAsync();
-        await using var est = new EstService(new EstHost(new FakeSettings(), new ServerTests.Devices(), new FakePluginNetwork(), () => ca, () => true)
+        await using var est = new EstService(new EstHost(new FakeSettings(), new ServerTests.Devices(), new FakePluginNetwork(), () => ca)
         {
             Time = clock,
             LocalAddresses = () => ["10.0.0.17"],

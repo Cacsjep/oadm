@@ -1,12 +1,12 @@
 # 802.1X server (oadm.radius)
 
-A PRO part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). Spec: `docs/spec/radius-server.md` (with the
-code map: "Code (protocol)", "Code (server)", "Code (page)"). License: `LICENSE` in this folder (source-available, not
-Apache-2.0), also for `plugins/Oadm.Plugins.Pki.Client/Radius`.
+A part of the PKI plugin (`../README.md`, `docs/spec/pki.md` "One plugin"). Spec: `docs/spec/radius-server.md` (with the
+code map: "Code (protocol)", "Code (server)", "Code (page)"). License: Apache-2.0 like the rest of OADM (`LICENSE` at the
+repository root).
 
 - Core plugin `oadm.radius` "802.1X server" of the PKI package (group Security, icon `lock`). The core plugin always runs;
-  the server (`RadiusService`) runs only while it is turned on (`ServerSwitch`, plugin setting `serverOn`, off by default)
-  and OADM PRO is active; page methods `getServer`, `turnOn`, `turnOff` (`../Servers/ServerSwitch.cs`). OADM answers the
+  the server (`RadiusService`) runs only while it is turned on (`ServerSwitch`, plugin setting `serverOn`, off by default);
+  page methods `getServer`, `turnOn`, `turnOff` (`../Servers/ServerSwitch.cs`). OADM answers the
   switches as their RADIUS server and authenticates the cameras on the switch ports with EAP-TLS. Page methods and events:
   `Api/RadiusApi.cs` (shared with the page); events for the event rules "Device authenticated" and "Authentication failed".
 - Server part (in `Oadm.Plugins.Pki.Server.dll`, namespace `Oadm.Plugins.Radius`):
@@ -35,8 +35,8 @@ Apache-2.0), also for `plugins/Oadm.Plugins.Pki.Client/Radius`.
 - BouncyCastle (`BouncyCastle.Cryptography` 2.7.0) is compiled against and never copied into the plugin folder: the server
   ships the same version and the plugin load context falls back to it.
 - Client part (in `Oadm.Plugins.Pki.Client.dll`, `plugins/Oadm.Plugins.Pki.Client/Radius`): the tab "802.1X server" of the PKI
-  page (`RadiusPage.TabOf`); while the server does not run only the off state (`Servers/ServerOffStateView`: Turn on, Start
-  30-day trial), else Server (Turn off left of Save, the link "N policies applied" with the policies as tooltip, opens the
+  page (`RadiusPage.TabOf`); while the server does not run only the off state (`Servers/ServerOffStateView`: Turn on),
+  else Server (Turn off left of Save, the link "N policies applied" with the policies as tooltip, opens the
   Policies tab) above Switches (row menu, the switch dialog) left and one Sessions table right (in progress on top, then the
   log: `AuthenticationsViewModel`; search, View certificate, Delete all), one column on narrow pages
   (`Servers/ServerPageLayout`). The page uses the server part's contract `Api/RadiusApi.cs` (the client part references the
@@ -63,7 +63,7 @@ off) and `oadm_radius_log_delete_preview` / `_run` (Delete log: Administrator, "
 audited; an empty log is refused, "The log is empty."). Tests: `PageToolTests`.
 
 The server's actions (decision 2026-11-15, same file): `oadm_radius_switches` (read: id, name, address, site, state; never a
-secret), `oadm_radius_enable` (Turn on with OADM PRO, Turn off; audited as `turnOn` / `turnOff`), `oadm_radius_settings_save`
+secret), `oadm_radius_enable` (Turn on, Turn off; audited as `turnOn` / `turnOff`), `oadm_radius_settings_save`
 (Listen on, port, log lines kept; the checks of `SaveSettingsAsync` in `RadiusService.SettingsRefusal`), `oadm_radius_switch_save`
 and `oadm_radius_switch_delete`. A switch's shared secret never passes through an answer: `secret` is `keep` (a change's
 default), `enter` (the slot `shared_secret` of the host's secret channel, `PluginTool.Secrets`; the plan lists it in

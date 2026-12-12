@@ -16,7 +16,7 @@ namespace Oadm.Plugins.Est.Tests;
 /// </summary>
 public sealed class DeviceGroupTests : IAsyncLifetime
 {
-    private readonly FakeCoreContext _core = new() { Pro = FakeProLicense.ActivePro() };
+    private readonly FakeCoreContext _core = new();
     private readonly FakeAuthority _ca = new();
     private readonly EstPlugin _plugin = new();
     private readonly FakeDevice _inside = new() { Serial = "B8A44F631339", Address = "10.0.0.48" };

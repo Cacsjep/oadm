@@ -116,11 +116,24 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
     /// <summary>Live video on this computer: details over the picture, the adaptive frame rate.</summary>
     public LiveView.LiveVideoSettings Video { get; }
 
-    /// <summary>OADM PRO and the server ID (every user; administrators import and remove); null in tests without it.</summary>
-    public Licensing.LicenseViewModel? License { get; }
+    /// <summary>This server's ID (every user): licenses of commercial plugins name it; empty from an older server.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasServerId))]
+    public partial string ServerId { get; private set; } = string.Empty;
 
-    public bool ShowLicense => License is not null;
+    public bool HasServerId => ServerId.Length > 0;
 
+    private readonly Dialogs.IClipboardService? _clipboard;
+
+    /// <summary>Copies the server ID (the button next to it).</summary>
+    [RelayCommand]
+    private async Task CopyServerIdAsync()
+    {
+        if (_clipboard is not null && HasServerId)
+        {
+            await _clipboard.SetTextAsync(ServerId).ConfigureAwait(true);
+        }
+    }
 
     /// <summary>Backup and restore and the automatic backups (administrators); null without a dialog service (tests).</summary>
     public Oadm.Client.Backup.BackupViewModel? Backup { get; }
@@ -144,10 +157,10 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
     public SettingsViewModel(IOadmApi api, ServerConnection connection, ILogger<SettingsViewModel> logger, UserSession? session = null,
         Infrastructure.IClientSettingsStore? clientSettings = null, LiveView.GpuDecodingService? gpu = null, Infrastructure.IUiDispatcher? ui = null,
         LiveView.LiveVideoSettings? video = null, Oadm.Client.Backup.BackupViewModel? backup = null,
-        Licensing.LicenseViewModel? license = null, Oadm.Client.Support.SupportViewModel? support = null,
+        Dialogs.IClipboardService? clipboard = null, Oadm.Client.Support.SupportViewModel? support = null,
         Devices.DeviceStore? devices = null)
     {
-        License = license;
+        _clipboard = clipboard;
         Support = support;
         Video = video ?? new LiveView.LiveVideoSettings(clientSettings);
         Backup = backup;
@@ -349,11 +362,6 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
             {
                 await Backup!.LoadAsync().ConfigureAwait(true);
             }
-
-            if (License is not null)
-            {
-                await License.LoadAsync().ConfigureAwait(true);
-            }
         }
         catch (Exception ex)
         {
@@ -422,6 +430,7 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
 
     private void Apply(ServerSettings settings)
     {
+        ServerId = settings.ServerId;
         ClockToleranceSeconds = settings.HasClockToleranceSeconds ? settings.ClockToleranceSeconds : DefaultClockTolerance; // unset = older server
         ScanParallelism = settings.ScanParallelism;
         ScanTimeoutMs = settings.ScanTimeoutMs;

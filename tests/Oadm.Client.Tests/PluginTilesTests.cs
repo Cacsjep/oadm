@@ -178,32 +178,6 @@ public sealed class PluginTilesTests
     }
 
     [Fact]
-    public async Task A_locked_pro_plugin_explains_what_it_needs_instead_of_turning_on()
-    {
-        var dialogs = Substitute.For<IDialogService>();
-        var (api, _, vm) = await PageAsync(dialogs: dialogs, pro: true);
-        string? opened = null;
-        vm.NavigateRequested += (_, key) => opened = key;
-        PluginRowViewModel pro = Tile(vm, "example.pro");
-        Assert.True(pro.ProLocked);
-        Assert.Null(pro.TileTip); // the tile says why instead
-        Assert.Equal(Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro, pro.ProDetail);
-
-        // Cancel: nothing happens.
-        dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns(false);
-        await pro.ToggleCommand.ExecuteAsync(null);
-        Assert.Null(opened);
-
-        // Open Settings: the page where OADM PRO is; the plugin is never switched.
-        dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>()).Returns(true);
-        await pro.ToggleCommand.ExecuteAsync(null);
-        Assert.Equal(Oadm.Sdk.Client.HostPages.Settings, opened);
-        await dialogs.Received(2).ConfirmAsync("OADM PRO", "PRO sample needs an OADM PRO license or trial. Start the trial or import a license in Settings.", "Open Settings");
-        await api.DidNotReceive().SetPluginPackageEnabledAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-        Assert.False(Tile(vm, "example.pro").IsEnabled);
-    }
-
-    [Fact]
     public async Task Tiles_packing_keeps_one_width_and_gives_a_row_its_tallest_height()
     {
         bool done = await HeadlessSession.Shared.Dispatch(() =>
@@ -237,31 +211,6 @@ public sealed class PluginTilesTests
             Assert.True(cells[3].Y > cells[1].Bottom);
             Assert.Equal(cells[0].X, cells[3].X);
             return Task.FromResult(true);
-        }, CancellationToken.None);
-        Assert.True(done);
-    }
-
-    [Fact]
-    public async Task A_locked_pro_tile_says_why()
-    {
-        string? outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
-        string appearance = string.Equals(Environment.GetEnvironmentVariable("OADM_TEST_APPEARANCE"), "Light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
-        bool done = await HeadlessSession.Shared.Dispatch(async () =>
-        {
-            var (_, _, vm) = await PageAsync(pro: true);
-            vm.SearchText = "security";
-            var window = new Window { Width = 1100, Height = 420, Content = new Border { Padding = new Avalonia.Thickness(16, 12, 0, 0), Child = new PluginsPageView { DataContext = vm } } };
-            Oadm.Client.App.ApplyCrispText(window);
-            window.Show();
-            Pump();
-
-            Button pro = Tiles(window).Single(b => b.DataContext is PluginRowViewModel { Id: "example.pro" });
-            Assert.Null(ToolTip.GetTip(pro));
-            Assert.Contains(pro.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro);
-            Assert.DoesNotContain("on", pro.Classes);
-            Save(window, outDir, $"plugins-pro-locked-{appearance}.png");
-            window.Close();
-            return true;
         }, CancellationToken.None);
         Assert.True(done);
     }
@@ -363,18 +312,13 @@ public sealed class PluginTilesTests
     /// A page over a server that lists <see cref="Today"/> (Text recognition and Vision Center installed as optional
     /// plugins); VPN Fleet is refused, Load test waits for <paramref name="held"/>.
     /// </summary>
-    private static async Task<(IOadmApi Api, AddOnsViewModel AddOns, PluginsViewModel Vm)> PageAsync(Task? held = null, IDialogService? dialogs = null, bool pro = false)
+    private static async Task<(IOadmApi Api, AddOnsViewModel AddOns, PluginsViewModel Vm)> PageAsync(Task? held = null, IDialogService? dialogs = null)
     {
         var api = Substitute.For<IOadmApi>();
         var list = new PluginPackageList { ServerId = "server" };
         foreach (var p in Today)
         {
             list.Packages.Add(new PluginPackageInfo { Id = p.Id, DisplayName = p.Name, Group = p.Group, Enabled = p.On, Description = p.Description });
-        }
-
-        if (pro)
-        {
-            list.Packages.Add(new PluginPackageInfo { Id = "example.pro", DisplayName = "PRO sample", Group = "Security", Pro = true, Description = "A plugin that needs OADM PRO." });
         }
 
         api.ListPluginPackagesAsync(Arg.Any<CancellationToken>()).Returns(_ => list.Clone());

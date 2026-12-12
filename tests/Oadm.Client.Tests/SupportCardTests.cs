@@ -10,7 +10,6 @@ using NSubstitute;
 using Oadm.Client.Api;
 using Oadm.Client.Backup;
 using Oadm.Client.Dialogs;
-using Oadm.Client.Licensing;
 using Oadm.Client.Support;
 using Oadm.Contracts.V1;
 

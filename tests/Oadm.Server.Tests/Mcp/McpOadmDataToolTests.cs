@@ -92,7 +92,7 @@ public sealed class McpOadmDataToolTests
         await using var server = await McpTestServer.StartAsync();
         var key = await server.CreateKeyAsync();
         var status = await server.ToolAsync(key, "oadm_server_status", new JsonObject { ["plugins"] = "all" });
-        Assert.Equal("None", status["license"]!["status"]!.GetValue<string>());
+        Assert.Null(status["license"]);
         Assert.True(status["mcp"]!["on"]!.GetValue<bool>());
         Assert.False(status["assistant"]!["on"]!.GetValue<bool>());
         Assert.Equal(string.Empty, status["assistant"]!["provider"]!.GetValue<string>());
@@ -102,9 +102,9 @@ public sealed class McpOadmDataToolTests
             status["plugins"]!.AsArray().Count);
 
         // Never the server's ID (which licenses name), a customer or a key.
-        var license = await new Proto.LicenseService.LicenseServiceClient(server.Host.Invoker).GetLicenseAsync(new Proto.Empty());
+        var serverId = (await server.Host.Plugins.ListPackagesAsync(new Proto.Empty())).ServerId;
         var text = status.ToJsonString();
-        Assert.DoesNotContain(license.ServerId, text, StringComparison.Ordinal);
+        Assert.DoesNotContain(serverId, text, StringComparison.Ordinal);
         Assert.DoesNotContain("server_id", text, StringComparison.Ordinal);
         Assert.DoesNotContain("customer", text, StringComparison.Ordinal);
         Assert.DoesNotContain("api_key", text, StringComparison.Ordinal);

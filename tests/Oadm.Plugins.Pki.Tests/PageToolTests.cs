@@ -253,13 +253,4 @@ public sealed class PageToolTests
         var system = pki.Policies.FirstOf(PolicyKinds.HttpsCertificate)!;
         Assert.Equal("name", FieldOf(await CallAsync(pki, admin, "tool.policy_delete.preview", new JsonObject { ["policy_id"] = system.Id.ToString() })));
     }
-
-    [Fact]
-    public async Task Without_oadm_pro_a_pro_kind_is_refused()
-    {
-        await using var pki = await PkiHarness.StartAsync(pro: false);
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => CallAsync(pki, Calls.CallAsAllDevices(), "tool.policy_save.preview",
-            new JsonObject { ["kind"] = PolicyKinds.Vlan, ["name"] = "V", ["vlan"] = 30, ["devices"] = new JsonObject { ["tags"] = new JsonArray("Lab") } }));
-        Assert.Equal(Oadm.Sdk.Licensing.ProLicenseTexts.NeedsPro, refused.Message);
-    }
 }

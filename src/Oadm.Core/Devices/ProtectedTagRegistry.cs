@@ -271,9 +271,8 @@ public sealed partial class ProtectedTagRegistry
     /// <summary>
     /// The refusal of a rename or delete of the tag <paramref name="name"/> (for every user: the settings of a running plugin
     /// name the tag), null when no running plugin protects it. Only a running plugin's set refuses (its live set, decision
-    /// 2026-10-24, final review): while the plugin is stopped, off or faulted (also a lapsed PRO license, which turns a PRO
-    /// package off) nobody could change its settings, so the tag is renamed or deleted freely; the plugin's rules keep tags by
-    /// name, so a renamed or deleted tag matches nothing (fail closed) and a tag made again under the name is still protected.
+    /// 2026-10-24, final review): while the plugin is stopped, off or faulted nobody could change its settings, so the tag is
+    /// renamed or deleted freely; the plugin's rules keep tags by name, so a renamed or deleted tag matches nothing (fail closed) and a tag made again under the name is still protected.
     /// A text that fails or is empty becomes <see cref="DefaultChangeRefusal"/>.
     /// </summary>
     public string? ChangeRefusalFor(string name)

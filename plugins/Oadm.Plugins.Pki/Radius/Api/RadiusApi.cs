@@ -164,7 +164,7 @@ public sealed record RadiusState
     /// <summary>The server answers switches.</summary>
     public bool Running { get; init; }
 
-    /// <summary>"Running on port 1812", "OADM PRO is not active.", ... (left of Save).</summary>
+    /// <summary>"Running on port 1812", "Stopped", ... (left of Save).</summary>
     public string StatusText { get; init; } = string.Empty;
 
     /// <summary><see cref="ServiceStatus"/> kind: ok, neutral, warning, error.</summary>

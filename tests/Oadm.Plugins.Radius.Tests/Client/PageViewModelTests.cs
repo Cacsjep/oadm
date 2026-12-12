@@ -100,10 +100,10 @@ public sealed class PageViewModelTests
         Assert.Equal("Port 1812 is used by another program.", vm.Settings.ErrorOf(nameof(SettingsViewModel.Port)));
         Assert.Null(vm.ActionError);
 
-        _server.Failures[RadiusMethods.SaveSettings] = new InvalidOperationException("OADM PRO is not active.");
+        _server.Failures[RadiusMethods.SaveSettings] = new InvalidOperationException("The 802.1X server is not running.");
         vm.Settings.Port = "1814"; // the server error of the port stays until the field is edited
         await vm.SaveCommand.ExecuteAsync(null);
-        Assert.Equal("OADM PRO is not active.", vm.ActionError);
+        Assert.Equal("The 802.1X server is not running.", vm.ActionError);
     }
 
     [Fact]

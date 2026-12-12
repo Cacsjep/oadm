@@ -2,11 +2,11 @@
 
 Core plugin (+ `.Client`), rail page **PKI** (group Security, icon `shield`), always on. Spec: `docs/spec/pki.md`. The
 package also holds the core plugins **EST server** (`oadm.est`, `Est/`, README there) and **802.1X server** (`oadm.radius`,
-`Radius/`, README there), whose pages are the tabs **EST server** and **802.1X server** of the PKI page (`TabOf`), each with
-its own source-available `LICENSE`; the rest is Apache-2.0 (`docs/spec/pki.md` "One plugin"). One server assembly
+`Radius/`, README there), whose pages are the tabs **EST server** and **802.1X server** of the PKI page (`TabOf`); all of it is
+Apache-2.0 like the rest of OADM (`docs/spec/pki.md` "One plugin"). One server assembly
 (`Oadm.Plugins.Pki.Server.dll`, namespaces `Oadm.Plugins.Pki`, `Oadm.Plugins.Est`, `Oadm.Plugins.Radius`), one client
-assembly, one `plugin.json`. Only the two servers need OADM PRO (`Servers/ServerSwitch.cs`: Turn on / Turn off, the stored
-choice `serverOn`, started and stopped with the license); PKI's own parts never do. Device API research:
+assembly, one `plugin.json`. The two servers are off by default (`Servers/ServerSwitch.cs`: Turn on / Turn off, the stored
+choice `serverOn`); each runs while its choice is on. Device API research:
 `tests/Oadm.Plugins.Pki.Tests/Fixtures/`.
 
 PKI holds the CAs, the policies, the Certificates list, the contributed Security tasks and the CA service
@@ -402,8 +402,8 @@ run with the rights of its page method (`RulesMethodOf`; Administrator with "Man
 the server's trust with "Trust it on the server", users with all devices, the run audited with its page method through
 `AuditDetail`). A CA is named by its row id of `oadm_pki_certificates` (`ca:<SHA-256>`, `PkiService.AuthorityOfRow`).
 
-- `oadm_pki_all_policies` (read): every policy with its id, kind, main values and summary (the PRO kinds only with OADM PRO,
-  none for a group user).
+- `oadm_pki_all_policies` (read): every policy with its id, kind, main values and summary (none for a group
+  user).
 - `ca_create` (`CreateAuthorityErrors`, the checks of Create CA), `ca_import` (a file the caller uploaded, `ICallContext.Uploads`,
   1 MB at most, an optional separate key file; a file that needs its password names the secret `password` in the plan's
   `SecretsNeeded`, an entered one is checked by the preview at once, and the preview names the CA only once it can open the
@@ -413,7 +413,7 @@ the server's trust with "Trust it on the server", users with all devices, the ru
   caller's session, 10 minutes, zeroed when taken; the only private-key file a tool hands out, decision 2026-11-15),
   `server_trust_install` (a root CA; refused when the server trusts it already), `policy_save` and `policy_delete`
   (`PolicyStore.SaveAsync`/`DeleteAsync` with `dryRun`: every check of the Policies tab, nothing written; a change starts
-  from the stored policy, fields left out keep their value; a PRO kind without OADM PRO is refused).
+  from the stored policy, fields left out keep their value).
 - Plans warn as the page does: Block (the devices lose the network at their switch port), VLAN, 802.1X trusted CA, the
   server certificates, Enrollment; the key backup (keep the file and its password apart); the server trust.
 - Passwords never reach an answer, a plan, a log line or an audit detail. Tests: `PageToolTests`; over MCP

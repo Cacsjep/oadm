@@ -129,7 +129,7 @@ public static class ProvisioningTexts
     public const string CertificatePolicy = "From a PKI policy";
 
     public const string Policy = "Policy";
-    public const string CertificateEst = "EST enrollment (OADM PRO)";
+    public const string CertificateEst = "EST enrollment";
     public const string AutofocusHint = "Starts the autofocus and waits until it is done. Cameras without remote focus skip it.";
     public const string AutofocusLine = "Finds the focus";
 

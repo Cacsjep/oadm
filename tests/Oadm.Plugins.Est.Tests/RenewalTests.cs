@@ -222,7 +222,7 @@ public sealed class RenewalTests : IAsyncLifetime
 
     private async Task<EstService> StartAsync()
     {
-        var est = new EstService(new EstHost(_settings, _devices, new FakePluginNetwork(), () => _ca, () => true)
+        var est = new EstService(new EstHost(_settings, _devices, new FakePluginNetwork(), () => _ca)
         {
             Time = _time,
             Records = _records,

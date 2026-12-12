@@ -106,7 +106,7 @@ foreach (var root in options.PluginRoots)
             ownLicenses.Add(Path.GetFileName(plugin));
         }
 
-        // Parts of a plugin with a license of their own (PKI: Est/LICENSE, Radius/LICENSE): "oadm.pki/Est".
+        // Parts of a plugin with a license of their own (a LICENSE file in a subfolder): "acme.plugin/Part".
         foreach (var part in Directory.GetDirectories(plugin).Order(StringComparer.Ordinal).Where(d => File.Exists(Path.Combine(d, "LICENSE"))))
         {
             ownLicenses.Add(Path.GetFileName(plugin) + "/" + Path.GetFileName(part));

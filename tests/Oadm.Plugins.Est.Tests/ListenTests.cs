@@ -154,7 +154,7 @@ public sealed class ListenTests : IAsyncLifetime
         // PKI's policies of a new server; the profiles name their issuing policies, as after the EST core plugin's start.
         var policies = await TestPolicies.EstStoreAsync();
         await EstPolicies.ConvertAsync(_settings, policies, CancellationToken.None);
-        var est = new EstService(new EstHost(_settings, new ServerTests.Devices(), _network, () => _ca, () => true)
+        var est = new EstService(new EstHost(_settings, new ServerTests.Devices(), _network, () => _ca)
         {
             Time = _time,
             Interfaces = _interfaces,

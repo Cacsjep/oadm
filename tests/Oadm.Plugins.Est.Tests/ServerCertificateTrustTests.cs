@@ -38,7 +38,7 @@ public sealed class ServerCertificateTrustTests
         var site = sites.Add("Building B");
         var addresses = new List<string> { "10.0.0.17" };
         var policies = await TestPolicies.EstStoreAsync();
-        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(sites), () => ca, () => true)
+        await using var est = new EstService(new EstHost(new FakeSettings(), new NoDevices(), new FakePluginNetwork(sites), () => ca)
         {
             Sites = sites,
             Policies = () => policies,
