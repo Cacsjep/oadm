@@ -834,3 +834,9 @@ header .social-icons::after {
 	color: var(--sl-color-white);
 }
 
+
+/* Landing page: its own footer (SiteFooter) has the Blickholm line and the trademark note, so the corner notes
+   and the footer line under the page are left out there. */
+html[data-has-hero] :is(.notch.cl.bl, .notch.cl.br, .cl-foot) {
+	display: none;
+}
