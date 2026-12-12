@@ -19,7 +19,7 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 - Snapshot report and Text overlays are under Maintenance.
 - OADM PRO is gone: every plugin, the EST server and the 802.1X server included, is free for everyone.
 - The EST server and the 802.1X server are open source under the Apache-2.0 license like the rest of OADM.
-- OADM is made with the support of Blickholm GmbH, which offers support plans with an SLA.
+- OADM is made with the support of Blickholm GmbH, which offers Enterprise Support.
 
 ### Removed
 

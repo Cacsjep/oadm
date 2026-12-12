@@ -1,6 +1,7 @@
 ---
 // The landing page's footer: the product, the docs, developer and project links in four columns, then the copyright,
-// the license, the current version, the Blickholm line with imprint and privacy (blickholm.com) and the trademark note.
+// the license, the current version and the Blickholm line with imprint and privacy (blickholm.com). The trademark note is
+// the community look's bottom-left note (src/community.config.mjs), as on every page.
 import { Icon } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 
@@ -71,7 +72,6 @@ const columns = [
 	<div class="footer-bottom">
 		<span>© {year} The OADM contributors · <a href={`${base}project/license/`}>Apache-2.0</a>{version && <> · <a href={releaseUrl}>{version}</a></>}</span>
 		<span>An open-source project powered by <a href="https://blickholm.com">Blickholm GmbH</a> · <a href="https://blickholm.com/imprint">Imprint</a> · <a href="https://blickholm.com/privacy">Privacy</a></span>
-		<span>Not affiliated with or endorsed by Axis Communications AB. AXIS is a trademark of Axis AB.</span>
 	</div>
 </footer>
 

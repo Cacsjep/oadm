@@ -103,7 +103,8 @@ export default defineConfig({
 			components: {
 				ThemeProvider: './src/components/DarkTheme.astro',
 				ThemeSelect: './src/components/NoThemeSelect.astro',
-				SiteTitle: './src/components/BackHome.astro',
+				SiteTitle: './src/components/SiteTitle.astro',
+				Header: './src/community/Header.astro',
 				Sidebar: './src/components/Sidebar.astro',
 				PageFrame: './src/community/PageFrame.astro',
 				Footer: './src/community/Footer.astro',

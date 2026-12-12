@@ -13,7 +13,7 @@ event rules and NTP and DHCP servers. See [OADM and AXIS Device Manager](../../s
 
 **What does it cost?**
 Nothing. OADM and every plugin are free and open source under the Apache-2.0 license, also for commercial use. OADM is
-made with the support of Blickholm GmbH, which sells support plans with an SLA; see [Support plans](https://oadm.app/#support).
+made with the support of Blickholm GmbH, which offers [Enterprise Support](https://blickholm.com/contact).
 
 **Which devices does it support?**
 Axis devices with AXIS OS: cameras, encoders, intercoms, speakers, radars, I/O modules, door controllers. Some tasks
