@@ -45,13 +45,16 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
   - `POST user/loans/{id}/cancel`: return.
   - Address: `195.60.68.14`; the loan's `internal_ip` port (e.g. `11060`) gives the forwards by its first digit: 1 HTTP,
     4 HTTPS, 3 RTSP, 2 SSH (`41060` = HTTPS).
-- **Developer Mode**, `https://acap-sp-ext-api.axis.com/ebizz-acap-web/api/developermode/` (the base of Axis's page
-  www.axis.com/support/developer-mode-acap; without a session it answers 401):
+- **Developer Mode**: two services with the same calls below `developermode/`. TIP partners use the partner portal's
+  (`https://acap-sp-ext-api.axis.com/ebizz-acap-web/api/`, page axis.com/partner_pages/compatible_applications,
+  tab Developer Mode), everyone else the community one (`https://acap-community.axis.com/ebizz-acap-community-web/api/`,
+  page www.axis.com/support/acap-developer-mode); both answer 401 without a session. OADM tries the partner service
+  first and, when it refuses the session (401, 403), the community service; when both refuse, the sign-in has expired.
   - `POST validateoak` `{serial, oak}`, `POST device` `{serial, oak}` (the `.eap`, file name in `Content-Disposition`),
     `GET manifestinfo` (the vendor ID unsigned apps must use).
 - **On the camera**: `oak.cgi` `getOAK` (API `oak` 1.x, Administrator; the camera needs direct internet access, a proxy
   gives error 1100) and the serial number OADM already has.
-- **Open, check on the first real run**: whether `acap-sp-ext-api.axis.com` accepts `axis_connect_session_sid`; the
+- **Open, check on the first real run**: whether both Developer Mode services accept `axis_connect_session_sid`; the
   answer of `manifestinfo`; the installed Developer Mode app's name (for the column); whether a loan can be extended
   (no call known).
 
