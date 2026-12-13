@@ -261,6 +261,82 @@ public sealed class LoanWatchTests : IAsyncDisposable
         Assert.Single(_ctx.TaskRuns); // never a second run
     }
 
+    private FakeDevice AddOk(string address, bool withApis) => _ctx.Add(new FakeDevice
+    {
+        Address = address, FirmwareVersion = "13.0.122", Status = DeviceStatus.Ok, Tags = [LoanInfo.Tag],
+        Apis = withApis ? [new DeviceApi("oak", "1.0"), new DeviceApi("application", "1.0")] : [],
+    }, new FakeCamera());
+
+    [Fact]
+    public async Task An_Ok_camera_whose_API_list_was_not_read_yet_waits_as_Turning_on()
+    {
+        FakeDevice? added = null;
+        _loans.AddOutcome = _ =>
+        {
+            added = AddOk("195.60.68.14:41105", withApis: false); // the add marks it Ok before the first full refresh
+            return new DeviceAutoAddOutcome(DeviceAutoAddResult.Added, added.Id, "Added.");
+        };
+        Loan(1105, axisOs: "13.0.122");
+        await RememberAsync();
+        Assert.Equal(DeveloperModeState.TurningOn, _watch.Find("anna", 1105)!.DeveloperMode); // never Not available
+        Assert.Empty(_ctx.TaskRuns);
+
+        _ctx.DeviceList[_ctx.DeviceList.IndexOf(added!)] = new FakeDevice
+        {
+            Id = added!.Id, Address = added.Address, FirmwareVersion = "13.0.122", Status = DeviceStatus.Ok,
+            Apis = [new DeviceApi("oak", "1.0"), new DeviceApi("application", "1.0")],
+        };
+        await AdvanceAsync(LoanInfo.WatchInterval);
+        Assert.Equal(DeveloperMode.TaskPluginId, Assert.Single(_ctx.TaskRuns).PluginId);
+    }
+
+    [Fact]
+    public async Task A_loan_stored_as_Not_available_on_AXIS_OS_13_is_looked_at_again()
+    {
+        var device = AddOk("195.60.68.14:41106", withApis: true);
+        var stored = new WatchState
+        {
+            Users =
+            [
+                new WatchedUser
+                {
+                    UserName = "anna", LastRead = Now,
+                    Loans = [new WatchedLoan
+                    {
+                        LoanId = 1106, Model = "AXIS P1475-LE", AxisOs = "13.0.122", Status = AxisLoanStatus.Active, Start = Now,
+                        End = Now + TimeSpan.FromHours(2), DeviceId = device.Id, Owned = true, DeveloperMode = DeveloperModeState.NotAvailable,
+                    }],
+                },
+            ],
+        };
+        await _ctx.PluginSettings.SetAsync(LoanInfo.WatchSettingsKey, AppManagementJson.Serialize(stored), CancellationToken.None);
+        await using var watch = new LoanWatch(_ctx, _time);
+        await watch.LoadAsync(CancellationToken.None);
+
+        await watch.TickAsync(CancellationToken.None);
+
+        Assert.Equal([device.Id], Assert.Single(_ctx.TaskRuns).DeviceIds);
+        Assert.Equal(DeveloperModeState.TurningOn, watch.Find("anna", 1106)!.DeveloperMode);
+    }
+
+    [Fact]
+    public async Task A_loan_made_with_the_switch_off_is_Off_and_gets_no_task()
+    {
+        _loans.AddOutcome = _ =>
+        {
+            var device = AddOk("195.60.68.14:41107", withApis: true);
+            return new DeviceAutoAddOutcome(DeviceAutoAddResult.Added, device.Id, "Added.");
+        };
+        Loan(1107, axisOs: "13.1.8");
+        _watch.WithoutDeveloperMode("anna", [1107]);
+        await RememberAsync();
+        await AdvanceAsync(LoanInfo.WatchInterval);
+
+        Assert.Single(_ctx.DeviceList); // still added to OADM
+        Assert.Equal(DeveloperModeState.Off, _watch.Find("anna", 1107)!.DeveloperMode);
+        Assert.Empty(_ctx.TaskRuns);
+    }
+
     [Fact]
     public async Task A_failed_Developer_Mode_task_shows_its_reason()
     {

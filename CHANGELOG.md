@@ -5,6 +5,20 @@ Notable changes to OADM, newest first. Format: [Keep a Changelog](https://keepac
 version and date, and the release workflow copies it into the GitHub release (the client's new version notice shows it).
 Each entry is one short line in plain words (what the user gets, not how); no nested lists, no bold, no code.
 
+## [Unreleased]
+
+### Added
+
+- Development Center: a Developer Mode switch in the Loan dialog, on by default, to loan an AXIS OS 13 camera without it.
+
+### Changed
+
+- Virtual Loan: the AXIS OS, Platform and Type filters are always shown.
+
+### Fixed
+
+- Development Center: an AXIS OS 13 loan camera no longer shows Developer Mode as Not available right after it is added.
+
 ## [5.5.1] - 2026-12-12
 
 ### Changed

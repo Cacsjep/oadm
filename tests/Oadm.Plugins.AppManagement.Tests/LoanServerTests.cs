@@ -137,6 +137,24 @@ public sealed class LoanServerTests : IAsyncLifetime
         Assert.Single(_ctx.DeviceList); // ready at once: the watch's next look added it
     }
 
+    [Fact]
+    public async Task A_loan_with_the_switch_off_keeps_Developer_Mode_off()
+    {
+        await CallAsync<LoanProductsReply>(_anna, AppManagementMethods.LoanProducts, new LoanProductsRequest());
+
+        var reply = await CallAsync<LoanCreateReply>(_anna, AppManagementMethods.LoanCreate, new LoanCreateRequest
+        {
+            Items = [new LoanItem { ProductId = 12, AxisOs = "13.1.8" }],
+            Reason = LoanReason.AcapTest,
+            DeveloperMode = false,
+        });
+        await _plugin.Watch!.TickAsync(CancellationToken.None);
+
+        var loanId = Assert.Single(reply.Results).LoanId!.Value;
+        Assert.Equal(DeveloperModeState.Off, _plugin.Watch.Find("anna", loanId)!.DeveloperMode);
+        Assert.Empty(_ctx.TaskRuns);
+    }
+
     [Theory]
     [InlineData(LoanDuration.Hours, 0)]
     [InlineData(LoanDuration.Hours, 721)]

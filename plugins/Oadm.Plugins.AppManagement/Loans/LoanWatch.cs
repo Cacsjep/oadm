@@ -73,6 +73,7 @@ public sealed partial class LoanWatch : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private Dictionary<string, WatchedUser> _users = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<AxisLoan>> _pending = new(StringComparer.OrdinalIgnoreCase); // lists pages read, not applied yet
+    private readonly HashSet<(string User, int LoanId)> _developerModeOff = []; // new loans whose user turned the switch off
     private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyList<AxisLoan> Loans)> _lists = new(StringComparer.OrdinalIgnoreCase); // the last Axis list per user
     private Task? _loop;
 
@@ -170,6 +171,30 @@ public sealed partial class LoanWatch : IAsyncDisposable
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The Loan dialog's Developer Mode switch was off (decision 2026-12-13): these new loans get Off and never the task.
+    /// Call before the list with them reaches the watch (<see cref="RememberAsync"/>).
+    /// </summary>
+    public void WithoutDeveloperMode(string userName, IEnumerable<int> loanIds)
+    {
+        ArgumentNullException.ThrowIfNull(loanIds);
+        lock (_users)
+        {
+            foreach (var id in loanIds)
+            {
+                _developerModeOff.Add((userName.ToUpperInvariant(), id));
+            }
+        }
+    }
+
+    private DeveloperModeState TakeOff(string userName, int loanId)
+    {
+        lock (_users)
+        {
+            return _developerModeOff.Remove((userName.ToUpperInvariant(), loanId)) ? DeveloperModeState.Off : DeveloperModeState.None;
+        }
     }
 
     /// <summary>The last list of a user's loans read from Axis (by the watch or a page), with its time; null when none.</summary>
@@ -386,10 +411,14 @@ public sealed partial class LoanWatch : IAsyncDisposable
         return await FollowTasksAsync(call, ended with { Loans = next }, ct).ConfigureAwait(false);
     }
 
-    /// <summary>A ready camera the plugin added whose Developer Mode waits for the camera or its task.</summary>
+    /// <summary>
+    /// A ready camera the plugin added whose Developer Mode waits for the camera or its task; also "Not available" on
+    /// AXIS OS 13 (the camera's API list said so, looked at again: older builds decided before the list was read).
+    /// </summary>
     private static bool NeedsLocalWork(WatchedLoan loan) =>
         loan.Owned && loan.DeviceId is not null && loan.Status == AxisLoanStatus.Active
-        && loan.DeveloperMode is DeveloperModeState.None or DeveloperModeState.TurningOn;
+        && (loan.DeveloperMode is DeveloperModeState.None or DeveloperModeState.TurningOn
+            || (loan.DeveloperMode == DeveloperModeState.NotAvailable && DeveloperMode.IsAvailableOn(loan.AxisOs)));
 
     /// <summary>A fresh list of the user's loans: new and changed loans, ready cameras added, ended ones removed.</summary>
     private async Task<WatchedUser> ApplyListAsync(ICallContext call, WatchedUser user, IReadOnlyList<AxisLoan> list, DateTimeOffset now, CancellationToken ct)
@@ -409,7 +438,7 @@ public sealed partial class LoanWatch : IAsyncDisposable
 
         foreach (var loan in list)
         {
-            var watched = (known.GetValueOrDefault(loan.Id) ?? new WatchedLoan { LoanId = loan.Id }) with
+            var watched = (known.GetValueOrDefault(loan.Id) ?? new WatchedLoan { LoanId = loan.Id, DeveloperMode = TakeOff(user.UserName, loan.Id) }) with
             {
                 Model = LoanTexts.Model(loan.Model),
                 AxisOs = loan.AxisOs,
@@ -523,6 +552,11 @@ public sealed partial class LoanWatch : IAsyncDisposable
             }
         }
 
+        if (loan.DeveloperMode == DeveloperModeState.Off)
+        {
+            return loan; // the user loaned it without Developer Mode
+        }
+
         if (!DeveloperMode.IsAvailableOn(loan.AxisOs))
         {
             return loan with { DeveloperMode = DeveloperModeState.NotAvailable };
@@ -541,9 +575,10 @@ public sealed partial class LoanWatch : IAsyncDisposable
             return loan with { DeveloperMode = DeveloperModeState.Failed, DeveloperModeMessage = LoanTexts.CameraRemoved };
         }
 
-        if (device.Status != DeviceStatus.Ok)
+        if (device.Status != DeviceStatus.Ok || device.Apis.Count == 0)
         {
-            return loan with { DeveloperMode = DeveloperModeState.TurningOn }; // waits for the camera's first refresh
+            // Waits for the camera's first full refresh: the add marks it Ok before its API list is read.
+            return loan with { DeveloperMode = DeveloperModeState.TurningOn };
         }
 
         if (!DeveloperModeTaskPlugin.Fits(device))

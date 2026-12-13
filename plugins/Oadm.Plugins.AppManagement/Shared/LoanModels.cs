@@ -403,6 +403,9 @@ public sealed record LoanCreateRequest
     public LoanReason Reason { get; init; }
 
     public string? OtherReason { get; init; }
+
+    /// <summary>Turn on Developer Mode on the AXIS OS 13 cameras of this loan (the dialog's switch, on by default).</summary>
+    public bool DeveloperMode { get; init; } = true;
 }
 
 /// <summary>The result per product: the new loan, or Axis's refusal.</summary>

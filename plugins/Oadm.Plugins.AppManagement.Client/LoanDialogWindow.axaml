@@ -58,6 +58,9 @@
         <ui:FormField Label="" LabelWidth="120" InputWidth="300" IsVisible="{Binding StartLater}">
           <ui:DateTimeInput x:Name="StartInput" SelectedDate="{Binding StartDate}" SelectedTime="{Binding StartTime}" />
         </ui:FormField>
+        <ui:FormField Label="Developer Mode" LabelWidth="120" InputWidth="300" IsVisible="{Binding OffersDeveloperMode}">
+          <ui:OnOffSwitch x:Name="DeveloperModeSwitch" IsChecked="{Binding TurnOnDeveloperMode}" />
+        </ui:FormField>
         <ui:FormField Label="Reason" LabelWidth="120" InputWidth="300">
           <ComboBox x:Name="ReasonBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LoanDialogViewModel.ReasonChoices}" SelectedItem="{Binding Reason}" />
         </ui:FormField>

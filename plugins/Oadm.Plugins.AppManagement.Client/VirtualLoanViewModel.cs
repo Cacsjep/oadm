@@ -103,9 +103,9 @@ public sealed partial class VirtualLoanViewModel : ObservableObject
 
         Filters = new FilterSet(
         [
-            Kind("Type", TypeChoices),
-            Kind("AXIS OS", AxisOsChoices),
-            Kind("Platform", PlatformChoices),
+            Kind("AXIS OS", AxisOsChoices, pinned: true), // always shown (decision 2026-12-13)
+            Kind("Platform", PlatformChoices, pinned: true),
+            Kind("Type", TypeChoices, pinned: true),
             Kind("Architecture", ArchitectureChoices),
             Kind("SD card", SdCardChoices),
             Kind("Audio in", AudioInChoices),
@@ -329,13 +329,13 @@ public sealed partial class VirtualLoanViewModel : ObservableObject
         Apply();
     }
 
-    private FilterKind Kind(string name, CheckChoiceList list)
+    private FilterKind Kind(string name, CheckChoiceList list, bool pinned = false)
     {
         var kind = new FilterKind(name, list, () => !list.All.Chosen, () => name + ": " + list.Summary, () =>
         {
             list.Set(list.Items, true, []);
             Apply();
-        });
+        }) { IsPinned = pinned };
         list.Changed += (_, _) =>
         {
             kind.Refresh();
