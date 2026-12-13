@@ -224,24 +224,25 @@ public sealed partial class LoanWatch : IAsyncDisposable
             lock (_users)
             {
                 user = _users.GetValueOrDefault(userName);
-            }
 
-            if (user?.Loans.FirstOrDefault(l => l.LoanId == loanId) is not { } loan)
-            {
-                return;
-            }
-
-            var kept = await EndAsync(userName, loan, ct).ConfigureAwait(false);
-            user = user with { Loans = [.. user.Loans.Where(l => l.LoanId != loanId), .. kept is null ? [] : new[] { kept }] };
-            lock (_users)
-            {
+                // Returned: gone from the page's list and from a list still waiting for the next look (else it comes back).
                 if (_lists.TryGetValue(userName, out var list))
                 {
-                    _lists[userName] = (list.At, [.. list.Loans.Where(l => l.Id != loanId)]); // returned: no longer in the page's list
+                    _lists[userName] = (list.At, [.. list.Loans.Where(l => l.Id != loanId)]);
+                }
+
+                if (_pending.TryGetValue(userName, out var pending))
+                {
+                    _pending[userName] = [.. pending.Where(l => l.Id != loanId)];
                 }
             }
 
-            await StoreAsync(user, ct).ConfigureAwait(false);
+            if (user?.Loans.FirstOrDefault(l => l.LoanId == loanId) is { } loan)
+            {
+                var kept = await EndAsync(userName, loan, ct).ConfigureAwait(false);
+                user = user with { Loans = [.. user.Loans.Where(l => l.LoanId != loanId), .. kept is null ? [] : new[] { kept }] };
+                await StoreAsync(user, ct).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -532,7 +533,17 @@ public sealed partial class LoanWatch : IAsyncDisposable
     {
         if (loan.DeviceId is null && call.AxisLoans is { } loans)
         {
-            var outcome = await loans.AddToOadmAsync(loan.LoanId, [LoanInfo.Tag], LoanInfo.Source, ct).ConfigureAwait(false);
+            DeviceAutoAddOutcome outcome;
+            try
+            {
+                outcome = await loans.AddToOadmAsync(loan.LoanId, [LoanInfo.Tag], LoanInfo.Source, ct).ConfigureAwait(false);
+            }
+            catch (AxisServiceException ex) when (!ex.SignInExpired)
+            {
+                // One loan Axis no longer knows (returned meanwhile) never stops the look at the user's other loans.
+                LogNotAdded(loan.LoanId, ex.Message);
+                return loan;
+            }
             if (outcome.IsAdded && outcome.DeviceId is { } added)
             {
                 loan = loan with { DeviceId = added, Owned = true };

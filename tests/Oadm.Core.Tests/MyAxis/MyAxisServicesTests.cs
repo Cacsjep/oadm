@@ -186,6 +186,33 @@ public sealed class MyAxisServicesTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task ALostConnectionToThePartnerServiceTriesTheCommunityOne()
+    {
+        _axis.Respond = (request, _) => request.RequestUri!.Host == "acap-sp-ext-api.axis.com"
+            ? throw new HttpRequestException(HttpRequestError.ResponseEnded, "The response ended prematurely.")
+            : Task.FromResult(Answer(request));
+        var (_, developerMode) = await AnnaAsync();
+
+        Assert.Equal("4711", await developerMode.VendorIdAsync(Ct));
+        Assert.True(await _sessions.HasSessionAsync(_anna, Ct));
+    }
+
+    [Fact]
+    public async Task ALostConnectionAndARefusalNeverExpireTheSignIn()
+    {
+        _axis.Respond = (request, _) => request.RequestUri!.Host == "acap-sp-ext-api.axis.com"
+            ? throw new HttpRequestException(HttpRequestError.ResponseEnded, "The response ended prematurely.")
+            : Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
+        var (_, developerMode) = await AnnaAsync();
+
+        var error = await Assert.ThrowsAsync<AxisServiceException>(() => developerMode.VendorIdAsync(Ct));
+
+        Assert.False(error.SignInExpired);
+        Assert.Equal("Axis could not be reached: the connection was lost.", error.Message);
+        Assert.True(await _sessions.HasSessionAsync(_anna, Ct));
+    }
+
+    [Fact]
     public async Task AForbiddenServiceSaysSoAndKeepsTheSignIn()
     {
         _axis.Respond = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));

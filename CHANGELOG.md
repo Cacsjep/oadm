@@ -18,6 +18,9 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 ### Fixed
 
 - Development Center: an AXIS OS 13 loan camera no longer shows Developer Mode as Not available right after it is added.
+- Development Center: Return in My loans removes the loan from the list at once.
+- Development Center: Turn on Developer Mode tries Axis's other service when the connection to one fails.
+- Virtual Loan: AXIS OS versions are sorted by number, newest first.
 
 ## [5.5.1] - 2026-12-12
 

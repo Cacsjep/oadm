@@ -257,7 +257,8 @@ public sealed partial class MyAxisServices(
 
     /// <summary>
     /// One call of the Developer Mode services: the partner service first, the community one when the partner service refuses
-    /// the session; the service that took the session is kept for the user's next calls. Both refuse: the sign-in expired.
+    /// the session or its connection fails; the service that took the session is kept for the user's next calls. Both refuse:
+    /// the sign-in expired.
     /// </summary>
     private async Task<AxisServiceAnswer> DeveloperModeCallAsync(UserState user, HttpMethod method, string path, string? body, int maxBytes, CancellationToken ct)
     {
@@ -266,9 +267,20 @@ public sealed partial class MyAxisServices(
             ? [known, known == AxisServiceUrls.DeveloperModePartner ? AxisServiceUrls.DeveloperModeCommunity : AxisServiceUrls.DeveloperModePartner]
             : [AxisServiceUrls.DeveloperModePartner, AxisServiceUrls.DeveloperModeCommunity];
         AxisServiceAnswer? last = null;
+        AxisServiceException? lost = null;
         foreach (var service in services)
         {
-            last = await SendAsync(method, new Uri(service, path), session, body, maxBytes, ct).ConfigureAwait(false);
+            try
+            {
+                last = await SendAsync(method, new Uri(service, path), session, body, maxBytes, ct).ConfigureAwait(false);
+            }
+            catch (AxisServiceException ex)
+            {
+                // The connection failed (the partner service once ended its answer early, 2026-12-13): the other service next.
+                lost = ex;
+                continue;
+            }
+
             if (last.Answer != AxisAnswer.SignInNeeded)
             {
                 user.DeveloperModeService = service;
@@ -276,8 +288,14 @@ public sealed partial class MyAxisServices(
             }
         }
 
-        await CheckAsync(user, session, last!).ConfigureAwait(false);
-        return last!;
+        if (last is null || (lost is not null && last.Answer == AxisAnswer.SignInNeeded))
+        {
+            // Neither answered, or one failed and the other refused: say the connection failed, never expire the sign-in.
+            throw lost!;
+        }
+
+        await CheckAsync(user, session, last).ConfigureAwait(false);
+        return last;
     }
 
     // ------------------------------------------------------------------ shared

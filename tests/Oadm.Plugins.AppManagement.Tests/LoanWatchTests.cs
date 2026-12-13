@@ -179,6 +179,36 @@ public sealed class LoanWatchTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_loan_returned_before_the_watch_took_it_in_never_comes_back()
+    {
+        Loan(1090);
+        await _watch.RememberAsync(_anna, [.. _loans.Loans.Values], CancellationToken.None); // queued for the next look
+        await _loans.ReturnAsync(1090, CancellationToken.None);
+
+        await _watch.ReturnedAsync("anna", 1090, CancellationToken.None);
+        await _watch.TickAsync(CancellationToken.None);
+
+        Assert.DoesNotContain(_watch.KeptList("anna")!.Value.Loans, l => l.Id == 1090); // My loans no longer shows it
+        Assert.Empty(_ctx.DeviceList);
+        Assert.DoesNotContain(_loans.Calls, c => c == "add 1090");
+    }
+
+    [Fact]
+    public async Task A_loan_Axis_no_longer_knows_never_stops_the_others()
+    {
+        _loans.AddOutcome = loan => loan.Id == 1091
+            ? throw new AxisServiceException("This loan is not in your list of loans.")
+            : new DeviceAutoAddOutcome(DeviceAutoAddResult.Added, _ctx.Add(new FakeDevice { Address = "195.60.68.14:41092" }, new FakeCamera()).Id, "Added.");
+        Loan(1091);
+        Loan(1092);
+
+        await RememberAsync();
+
+        Assert.Null(_watch.Find("anna", 1091)!.DeviceId); // tried again at the next read
+        Assert.NotNull(_watch.Find("anna", 1092)!.DeviceId);
+    }
+
+    [Fact]
     public async Task A_camera_added_by_hand_is_never_removed()
     {
         var own = _ctx.Add(new FakeDevice { Address = "195.60.68.14:41066" }, new FakeCamera());

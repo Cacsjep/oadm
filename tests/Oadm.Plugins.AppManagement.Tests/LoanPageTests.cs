@@ -187,6 +187,18 @@ public sealed class LoanPageTests
     }
 
     [Fact]
+    public void The_AXIS_OS_choices_are_newest_first_by_number()
+    {
+        var vm = new VirtualLoanViewModel(Context(), _time);
+        vm.Apply(new LoanProductsReply
+        {
+            Products = [.. Products(), new(16, "M1065-L", "Box camera", null, "9.80.3", ["9.80.3"], "ARTPEC-6", "armv7hf", "1920x1080", true, false, 2018, true, null)],
+        });
+
+        Assert.Equal(["AXIS OS 13", "AXIS OS 12", "AXIS OS 11", "AXIS OS 9"], vm.AxisOsChoices.Items.Select(i => i.Name));
+    }
+
+    [Fact]
     public void The_Developer_Mode_switch_is_on_and_shows_only_for_AXIS_OS_13()
     {
         var dialog = new LoanDialogViewModel(Context(), Products().Where(p => p.Id is 12 or 14).ToList(), _time);
