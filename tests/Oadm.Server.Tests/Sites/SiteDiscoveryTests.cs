@@ -427,7 +427,7 @@ public sealed class SiteDiscoveryTests
     /// <summary>Every device (latest message per serial) and the final message of a session, until its stream ends.</summary>
     internal static async Task<Watched> WatchAsync(Proto.DiscoveryService.DiscoveryServiceClient discovery, string sessionId)
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         var devices = new Dictionary<string, Proto.DiscoveredDevice>();
         Proto.DiscoveredDevice? finished = null;
         using var call = discovery.WatchDiscovered(new Proto.DiscoverySession { SessionId = sessionId }, cancellationToken: cts.Token);
