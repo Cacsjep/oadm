@@ -34,7 +34,7 @@ internal static class LoanTools
             AppManagementMethods.Loans,
             LoansAsync)
         .Change<CreateArgs, CreatePlan, CreateAnswer>(
-            new("create", "Loan devices", "Loans products of the AXIS Virtual Loan Tool, one loan per product, for 2 hours, 24 hours or a number of hours or days, now or later. Ready cameras are added to OADM with the tag Virtual Loan; on AXIS OS 13 Developer Mode is turned on.")
+            new("create", "Loan devices", "Loans products of the AXIS Virtual Loan Tool, one loan per product, for 2 hours, 24 hours or a number of hours or days, now or later. Ready cameras are added to OADM with the tag Virtual Loan; on AXIS OS 13 Developer Mode is turned on unless developer_mode is false.")
             {
                 Area = "loans",
             },
@@ -107,7 +107,8 @@ internal static class LoanTools
             [.. request.Items.Select(i => new PlannedLoan(i.ProductId, products.TryGetValue(i.ProductId, out var p) ? LoanTexts.Model(p.Model) : null, i.AxisOs))],
             string.Create(CultureInfo.InvariantCulture, $"{count} {(unit == AxisLoanUnit.Days ? (count == 1 ? "day" : "days") : (count == 1 ? "hour" : "hours"))}"),
             request.Start?.ToString("u", CultureInfo.InvariantCulture) ?? "now",
-            LoanTexts.ReasonValue(request.Reason, request.OtherReason));
+            LoanTexts.ReasonValue(request.Reason, request.OtherReason),
+            request.DeveloperMode);
     }
 
     private static async Task<CreateAnswer> RunCreateAsync(AppManagementPlugin plugin, ICallContext caller, PluginToolInput<CreateArgs> input, CreatePlan plan, CancellationToken ct)
@@ -171,6 +172,7 @@ internal static class LoanTools
             Start = start,
             Reason = reason,
             OtherReason = reason == LoanReason.Other ? args.Other ?? args.Reason : null,
+            DeveloperMode = args.DeveloperMode ?? true,
         };
     }
 
@@ -236,11 +238,14 @@ internal static class LoanTools
         [property: Description("How many hours (1 to 720) or days (1 to 30); default 2."), Range(1, LoanInfo.MaxHours)] int? Count = null,
         [property: Description("When the loan starts, ISO 8601; left out: now."), MaxLength(40)] string? Start = null,
         [property: Description("acap_test, axis_os_test, integration_test, feature_test_device or other."), MaxLength(40)] string? Reason = "acap_test",
-        [property: Description("The reason's text when reason is other."), MaxLength(LoanInfo.MaxReasonLength)] string? Other = null);
+        [property: Description("The reason's text when reason is other."), MaxLength(LoanInfo.MaxReasonLength)] string? Other = null,
+        [property: Description("Turn on Developer Mode on the AXIS OS 13 cameras; default true.")] bool? DeveloperMode = null);
 
     internal sealed record PlannedLoan(int ProductId, string? Model, string AxisOs);
 
-    internal sealed record CreatePlan(IReadOnlyList<PlannedLoan> Loans, string Duration, string Start, string Reason) : PluginToolPlan(Loans.Count, "loan");
+    internal sealed record CreatePlan(
+        IReadOnlyList<PlannedLoan> Loans, string Duration, string Start, string Reason,
+        [property: Description("Developer Mode is turned on on the AXIS OS 13 cameras.")] bool DeveloperMode) : PluginToolPlan(Loans.Count, "loan");
 
     internal sealed record CreatedLoan(int ProductId, [property: Description("The new loan; null when Axis refused.")] int? LoanId, [property: Description("Axis's refusal.")] string? Error);
 

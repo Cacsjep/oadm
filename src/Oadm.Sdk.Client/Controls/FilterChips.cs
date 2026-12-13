@@ -42,6 +42,12 @@ public sealed partial class FilterKind : ObservableObject
     /// <summary>The entry of the Filter menu ("Country").</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// SDK 0.19.0: the chip always shows, first, without an x and without an entry in the Filter menu ("AXIS OS: All
+    /// versions" until a choice); Clear filters sets it back to everything and it stays.
+    /// </summary>
+    public bool IsPinned { get; init; }
+
     /// <summary>What the chip's flyout shows: a view model the page gives a DataTemplate.</summary>
     public object Editor { get; }
 
@@ -92,25 +98,35 @@ public sealed partial class FilterSet : ObservableObject
     {
         Kinds = kinds ?? throw new ArgumentNullException(nameof(kinds));
         _clearAll = clearAll;
+        AddCommand = new RelayCommand<FilterKind>(Add);
+        RemoveCommand = new RelayCommand<FilterKind>(Remove);
+        ClearCommand = new RelayCommand(ClearAll, () => CanClear);
+        foreach (var kind in kinds.Where(k => k.IsPinned))
+        {
+            Shown.Add(kind); // always shown, first
+        }
+
         foreach (var kind in kinds)
         {
             kind.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(FilterKind.IsSet) && kind.IsSet && !Shown.Contains(kind))
+                if (e.PropertyName != nameof(FilterKind.IsSet))
+                {
+                    return;
+                }
+
+                if (kind.IsSet && !Shown.Contains(kind))
                 {
                     Shown.Add(kind); // set from elsewhere (a link, a saved view): its chip shows
-                    Changed();
                 }
+
+                Changed();
             };
-            if (kind.IsSet)
+            if (kind.IsSet && !kind.IsPinned)
             {
                 Shown.Add(kind);
             }
         }
-
-        AddCommand = new RelayCommand<FilterKind>(Add);
-        RemoveCommand = new RelayCommand<FilterKind>(Remove);
-        ClearCommand = new RelayCommand(ClearAll, () => HasShown);
     }
 
     /// <summary>Every kind, in the Filter menu's order.</summary>
@@ -121,6 +137,9 @@ public sealed partial class FilterSet : ObservableObject
 
     /// <summary>The chip row shows.</summary>
     public bool HasShown => Shown.Count > 0;
+
+    /// <summary>Clear filters has something to do: a chip that is not pinned, or a pinned one that is set.</summary>
+    public bool CanClear => Shown.Any(k => !k.IsPinned || k.IsSet);
 
     /// <summary>A filter of the Filter menu: its chip shows and its editor opens.</summary>
     public IRelayCommand<FilterKind> AddCommand { get; }
@@ -164,7 +183,7 @@ public sealed partial class FilterSet : ObservableObject
             kind.Clear();
         }
 
-        if (Shown.Remove(kind))
+        if (!kind.IsPinned && Shown.Remove(kind))
         {
             Changed();
         }
@@ -174,7 +193,7 @@ public sealed partial class FilterSet : ObservableObject
     public void EditorClosed(FilterKind kind)
     {
         ArgumentNullException.ThrowIfNull(kind);
-        if (!kind.IsSet && Shown.Remove(kind))
+        if (!kind.IsSet && !kind.IsPinned && Shown.Remove(kind))
         {
             Changed();
         }
@@ -201,13 +220,18 @@ public sealed partial class FilterSet : ObservableObject
             }
         }
 
-        Shown.Clear();
+        foreach (var kind in Shown.Where(k => !k.IsPinned).ToList())
+        {
+            Shown.Remove(kind);
+        }
+
         Changed();
     }
 
     private void Changed()
     {
         OnPropertyChanged(nameof(HasShown));
+        OnPropertyChanged(nameof(CanClear));
         ClearCommand.NotifyCanExecuteChanged();
     }
 }
@@ -246,7 +270,7 @@ public sealed class FilterButton : ToolbarButton
         if (change.Property == FiltersProperty)
         {
             _menu.Items.Clear();
-            foreach (var kind in Filters?.Kinds ?? [])
+            foreach (var kind in (Filters?.Kinds ?? []).Where(k => !k.IsPinned))
             {
                 _menu.Items.Add(new MenuItem { Header = kind.Name, Command = Filters!.AddCommand, CommandParameter = kind });
             }
@@ -311,12 +335,14 @@ public sealed class FilterBar : WrapPanel
         {
             old.Shown.CollectionChanged -= OnShownChanged;
             old.OpenRequested -= OnOpenRequested;
+            old.PropertyChanged -= OnSetChanged;
         }
 
         if (change.NewValue is FilterSet set)
         {
             set.Shown.CollectionChanged += OnShownChanged;
             set.OpenRequested += OnOpenRequested;
+            set.PropertyChanged += OnSetChanged;
             _clear.Command = set.ClearCommand;
         }
 
@@ -324,6 +350,14 @@ public sealed class FilterBar : WrapPanel
     }
 
     private void OnShownChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => Rebuild();
+
+    private void OnSetChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FilterSet.CanClear))
+        {
+            _clear.IsVisible = Filters?.CanClear == true; // only pinned chips at All: nothing to clear
+        }
+    }
 
     private void OnOpenRequested(object? sender, FilterKind kind)
     {
@@ -357,6 +391,7 @@ public sealed class FilterBar : WrapPanel
         }
 
         Children.Add(_clear);
+        _clear.IsVisible = Filters?.CanClear == true;
         IsVisible = shown.Count > 0;
     }
 }
@@ -392,6 +427,7 @@ public sealed class FilterChipView : Border
         var icon = new OadmIcon { Width = 12, Height = 12 };
         icon.Bind(OadmIcon.DataProperty, icon.GetResourceObservable("Icon.close"));
         remove.Content = icon;
+        remove.IsVisible = !kind.IsPinned; // a pinned chip always stays
         ToolTip.SetTip(remove, FilterBar.RemoveTip);
         Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Children = { _text, remove } };
     }

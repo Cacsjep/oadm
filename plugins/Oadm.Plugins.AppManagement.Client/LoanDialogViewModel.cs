@@ -93,6 +93,7 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
         CountText = string.Empty;
         OtherReason = string.Empty;
         StartNow = true;
+        TurnOnDeveloperMode = true; // on by default (decision 2026-12-13)
         foreach (var item in Items)
         {
             item.PropertyChanged += (_, e) =>
@@ -100,6 +101,7 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
                 if (e.PropertyName == nameof(LoanDialogItem.AxisOs))
                 {
                     Validation.Touch(nameof(Items));
+                    OnPropertyChanged(nameof(OffersDeveloperMode));
                 }
             };
         }
@@ -159,6 +161,13 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
     [ObservableProperty]
     public partial string OtherReason { get; set; }
 
+    /// <summary>The Developer Mode switch: turn it on for the AXIS OS 13 cameras of this loan.</summary>
+    [ObservableProperty]
+    public partial bool TurnOnDeveloperMode { get; set; }
+
+    /// <summary>A product to loan has AXIS OS 13 or later chosen: the switch shows.</summary>
+    public bool OffersDeveloperMode => Items.Any(i => !i.IsLoaned && DeveloperMode.IsAvailableOn(i.AxisOs));
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoanCommand))]
     public partial bool IsLoaning { get; private set; }
@@ -199,6 +208,7 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
             Start = StartNow ? null : Join(),
             Reason = Reason.Value,
             OtherReason = Reason.Value == LoanReason.Other ? OtherReason.Trim() : null,
+            DeveloperMode = TurnOnDeveloperMode,
         };
     }
 
@@ -256,6 +266,7 @@ public sealed partial class LoanDialogViewModel : ValidatingViewModel
 
             OnPropertyChanged(nameof(AnyLoaned));
             OnPropertyChanged(nameof(HasResults));
+            OnPropertyChanged(nameof(OffersDeveloperMode));
             Validation.Validate();
             if (Items.All(i => i.IsLoaned))
             {

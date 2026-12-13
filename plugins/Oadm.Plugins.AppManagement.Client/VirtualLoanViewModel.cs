@@ -103,9 +103,9 @@ public sealed partial class VirtualLoanViewModel : ObservableObject
 
         Filters = new FilterSet(
         [
-            Kind("Type", TypeChoices),
-            Kind("AXIS OS", AxisOsChoices),
-            Kind("Platform", PlatformChoices),
+            Kind("AXIS OS", AxisOsChoices, pinned: true), // always shown (decision 2026-12-13)
+            Kind("Platform", PlatformChoices, pinned: true),
+            Kind("Type", TypeChoices, pinned: true),
             Kind("Architecture", ArchitectureChoices),
             Kind("SD card", SdCardChoices),
             Kind("Audio in", AudioInChoices),
@@ -329,13 +329,13 @@ public sealed partial class VirtualLoanViewModel : ObservableObject
         Apply();
     }
 
-    private FilterKind Kind(string name, CheckChoiceList list)
+    private FilterKind Kind(string name, CheckChoiceList list, bool pinned = false)
     {
         var kind = new FilterKind(name, list, () => !list.All.Chosen, () => name + ": " + list.Summary, () =>
         {
             list.Set(list.Items, true, []);
             Apply();
-        });
+        }) { IsPinned = pinned };
         list.Changed += (_, _) =>
         {
             kind.Refresh();
@@ -349,10 +349,14 @@ public sealed partial class VirtualLoanViewModel : ObservableObject
         list.All.Chosen ? null : list.ChosenValues.OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The entries of a filter from the products, keeping what was ticked.</summary>
+    private static string NaturalKey(string value) =>
+        System.Text.RegularExpressions.Regex.Replace(value, "[0-9]+", m => m.Value.PadLeft(10, '0'), System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+
     private static void Choices(CheckChoiceList list, IEnumerable<string> values, bool descending = false)
     {
         var distinct = values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal);
-        var ordered = descending ? distinct.OrderByDescending(v => v, StringComparer.OrdinalIgnoreCase) : distinct.OrderBy(v => v, StringComparer.OrdinalIgnoreCase);
+        // Numbers by value: AXIS OS 13 before AXIS OS 9, ARTPEC-10 after ARTPEC-9.
+        var ordered = descending ? distinct.OrderByDescending(NaturalKey, StringComparer.OrdinalIgnoreCase) : distinct.OrderBy(NaturalKey, StringComparer.OrdinalIgnoreCase);
         var all = list.All.Chosen;
         var chosen = all ? [] : list.ChosenValues;
         list.Set(ordered.Select(v => new CheckChoice(v, v)), all, chosen);

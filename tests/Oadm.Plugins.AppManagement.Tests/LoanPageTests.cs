@@ -167,6 +167,57 @@ public sealed class LoanPageTests
     }
 
     [Fact]
+    public void AXIS_OS_Platform_and_Type_always_show_and_Clear_filters_sets_them_to_all()
+    {
+        var vm = new VirtualLoanViewModel(Context(), _time);
+        vm.Apply(new LoanProductsReply { Products = Products() });
+        Assert.Equal(["AXIS OS", "Platform", "Type"], vm.Filters.Shown.Select(k => k.Name));
+        Assert.Equal("AXIS OS: All versions", vm.Filters.Shown[0].Text);
+        Assert.False(vm.Filters.CanClear); // nothing chosen: nothing to clear
+
+        vm.Filters.Remove(vm.Filters.Shown[0]); // a pinned chip has no x: it stays
+        Assert.Equal(3, vm.Filters.Shown.Count);
+
+        Tick(vm.AxisOsChoices, "AXIS OS 13");
+        Assert.True(vm.Filters.CanClear);
+        vm.Filters.ClearCommand.Execute(null);
+        Assert.Equal(["AXIS OS", "Platform", "Type"], vm.Filters.Shown.Select(k => k.Name));
+        Assert.False(vm.Filters.Shown[0].IsSet);
+        Assert.Equal(4, vm.Products.Count);
+    }
+
+    [Fact]
+    public void The_AXIS_OS_choices_are_newest_first_by_number()
+    {
+        var vm = new VirtualLoanViewModel(Context(), _time);
+        vm.Apply(new LoanProductsReply
+        {
+            Products = [.. Products(), new(16, "M1065-L", "Box camera", null, "9.80.3", ["9.80.3"], "ARTPEC-6", "armv7hf", "1920x1080", true, false, 2018, true, null)],
+        });
+
+        Assert.Equal(["AXIS OS 13", "AXIS OS 12", "AXIS OS 11", "AXIS OS 9"], vm.AxisOsChoices.Items.Select(i => i.Name));
+    }
+
+    [Fact]
+    public void The_Developer_Mode_switch_is_on_and_shows_only_for_AXIS_OS_13()
+    {
+        var dialog = new LoanDialogViewModel(Context(), Products().Where(p => p.Id is 12 or 14).ToList(), _time);
+        Assert.True(dialog.OffersDeveloperMode); // 13.1.8 is chosen for the M3138-LVE
+        Assert.True(dialog.TurnOnDeveloperMode);
+        Assert.True(dialog.Request().DeveloperMode);
+
+        dialog.TurnOnDeveloperMode = false;
+        Assert.False(dialog.Request().DeveloperMode);
+
+        foreach (var item in dialog.Items)
+        {
+            item.AxisOs = item.Versions.First(v => !DeveloperMode.IsAvailableOn(v));
+        }
+
+        Assert.False(dialog.OffersDeveloperMode);
+    }
+
+    [Fact]
     public void The_dialog_offers_the_newest_AXIS_OS_first_and_checks_every_field_below_it()
     {
         var dialog = new LoanDialogViewModel(Context(), Products().Take(2).ToList(), _time);

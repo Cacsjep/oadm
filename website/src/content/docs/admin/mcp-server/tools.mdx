@@ -507,7 +507,7 @@ and runs after the user agreed.
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
-| `oadm_loans_create_preview` | Preview | Loans products of the AXIS Virtual Loan Tool, one loan per product, for 2 hours, 24 hours or a number of hours or days, now or later. Ready cameras are added to OADM with the tag Virtual Loan; on AXIS OS 13 Developer Mode is turned on. Nothing is changed. Call oadm_loans_create_run with the handle to apply it. |
+| `oadm_loans_create_preview` | Preview | Loans products of the AXIS Virtual Loan Tool, one loan per product, for 2 hours, 24 hours or a number of hours or days, now or later. Ready cameras are added to OADM with the tag Virtual Loan; on AXIS OS 13 Developer Mode is turned on unless developer_mode is false. Nothing is changed. Call oadm_loans_create_run with the handle to apply it. |
 | `oadm_loans_create_run` | Run (changes) | Applies the plan of oadm_loans_create_preview, which checks everything again. |
 | `oadm_loans_list` | Read | Lists your loans of the AXIS Virtual Loan Tool: status, start, end, address, user name, whether the camera is in OADM and Developer Mode. Never a password. |
 | `oadm_loans_return_preview` | Preview | Returns one of your loans early; its camera is removed from OADM. Nothing is changed. Call oadm_loans_return_run with the handle to apply it. |

@@ -194,6 +194,13 @@ public sealed class LoanService
 
         if (results.Any(r => r.LoanId is not null))
         {
+            if (!request.DeveloperMode)
+            {
+                // Only AXIS OS 13 loans get Off; older ones stay Not available.
+                var thirteen = request.Items.Where(i => DeveloperMode.IsAvailableOn(i.AxisOs)).Select(i => i.ProductId).ToHashSet();
+                _watch.WithoutDeveloperMode(caller.UserName, results.Where(r => r.LoanId is not null && thirteen.Contains(r.ProductId)).Select(r => r.LoanId!.Value));
+            }
+
             try
             {
                 await _watch.RememberAsync(caller, await loans.LoansAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);

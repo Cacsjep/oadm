@@ -50,7 +50,9 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
   tab Developer Mode), everyone else the community one (`https://acap-community.axis.com/ebizz-acap-community-web/api/`,
   page www.axis.com/support/acap-developer-mode); both answer 401 without a session. OADM tries the partner service
   first and, when it refuses the session (401, 403), the community service; when both refuse with 401 or a login page,
-  the sign-in has expired; with 403 the account has no access and the sign-in stays.
+  the sign-in has expired; with 403 the account has no access and the sign-in stays. A failed connection to one service
+  tries the other (the partner service once ended its answer early, 2026-12-13); a failed connection never expires the
+  sign-in, also when the other service then refuses.
   - `POST validateoak` `{serial, oak}`, `POST device` `{serial, oak}` (the `.eap`, file name in `Content-Disposition`),
     `GET manifestinfo` (the vendor ID unsigned apps must use).
 - **On the camera**: `oak.cgi` `getOAK` (API `oak` 1.x, Administrator; the camera needs direct internet access, a proxy
@@ -63,19 +65,21 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
 
 - A virtualized grid like the Virtual Loan Tool: image, model and type, AXIS OS, platform, architecture, resolution,
   SD card, audio in, year, availability ("Available", "Available in 15 h"). Search and filters: type, AXIS OS,
-  platform, architecture, SD card, audio in, year, **Only available**. Read when the tab opens and on **Refresh**,
+  platform, architecture, SD card, audio in, year, **Only available**. The chips AXIS OS, Platform and Type always show
+  first ("AXIS OS: All versions" until a choice; pinned, no x, decision 2026-12-13); the others come from Filter. Read when the tab opens and on **Refresh**,
   kept in server memory per user for 60 s.
 - **Loan** (command button, the selected products, also several) opens the dialog **Loan devices**: AXIS OS (the
   product's versions, newest first; several products: per product), duration (2 hours, 24 hours, or a number of hours
-  or days), start (now or a time: a scheduled loan), reason (ACAP test, AXIS OS test, Integration test, Feature test
-  device, Other with a text). One request per product; a refusal stays in that product's row (the Status column shows only once a product has a
+  or days), start (now or a time: a scheduled loan), **Developer Mode** (an on/off switch, On by default, shown only
+  while a product with AXIS OS 13 or later is chosen; decision 2026-12-13; the tool's `developer_mode`), reason (ACAP
+  test, AXIS OS test, Integration test, Feature test device, Other with a text). One request per product; a refusal stays in that product's row (the Status column shows only once a product has a
   result, decision 2026-12-12).
 
 ## My loans tab
 
 - One row per loan: image, model, AXIS OS, status (Scheduled, Upgrading AXIS OS, Ready, Ended), start, end and the time
-  left, address (`195.60.68.14:41060`), user name, Developer Mode (On, Turning on, Failed with the reason, Not
-  available below AXIS OS 13). Row actions: **Open in OADM** (selects it in the device grid), **Open web interface**
+  left, address (`195.60.68.14:41060`), user name, Developer Mode (On, Turning on, Failed with the reason, Off when
+  loaned with the switch off, Not available below AXIS OS 13 or when the camera's API list has no owner key API). Row actions: **Open in OADM** (selects it in the device grid), **Open web interface**
   (its Web View tab, over HTTPS like every loan camera; only while Web View is on), **Copy password**
   (read on demand for the loan's own user, audited), **Return** (confirmation "Return AXIS M3138-LVE? It is removed
   from OADM.").
@@ -105,8 +109,9 @@ Unofficial APIs, as used by Axis's own pages and the MIT tool rs4a (`crates/vlt`
   "Loan camera added" with the user.
 - **Ended** (end time passed, Expired, Cancelled, returned, or gone from the list): the device is removed like Remove
   device, its tasks cancelled first. A device that was added by hand at the same address is never touched.
-- **AXIS OS 13 and later**: right after it is added and Ok, Developer Mode is turned on (below) as a task owned by the
-  loan's user. No question.
+- **AXIS OS 13 and later**: right after it is added, Ok and its API list read (the add marks it Ok before the first
+  full refresh reads the list; an empty list waits as Turning on), Developer Mode is turned on (below) as a task owned
+  by the loan's user, unless the loan was made with the switch off (Off, never a task).
 
 ## Developer Mode
 

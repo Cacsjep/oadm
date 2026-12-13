@@ -73,6 +73,7 @@ public sealed partial class LoanWatch : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private Dictionary<string, WatchedUser> _users = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<AxisLoan>> _pending = new(StringComparer.OrdinalIgnoreCase); // lists pages read, not applied yet
+    private readonly HashSet<(string User, int LoanId)> _developerModeOff = []; // new loans whose user turned the switch off
     private readonly Dictionary<string, (DateTimeOffset At, IReadOnlyList<AxisLoan> Loans)> _lists = new(StringComparer.OrdinalIgnoreCase); // the last Axis list per user
     private Task? _loop;
 
@@ -172,6 +173,30 @@ public sealed partial class LoanWatch : IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// The Loan dialog's Developer Mode switch was off (decision 2026-12-13): these new loans get Off and never the task.
+    /// Call before the list with them reaches the watch (<see cref="RememberAsync"/>).
+    /// </summary>
+    public void WithoutDeveloperMode(string userName, IEnumerable<int> loanIds)
+    {
+        ArgumentNullException.ThrowIfNull(loanIds);
+        lock (_users)
+        {
+            foreach (var id in loanIds)
+            {
+                _developerModeOff.Add((userName.ToUpperInvariant(), id));
+            }
+        }
+    }
+
+    private DeveloperModeState TakeOff(string userName, int loanId)
+    {
+        lock (_users)
+        {
+            return _developerModeOff.Remove((userName.ToUpperInvariant(), loanId)) ? DeveloperModeState.Off : DeveloperModeState.None;
+        }
+    }
+
     /// <summary>The last list of a user's loans read from Axis (by the watch or a page), with its time; null when none.</summary>
     public (DateTimeOffset At, IReadOnlyList<AxisLoan> Loans)? KeptList(string userName)
     {
@@ -199,24 +224,25 @@ public sealed partial class LoanWatch : IAsyncDisposable
             lock (_users)
             {
                 user = _users.GetValueOrDefault(userName);
-            }
 
-            if (user?.Loans.FirstOrDefault(l => l.LoanId == loanId) is not { } loan)
-            {
-                return;
-            }
-
-            var kept = await EndAsync(userName, loan, ct).ConfigureAwait(false);
-            user = user with { Loans = [.. user.Loans.Where(l => l.LoanId != loanId), .. kept is null ? [] : new[] { kept }] };
-            lock (_users)
-            {
+                // Returned: gone from the page's list and from a list still waiting for the next look (else it comes back).
                 if (_lists.TryGetValue(userName, out var list))
                 {
-                    _lists[userName] = (list.At, [.. list.Loans.Where(l => l.Id != loanId)]); // returned: no longer in the page's list
+                    _lists[userName] = (list.At, [.. list.Loans.Where(l => l.Id != loanId)]);
+                }
+
+                if (_pending.TryGetValue(userName, out var pending))
+                {
+                    _pending[userName] = [.. pending.Where(l => l.Id != loanId)];
                 }
             }
 
-            await StoreAsync(user, ct).ConfigureAwait(false);
+            if (user?.Loans.FirstOrDefault(l => l.LoanId == loanId) is { } loan)
+            {
+                var kept = await EndAsync(userName, loan, ct).ConfigureAwait(false);
+                user = user with { Loans = [.. user.Loans.Where(l => l.LoanId != loanId), .. kept is null ? [] : new[] { kept }] };
+                await StoreAsync(user, ct).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -386,10 +412,14 @@ public sealed partial class LoanWatch : IAsyncDisposable
         return await FollowTasksAsync(call, ended with { Loans = next }, ct).ConfigureAwait(false);
     }
 
-    /// <summary>A ready camera the plugin added whose Developer Mode waits for the camera or its task.</summary>
+    /// <summary>
+    /// A ready camera the plugin added whose Developer Mode waits for the camera or its task; also "Not available" on
+    /// AXIS OS 13 (the camera's API list said so, looked at again: older builds decided before the list was read).
+    /// </summary>
     private static bool NeedsLocalWork(WatchedLoan loan) =>
         loan.Owned && loan.DeviceId is not null && loan.Status == AxisLoanStatus.Active
-        && loan.DeveloperMode is DeveloperModeState.None or DeveloperModeState.TurningOn;
+        && (loan.DeveloperMode is DeveloperModeState.None or DeveloperModeState.TurningOn
+            || (loan.DeveloperMode == DeveloperModeState.NotAvailable && DeveloperMode.IsAvailableOn(loan.AxisOs)));
 
     /// <summary>A fresh list of the user's loans: new and changed loans, ready cameras added, ended ones removed.</summary>
     private async Task<WatchedUser> ApplyListAsync(ICallContext call, WatchedUser user, IReadOnlyList<AxisLoan> list, DateTimeOffset now, CancellationToken ct)
@@ -409,7 +439,7 @@ public sealed partial class LoanWatch : IAsyncDisposable
 
         foreach (var loan in list)
         {
-            var watched = (known.GetValueOrDefault(loan.Id) ?? new WatchedLoan { LoanId = loan.Id }) with
+            var watched = (known.GetValueOrDefault(loan.Id) ?? new WatchedLoan { LoanId = loan.Id, DeveloperMode = TakeOff(user.UserName, loan.Id) }) with
             {
                 Model = LoanTexts.Model(loan.Model),
                 AxisOs = loan.AxisOs,
@@ -503,7 +533,17 @@ public sealed partial class LoanWatch : IAsyncDisposable
     {
         if (loan.DeviceId is null && call.AxisLoans is { } loans)
         {
-            var outcome = await loans.AddToOadmAsync(loan.LoanId, [LoanInfo.Tag], LoanInfo.Source, ct).ConfigureAwait(false);
+            DeviceAutoAddOutcome outcome;
+            try
+            {
+                outcome = await loans.AddToOadmAsync(loan.LoanId, [LoanInfo.Tag], LoanInfo.Source, ct).ConfigureAwait(false);
+            }
+            catch (AxisServiceException ex) when (!ex.SignInExpired)
+            {
+                // One loan Axis no longer knows (returned meanwhile) never stops the look at the user's other loans.
+                LogNotAdded(loan.LoanId, ex.Message);
+                return loan;
+            }
             if (outcome.IsAdded && outcome.DeviceId is { } added)
             {
                 loan = loan with { DeviceId = added, Owned = true };
@@ -521,6 +561,11 @@ public sealed partial class LoanWatch : IAsyncDisposable
                 LogNotAdded(loan.LoanId, outcome.Message); // tried again at the next read
                 return loan;
             }
+        }
+
+        if (loan.DeveloperMode == DeveloperModeState.Off)
+        {
+            return loan; // the user loaned it without Developer Mode
         }
 
         if (!DeveloperMode.IsAvailableOn(loan.AxisOs))
@@ -541,9 +586,10 @@ public sealed partial class LoanWatch : IAsyncDisposable
             return loan with { DeveloperMode = DeveloperModeState.Failed, DeveloperModeMessage = LoanTexts.CameraRemoved };
         }
 
-        if (device.Status != DeviceStatus.Ok)
+        if (device.Status != DeviceStatus.Ok || device.Apis.Count == 0)
         {
-            return loan with { DeveloperMode = DeveloperModeState.TurningOn }; // waits for the camera's first refresh
+            // Waits for the camera's first full refresh: the add marks it Ok before its API list is read.
+            return loan with { DeveloperMode = DeveloperModeState.TurningOn };
         }
 
         if (!DeveloperModeTaskPlugin.Fits(device))
