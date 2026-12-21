@@ -7,7 +7,7 @@ Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change t
 The text overlays of many cameras, like the Overlay page of a camera's web interface: add the same date, time or camera
 name to every selected camera, copy one camera's text overlays to many, or remove them.
 
-Package `plugins/Oadm.Plugins.Overlays` (+ `.Client`), id `oadm.overlays`, free, on by default (switchable,
+Package `plugins/Oadm.Plugins.Overlays` (+ `.Client`), id `oadm.overlays`, free, off by default (switchable,
 `docs/spec/plugins.md` "Plugins on and off"): four task plugins in the context menu group **Overlays** (decision
 2026-11-21, one entry per action): **Add overlays** (`oadm.overlays.add`), **Replace overlays** (`oadm.overlays.replace`),
 **Remove matching overlays** (`oadm.overlays.remove-matching`) and, last after a separator (`ITaskPlugin.IsDestructive`),

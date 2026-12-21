@@ -469,7 +469,7 @@ The Devices page toolbar is made of toolbar plugins. Built in (compiled into the
 - One generic plugin with a button per task plugin that declares `ShowInToolbar` (Tasks; enabled when it can run on the
   whole selection, otherwise disabled with the reason as tooltip).
 - **AXIS OS - Release Notes** (Plugins, order 1000): an icon-only `ui:ToolbarButton` (icon `externalLink`, class
-  `trailing`: right of the toolbar next to Group by tag and Columns), opens https://help.axis.com/en-us/axis-os-release-notes
+  `trailing`: right of the toolbar next to Group by and Columns), opens https://help.axis.com/en-us/axis-os-release-notes
   in the default browser.
 
 External ones come from `*.Client.dll` like dialogs and pages. `DeviceToolbar` orders them by group, order, id, creates
@@ -627,9 +627,9 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
 - While the server has sites, a tile has the line "Works at sites (UDP 123)" or "Only this server's network".
 
 - Default: the manifest's `enabledByDefault` (`PluginManifest.EnabledByDefault`, `PluginOrigin.EnabledByDefault`).
-  **Off by default: Action Rule Editor, Application management, Dashboards, Device triggers, Edge Recording Export, Edge
-  storage, Hardening scan, Image Health Dashboard, License Plate Center, Load test, I/O Monitor, Live View, Metadata Monitor, Snapshot
-  report and VPN Fleet**,
+  **Off by default: Action Rule Editor, Application management, Dashboards, Device triggers, DHCP server, Edge Recording Export, Edge
+  storage, Hardening scan, Image Health Dashboard, License Plate Center, Load test, I/O Monitor, Live View, Metadata Monitor, NTP server, Snapshot
+  report, Text overlays and VPN Fleet**,
   the optional plugins Text recognition and Vision Center, and inside PKI the EST and 802.1X servers (their
   own Turn on, below). The administrator's choices are the server setting `Plugins.Enabled` (JSON object package id ->
   on; packages without a choice use their default), applied before the core plugins start
@@ -638,7 +638,8 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
   (ACAP), Users, Network settings, PKI, Provisioning, Scheduled tasks, System report, Device configuration, Outputs, Notifications, Modbus, MQTT and OPC UA (core
   functionality). Enabled whatever the stored choice says; `SetEnabled` throws, `SetPackageEnabled` answers
   FAILED_PRECONDITION "<name> is always on.". Every other bundled package is switchable (on by default:
-  VAPIX Commander, NTP server, DHCP server, Web View, Text overlays). Third-party plugins are switchable unless their manifest says
+  VAPIX Commander, Web View). DHCP server, NTP server and Text overlays were on by default up to 5.5.2: a server from before
+  keeps them on (`PluginActivation.KeepEarlierDefaultsAsync`, once, marker `Plugins.DefaultsKept`), only a new one starts without. Third-party plugins are switchable unless their manifest says
   otherwise.
 - Manifest `description` (`PluginOrigin.Description`): one short sentence shown on the Plugins page; every bundled plugin
   has one.

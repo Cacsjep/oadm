@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "minSdkVersion": "0.15.0",
   "displayName": "DHCP server",
+  "enabledByDefault": false,
   "description": "Hands out IP addresses and can add new Axis devices automatically.",
   "siteSupport": "none"
 }

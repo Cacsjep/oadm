@@ -1,6 +1,6 @@
 # Text overlays (`oadm.overlays`)
 
-Package of four task plugins with their dialogs (`.Client`), on by default (an administrator can turn it off), in the
+Package of four task plugins with their dialogs (`.Client`), off by default (an administrator turns it on), in the
 device context menu group **Overlays** (`TaskGroups.Overlays`, icon `text`), no toolbar button:
 
 | Entry | Task id | Dialog |

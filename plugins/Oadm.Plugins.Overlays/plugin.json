@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "minSdkVersion": "0.13.0",
   "displayName": "Text overlays",
+  "enabledByDefault": false,
   "description": "Add, replace or remove text overlays on cameras.",
   "siteSupport": "full"
 }

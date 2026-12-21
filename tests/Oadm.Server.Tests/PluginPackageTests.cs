@@ -178,6 +178,34 @@ public sealed class PluginPackageTests
         Assert.True(registry.IsEnabled("test.dashboard")); // the other choices apply as before
     }
 
+    [Theory]
+    [InlineData(true, null, true)] // an update never stops a DHCP server that runs by the earlier default
+    [InlineData(true, """{"oadm.dhcp-server":false}""", false)] // turned off by the administrator: stays off
+    [InlineData(false, null, false)] // a new installation
+    public async Task OnlyANewServerStartsWithoutThePluginsThatWereOnByDefault(bool existing, string? stored, bool dhcpOn)
+    {
+        await using var host = await TestServerHost.StartAsync();
+        var registry = host.Get<PluginRegistry>();
+        foreach (var id in new[] { "oadm.dhcp-server", "oadm.ntp-server" })
+        {
+            registry.RegisterCorePlugin(new CountingCorePlugin(id), new PluginOrigin(id, "1.0.0", null) { EnabledByDefault = false });
+        }
+
+        var settings = host.Get<Oadm.Core.Settings.ServerSettingsStore>();
+        await settings.ResetAsync(PluginActivation.DefaultsKeptKey, CancellationToken.None); // the start of the test host set it
+        if (stored is not null)
+        {
+            await settings.SetJsonAsync(PluginActivation.SettingKey, stored, CancellationToken.None);
+        }
+
+        var activation = host.Get<PluginActivation>();
+        await activation.KeepEarlierDefaultsAsync(existing, CancellationToken.None);
+        await activation.KeepEarlierDefaultsAsync(true, CancellationToken.None); // the next start has users: once per server
+        await activation.LoadAsync(CancellationToken.None);
+
+        Assert.Equal((dhcpOn, existing), (registry.IsEnabled("oadm.dhcp-server"), registry.IsEnabled("oadm.ntp-server")));
+    }
+
     [Fact]
     public void TheBundledManifestsTurnTheHardeningScanAndTheImageHealthDashboardOffByDefault()
     {
@@ -188,7 +216,7 @@ public sealed class PluginPackageTests
             .Select(PluginLoader.ReadManifest)
             .ToList();
         Assert.NotEmpty(manifests);
-        Assert.Equal(["oadm.action-rules", "oadm.app-management", "oadm.dashboards", "oadm.device-triggers", "oadm.edge-recording-export", "oadm.edge-storage", "oadm.hardening-scan", "oadm.image-health", "oadm.io-monitor", "oadm.license-plates", "oadm.live-view", "oadm.load-test", "oadm.metadata-monitor", "oadm.ocr", "oadm.snapshot-report", "oadm.vision", "oadm.vpn-fleet"], manifests.Where(m => !m.EnabledByDefault).Select(m => m.Id).Order());
+        Assert.Equal(["oadm.action-rules", "oadm.app-management", "oadm.dashboards", "oadm.device-triggers", "oadm.dhcp-server", "oadm.edge-recording-export", "oadm.edge-storage", "oadm.hardening-scan", "oadm.image-health", "oadm.io-monitor", "oadm.license-plates", "oadm.live-view", "oadm.load-test", "oadm.metadata-monitor", "oadm.ntp-server", "oadm.ocr", "oadm.overlays", "oadm.snapshot-report", "oadm.vision", "oadm.vpn-fleet"], manifests.Where(m => !m.EnabledByDefault).Select(m => m.Id).Order());
 
         // Core functionality is always on; every bundled plugin has a description.
         Assert.Equal(

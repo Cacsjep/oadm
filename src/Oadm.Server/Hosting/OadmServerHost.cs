@@ -915,6 +915,7 @@ public static partial class OadmServerHost
         await engine.RecoverInterruptedAsync(ct).ConfigureAwait(false);
 
         // 4. Core plugins of the packages that are on (Settings page, Plugins; manifest default otherwise).
+        await sp.GetRequiredService<PluginActivation>().KeepEarlierDefaultsAsync(hadUsers, ct).ConfigureAwait(false);
         await sp.GetRequiredService<PluginActivation>().LoadAsync(ct).ConfigureAwait(false);
 
         // 4a. Licenses of commercial plugins: the server ID, the entered licenses, trials; before any plugin runs.
