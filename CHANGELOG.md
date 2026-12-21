@@ -7,6 +7,8 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-21
+
 ### Added
 
 - Devices and Compliance: Group by is a menu now and also groups by site or by model.
