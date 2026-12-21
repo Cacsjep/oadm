@@ -107,7 +107,7 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
   shared by the page and `oadm_settings_set_preview`/`_run`, Administrator; decision 2026-11-15, docs/spec/mcp.md "Server
   settings and services as built"); the credential list, backups and the license key stay in the page.
 - Client settings (`client-settings.json` in LocalApplicationData): server address (also `--server`), recent servers,
-  pinned servers, remembered logins, device grid column layout and group mode (`GroupDevicesByTag`), bottom pane state,
+  pinned servers, remembered logins, device grid column layout and group mode (`DeviceGrouping`), bottom pane state,
   `TellAboutNewVersions`, `GpuDecoding`, `ShowVideoDetails`, `AdaptiveFps`, `Appearance`, `AcceptedTerms`.
 - **Tests**: `tests/Oadm.Client.Tests/SettingsPageTests` (search, expander opened by an error, the one Save, alphabetical
   order, operators, result chips, progress rows, screenshots dark and light), `FormValidationTests`, `DeviceClockTests`.
