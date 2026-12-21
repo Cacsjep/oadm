@@ -17,13 +17,14 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ### Changed
 
-- Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site.
+- Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site once its site node is updated.
 - Parallel tasks per plugin is 32 by default instead of 16, for servers that still use the default.
 - Finding and adding devices checks, logs in to and adds up to 64 devices at a time.
 - New installations start with the plugins DHCP server, NTP server and Text overlays off; existing servers keep them as they are.
 
 ### Fixed
 
+- Devices no longer turn Unreachable in groups after a short network hiccup, and slow ones come back without Refresh.
 - Add devices: a device whose site was busy is checked again and no longer stays at Checking.
 - OADM Site Node: the line at the top moves while the node connects to a server address, and an old error goes when you save a new address.
 

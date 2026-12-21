@@ -225,8 +225,10 @@ the next round skips devices refreshed this way within the pause. Rounds and que
 `RefreshParallelism` = 64 full refreshes at once. The support report shows the last status round and the last full
 refresh round (devices, length). Status and details are two loops on purpose: a full round is about five times longer,
 and the status keeps its pace while it runs. Each device row is read right before its poll. A device that stops
-answering (timeout, refused connection) is asked once more at the end of the round before it turns Unreachable; in an
-outage (more than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
+answering (timeout, refused connection) is asked once more at the end of the round, 64 at a time and with the 15 s a Refresh
+gets (from 500 missed devices on 3 s and 200 at a time), before it turns Unreachable, so a short hiccup of a site's network turns no camera red. Up to `PatientDevices` = 1,000 devices an
+Unreachable one is also asked with 15 s, so a slow one comes back by itself. Only in an outage (at least `OutageMinimum` = 500 devices and more
+than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
 13 minutes). More than half of a round failing logs one
 warning "Most devices do not answer (F of P). Check the server's network.", and one information when they answer again; single
 failed polls are Debug only. Tests `DevicePollingRoundTests`, `DevicePollingScheduleTests`.
