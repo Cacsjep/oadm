@@ -56,6 +56,7 @@ public sealed class DevicePollingRoundTests : IAsyncLifetime, IDisposable
         Assert.Equal(64, _polling.RefreshParallelism);
         Assert.Equal(TimeSpan.FromSeconds(3), _polling.StatusPollTimeout);
         Assert.Equal(0.10, _polling.OutageShare);
+        Assert.Equal(500, _polling.OutageMinimum);
     }
 
     [Fact]
@@ -133,8 +134,55 @@ public sealed class DevicePollingRoundTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task AHiccupOfManyDevicesTurnsNoneUnreachable()
+    {
+        var devices = await AddManyAsync(100); // a node's network stalls: far more than a tenth miss the 3 s
+        foreach (var device in devices.Take(60))
+        {
+            _cameras.FailOnce(device.Address);
+        }
+
+        await _polling.PollAllAsync(CancellationToken.None);
+
+        Assert.All(await Devices.ListDevicesAsync(CancellationToken.None), d => Assert.Equal(DeviceStatus.Ok, d.Status));
+        Assert.Equal(60, _cameras.StatusTimeouts.Count(t => t is null)); // asked again with the time a Refresh gets
+    }
+
+    [Fact]
+    public async Task ManyMissedOfAVeryLargeInstallationAreAskedAgainWithTheShortTimeout()
+    {
+        var devices = await AddManyAsync(100);
+        foreach (var device in devices.Take(8)) // under a tenth, but at least OutageMinimum
+        {
+            _cameras.FailOnce(device.Address);
+        }
+
+        using var polling = new DevicePollingService(Devices, _factory, _db.Get<ServerSettingsStore>(), _time) { OutageMinimum = 5 };
+        await polling.PollAllAsync(CancellationToken.None);
+
+        Assert.All(await Devices.ListDevicesAsync(CancellationToken.None), d => Assert.Equal(DeviceStatus.Ok, d.Status));
+        Assert.Equal(108, _cameras.StatusTimeouts.Count);
+        Assert.DoesNotContain(null, _cameras.StatusTimeouts);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)] // more devices than PatientDevices: dead ones must not hold up the round
+    public async Task AnUnreachableDeviceThatAnswersSlowlyComesBackByItself(int patientDevices, bool patient)
+    {
+        await AddAsync("10.0.0.1", DeviceStatus.Unreachable);
+        using var polling = new DevicePollingService(Devices, _factory, _db.Get<ServerSettingsStore>(), _time) { PatientDevices = patientDevices };
+
+        await polling.PollAllAsync(CancellationToken.None);
+
+        Assert.Equal(patient ? null : TimeSpan.FromSeconds(3), Assert.Single(_cameras.StatusTimeouts));
+    }
+
+    [Fact]
     public async Task InAnOutageEveryDeviceTurnsUnreachableWithoutASecondTry()
     {
+        _polling.Dispose();
+        _polling = new DevicePollingService(Devices, _factory, _db.Get<ServerSettingsStore>(), _time) { OutageMinimum = 10 };
         var devices = await AddManyAsync(100);
         foreach (var device in devices.Take(12)) // 12 % > 10 % and at least 10 devices
         {

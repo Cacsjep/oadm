@@ -126,6 +126,7 @@ public sealed partial class OutboundConnector(
         try
         {
             var backoff = TimeSpan.FromSeconds(1);
+            string? tried = null; // the settings of the last attempt
             while (!stoppingToken.IsCancellationRequested)
             {
                 var config = store.Snapshot();
@@ -133,11 +134,15 @@ public sealed partial class OutboundConnector(
                 if (binding.Binding == NodeBinding.Closed || targets.Count == 0)
                 {
                     connection.Set(binding.Binding == NodeBinding.Closed ? AdminTexts.BindingClosed : "", false);
+                    tried = null;
                     await WaitAsync(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(false);
                     continue;
                 }
 
                 var key = KeyOf(config);
+                if (!string.Equals(key, tried, StringComparison.Ordinal))
+                    connection.Set("", false); // a new address: "Cannot reach" of the old one goes, the app shows Connecting
+                tried = key;
                 SslStream? tls = null;
                 (string Host, int Port) used = default;
                 foreach (var target in targets)

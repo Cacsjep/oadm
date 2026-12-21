@@ -18,8 +18,8 @@ namespace Oadm.Core.Devices;
 /// <see cref="MaxParallelism"/> (200) at once (<see cref="PollRoundAsync"/>), each followed by <see cref="RoundPause"/>
 /// (60 s) before the next one starts, so a round never overlaps the next and a large installation simply polls a little
 /// less often; no setting. Updating Status, Model, FirmwareVersion and LastSeenUtc; a LastSeenUtc-only change is written in
-/// batches of <see cref="LastSeenBatchSize"/> (one transaction each) and not published. A device that stops answering is asked once more at the end of the round before it turns Unreachable,
-/// except in an outage (more than <see cref="OutageShare"/> of the round failed). A new firmware or model queues a full
+/// batches of <see cref="LastSeenBatchSize"/> (one transaction each) and not published. A device that stops answering is asked once more at the end of the round, with the client's timeout like a Refresh, before it turns Unreachable,
+/// except in an outage of a large installation (<see cref="OutageMinimum"/> and more than <see cref="OutageShare"/> of the round failed). A new firmware or model queues a full
 /// refresh.</item>
 /// <item>Full refresh: basicdeviceinfo plus param.cgi network info (DHCP, HTTPS, 802.1X, UPnP
 /// name), the HTTPS certificate seen in the TLS handshake (expiry, chain trust, subject, issuer)
@@ -109,8 +109,17 @@ public sealed partial class DevicePollingService : IDisposable
     /// </summary>
     public double OutageShare { get; init; } = 0.10;
 
-    /// <summary>An outage also needs at least this many failed devices (default 10): a small site always gets the second try.</summary>
-    public int OutageMinimum { get; init; } = 10;
+    /// <summary>
+    /// An outage also needs at least this many failed devices (default 500, about 2 minutes of second tries): below it every
+    /// device gets the second try, so one short hiccup of a site's network never turns its cameras Unreachable.
+    /// </summary>
+    public int OutageMinimum { get; init; } = 500;
+
+    /// <summary>
+    /// Up to this many devices (default 1,000) an Unreachable one is asked with the client's timeout: one that answers
+    /// slowly comes back by itself. More devices: the short timeout, dead ones must not hold up the round.
+    /// </summary>
+    public int PatientDevices { get; init; } = 1_000;
 
     /// <summary>The pause after a full refresh round before the next one starts. 10 min; no setting.</summary>
     public TimeSpan FullRefreshPause { get; init; } = TimeSpan.FromMinutes(10);
@@ -179,7 +188,8 @@ public sealed partial class DevicePollingService : IDisposable
                 return; // the site is offline: not contacted, the stored status stays
             }
 
-            var observation = await ObserveAsync(device, full: false, token).ConfigureAwait(false);
+            var patient = device.Status == DeviceStatus.Unreachable && ids.Count <= PatientDevices;
+            var observation = await ObserveAsync(device, full: false, token, patient).ConfigureAwait(false);
             if (observation.SiteProblem)
             {
                 return; // the site could not carry the poll: not a device result, not part of the round
@@ -222,8 +232,17 @@ public sealed partial class DevicePollingService : IDisposable
             }
             else
             {
-                await Parallel.ForEachAsync(missed, options, async (miss, token) =>
-                    await PollAsync(miss.Device.Id, token).ConfigureAwait(false)).ConfigureAwait(false);
+                // Fewer at once and more time than the first try: a slow link is no dead device. Many (a small share of a very
+                // large installation): the short try, or the round would take half an hour.
+                var patient = missed.Count < OutageMinimum;
+                var again = patient ? new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Math.Min(MaxParallelism, RefreshParallelism)), CancellationToken = ct } : options;
+                await Parallel.ForEachAsync(missed, again, async (miss, token) =>
+                {
+                    if (await _devices.GetAsync(miss.Device.Id, token).ConfigureAwait(false) is { } device)
+                    {
+                        await UpdateDeviceAsync(device, full: false, token, patient).ConfigureAwait(false);
+                    }
+                }).ConfigureAwait(false);
             }
         }
 
@@ -493,7 +512,7 @@ public sealed partial class DevicePollingService : IDisposable
         }).ConfigureAwait(false);
     }
 
-    private async Task<Device?> UpdateDeviceAsync(Device device, bool full, CancellationToken ct)
+    private async Task<Device?> UpdateDeviceAsync(Device device, bool full, CancellationToken ct, bool patient = false)
     {
         if (device.Status == DeviceStatus.SiteOffline)
         {
@@ -506,7 +525,7 @@ public sealed partial class DevicePollingService : IDisposable
             _lastFullRefresh[device.Id] = _time.GetUtcNow();
         }
 
-        var observation = await ObserveAsync(device, full, ct).ConfigureAwait(false);
+        var observation = await ObserveAsync(device, full, ct, patient).ConfigureAwait(false);
         return observation.SiteProblem ? device : await ApplyAsync(device, observation, full, ct).ConfigureAwait(false);
     }
 
@@ -573,7 +592,8 @@ public sealed partial class DevicePollingService : IDisposable
     private static bool Changed(string? stored, string? seen) =>
         !string.IsNullOrEmpty(stored) && !string.IsNullOrEmpty(seen) && !string.Equals(stored, seen, StringComparison.Ordinal);
 
-    private async Task<Observation> ObserveAsync(Device device, bool full, CancellationToken ct)
+    /// <param name="patient">A status poll with the client's timeout instead of <see cref="StatusPollTimeout"/>.</param>
+    private async Task<Observation> ObserveAsync(Device device, bool full, CancellationToken ct, bool patient = false)
     {
         var observation = new Observation();
         if (full)
@@ -608,7 +628,7 @@ public sealed partial class DevicePollingService : IDisposable
 
         try
         {
-            var timed = await client.GetTimedBasicDeviceInfoAsync(full ? null : StatusPollTimeout, _time, ct).ConfigureAwait(false);
+            var timed = await client.GetTimedBasicDeviceInfoAsync(full || patient ? null : StatusPollTimeout, _time, ct).ConfigureAwait(false);
             var info = timed.Info;
             observation.Status = DeviceStatus.Ok;
             observation.ClockOffsetMs = timed.OffsetMs; // the Date header of an Ok answer; none keeps the last value

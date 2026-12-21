@@ -17,6 +17,12 @@ public interface IFirmwareFileSource
     /// <summary>Lets the user choose .bin files (one per model); empty when cancelled.</summary>
     Task<IReadOnlyList<string>> PickAsync();
 
+    /// <summary>Lets the user choose a folder; null when cancelled.</summary>
+    Task<string?> PickFolderAsync();
+
+    /// <summary>The .bin files in the folder and its subfolders.</summary>
+    Task<IReadOnlyList<string>> ListFolderAsync(string folder, CancellationToken ct);
+
     /// <summary>Size of the file in bytes. The content is never inspected (see <see cref="FirmwareImageInspector"/>).</summary>
     Task<long> GetSizeAsync(string path, CancellationToken ct);
 }
@@ -211,7 +217,8 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
     public partial bool AllowDowngrade { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(ChooseFilesCommand), nameof(ChooseFolderCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChooseFiles))]
     public partial bool IsUploading { get; set; }
 
     /// <summary>0-100.</summary>
@@ -509,6 +516,12 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
     private Task ApplyRuleAsync(Func<OnlineModel, int?, string?> rule, bool onlyUnchosen, VersionRule? shown = null)
     {
         ShowRule(shown);
+        if (!onlyUnchosen)
+        {
+            Error = null;
+            _selectError = null; // the rule replaces what the files left open
+        }
+
         if (Devices.Count < BackgroundFrom)
         {
             SetPicks(Picks([.. Devices], rule, onlyUnchosen));
@@ -575,7 +588,8 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
 
     /// <summary>True while all devices are judged or set: the ring over the table, the buttons and Upgrade wait.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RecommendedCommand), nameof(LatestLtsCommand), nameof(LatestActiveCommand), nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RecommendedCommand), nameof(LatestLtsCommand), nameof(LatestActiveCommand), nameof(StartCommand), nameof(ChooseFilesCommand), nameof(ChooseFolderCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChooseFiles))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -803,6 +817,12 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
             return;
         }
 
+        if (paths.Count > 1)
+        {
+            await SelectFilesAsync(paths, _lifetime.Token).ConfigureAwait(true); // several files: each for its own model
+            return;
+        }
+
         GroupedChoice choice;
         try
         {
@@ -815,6 +835,9 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
             row.Check = new FirmwareCheck(FirmwareVerdict.InvalidFile, "The file could not be read: " + ex.Message);
             return;
         }
+
+        Error = null;
+        _selectError = null;
 
         // The file goes to every device of that model (other models untouched); a device changed by hand later keeps its own.
         if (Devices.Count < BackgroundFrom)
@@ -882,9 +905,33 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
             : duplicate is not null ? $"Two files are for {duplicate}. Choose one file per model."
             : null;
 
-        // Per model once, then one pass over the devices.
-        var forModel = new Dictionary<string, GroupedChoice?>(StringComparer.Ordinal);
+        // One file alone goes to every device; of several, one that does not tell its model would end up on the wrong devices.
         var unnamed = chosen.FirstOrDefault(c => c.Image.Product is null);
+        if (unnamed is not null && chosen.Count > 1)
+        {
+            _selectError ??= unnamed.Image.FileName + " does not tell its model. Choose it at the device, not together with other files.";
+            unnamed = null;
+        }
+
+        await ApplyFilesAsync((model, _) =>
+        {
+            var own = chosen.Where(c => c.Image.Product is { } p && FirmwareCompatibility.ProductMatches(p, model)).Take(2).ToList();
+            return own.Count switch
+            {
+                0 => unnamed,
+                1 => own[0],
+                _ => null, // two files for the model: neither, the user says which
+            };
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Sets the files on the devices: <paramref name="pick"/> is asked once per model and AXIS OS major, then one pass over
+    /// the devices. The files chosen before are replaced; a device without a file keeps its version from axis.com.
+    /// </summary>
+    private async Task ApplyFilesAsync(Func<string, int?, FileChoice?> pick)
+    {
+        var picked = new Dictionary<(string Model, int? Major), GroupedChoice?>();
         foreach (var row in Devices)
         {
             if (row.ModelChoices is not { } model)
@@ -892,11 +939,11 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
                 continue;
             }
 
-            if (!forModel.TryGetValue(model.Key, out var choice))
+            var key = (model.Key, AxisOsVersion.TryParse(row.CurrentVersion)?.Major);
+            if (!picked.TryGetValue(key, out var choice))
             {
-                var file = chosen.FirstOrDefault(c => c.Image.Product is { } p && FirmwareCompatibility.ProductMatches(p, row.Model)) ?? unnamed;
-                choice = file is null ? null : model.AddFile(file);
-                forModel[model.Key] = choice;
+                choice = pick(row.Model, key.Major) is { } file ? model.AddFile(file) : null;
+                picked[key] = choice;
             }
 
             if (choice is not null)
@@ -913,6 +960,115 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
     }
 
     private string? _selectError;
+
+    public const string ReadingFolderText = "Reading the folder";
+    public const string NothingInFolderText = "The folder has no AXIS OS file for these models. The file names must start with the model, like P3265-V_12_11_77.bin.";
+
+    /// <summary>"Choose files" is available (not while uploading or judging).</summary>
+    public bool CanChooseFiles => !IsUploading && !IsBusy;
+
+    /// <summary>"Choose files" > "Files": one file per model.</summary>
+    [RelayCommand(CanExecute = nameof(CanChooseFiles))]
+    private async Task ChooseFilesAsync()
+    {
+        var paths = await _files.PickAsync().ConfigureAwait(true);
+        if (paths.Count > 0)
+        {
+            await SelectFilesAsync(paths, _lifetime.Token).ConfigureAwait(true);
+            ShowRule(null);
+        }
+    }
+
+    /// <summary>"Choose files" > "Folder": each device gets the newest file for its model on its own AXIS OS major version (an 11 stays
+    /// on 11), else the newest one there is.</summary>
+    [RelayCommand(CanExecute = nameof(CanChooseFiles))]
+    private async Task ChooseFolderAsync()
+    {
+        if (await _files.PickFolderAsync().ConfigureAwait(true) is not { } folder)
+        {
+            return;
+        }
+
+        List<string> models = [.. Devices.Select(d => d.Model).OfType<string>().Distinct(StringComparer.Ordinal)];
+        List<FileChoice> files = [];
+        string? problem = null;
+        var ct = _lifetime.Token; // read once: the source is gone when the dialog closes meanwhile
+        try
+        {
+            await RunBusyAsync(ReadingFolderText, async () => files = await Task.Run(() => NewestPerMajorAsync(folder, models, ct)).ConfigureAwait(true)).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // dialog closed
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = "The folder could not be read: " + ex.Message;
+        }
+
+        if (files.Count == 0)
+        {
+            Error = problem ?? NothingInFolderText; // the choices stay as they are and can still start
+            return;
+        }
+
+        Error = null;
+        _selectError = null;
+        await ApplyFilesAsync((model, major) =>
+        {
+            var fitting = files.Where(f => FirmwareCompatibility.ProductMatches(f.Image.Product!, model)).ToList();
+            return major is null && fitting.DistinctBy(f => f.Image.Version!.Major).Count() > 1
+                ? null // its version is not known yet: the newest could be a jump over major versions
+                : fitting.Find(f => f.Image.Version!.Major == major) ?? fitting.FirstOrDefault();
+        }).ConfigureAwait(true);
+        ShowRule(null);
+    }
+
+    /// <summary>
+    /// The files of a folder the devices can use: only names that tell product and version (a file for an unknown product
+    /// would go to every device), of these the newest one per product and major version, newest first, only for the models of the
+    /// selected devices.
+    /// </summary>
+    private async Task<List<FileChoice>> NewestPerMajorAsync(string folder, List<string> models, CancellationToken ct)
+    {
+        var newest = new Dictionary<(string Product, int Major), FileChoice>();
+        foreach (var path in await _files.ListFolderAsync(folder, ct).ConfigureAwait(false))
+        {
+            if (PrereleaseName().IsMatch(FirmwareImageInspector.FileNameOf(path))
+                || FirmwareImageInspector.ParseFileName(path) is not ({ } product, { } version)
+                || !models.Exists(m => FirmwareCompatibility.ProductMatches(product, m)))
+            {
+                continue;
+            }
+
+            var key = (FirmwareCompatibility.NormalizeProduct(product), version.Major);
+            if (newest.TryGetValue(key, out var best) && version <= best.Image.Version)
+            {
+                continue;
+            }
+
+            FirmwareImageInfo image;
+            try
+            {
+                image = FirmwareImageInspector.Inspect(path, await _files.GetSizeAsync(path, ct).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue; // one file that went away or cannot be read does not spoil the folder
+            }
+
+            if (!image.IsRejected)
+            {
+                newest[key] = new FileChoice(path, image);
+            }
+        }
+
+        return [.. newest.Values.OrderByDescending(f => f.Image.Version)];
+    }
+
+    /// <summary>A beta or release candidate by its name: a folder never chooses one by itself.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?:^|[^a-z])(?:alpha|beta|rc\d*|preview)(?:[^a-z]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex PrereleaseName();
 
     // ---------------------------------------------------------------- start
 

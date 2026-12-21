@@ -107,7 +107,7 @@ step is Not needed (success). Not in the first version and never: hardening scan
   applies only to runs at their time.
 - **Estimate**: devices of the choice now / parallel limit x the time per device (sum of the actions; from this
   schedule's last ended run when it had one, else the table's starting values), plus one per stage for its wait. The
-  parallel limit of the estimate is 16, the setting's default (the SDK does not tell a plugin the setting). Shown
+  parallel limit of the estimate is 32, the setting's default (the SDK does not tell a plugin the setting). Shown
   in the wizard's Overview and on step When. Longer than the time between two runs: a warning directly below When ("A
   run takes about 24 h, longer than the 5 h between runs. A start during a run is skipped."); Save stays possible
   (decision 2026-11-23).

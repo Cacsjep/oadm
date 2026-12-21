@@ -44,13 +44,14 @@ Layout, top to bottom:
    plugin actions that declare `ShowInToolbar`, then System report (plugin) | plugin entries) in
    `ui:ToolbarOverflowPanel`: entries that do not fit (narrow window, live view open) move into a **More** menu (icon
    `more`, right of the toolbar). Right-aligned: the AXIS OS release notes link (icon only, toolbar controls with the
-   class `trailing` go here), **Group by tag** icon button (icon `groupBy`, class `active` while on), **Show each
+   class `trailing` go here), **Group by** icon button with a menu ([tags.md](tags.md) "Group mode"; icon `groupBy`, class `active` while grouped), **Show each
    compliance check** icon button (icon `squareActivity`, class `active` while on, only while the Compliance column is
-   on), Columns icon button (tooltip "Choose columns") and search box (host parts); everything fits on one line at a
+   on), Columns icon button (tooltip "Choose columns"; a right click on a column header offers
+   **Hide column**, `GridColumnBinder`) and search box (host parts); everything fits on one line at a
    1800 px window width with the rail expanded and the live view closed. One main **Add** button (`IsPrimary`: class
    `main`, flat like every toolbar button) with a menu Discovery, Network range, Add manually, Import from file, Import
    from ADM instead of five buttons ([add-devices.md](add-devices.md)); every toolbar entry is a button with text (only
-   Columns, Group by tag, Show each compliance check and the release notes link are icons). The empty Devices page shows
+   Columns, Group by, Show each compliance check and the release notes link are icons). The empty Devices page shows
    a primary **Add devices** button with the same menu.
 3. Status line: "N devices, M selected". A user with a device group sees only the devices of the group; a device that
    leaves or enters it leaves or enters the grid ([device-scope.md](device-scope.md)).
@@ -134,9 +135,11 @@ Layout, top to bottom:
    name, detail, duration, progress bar + percent only for the running step; rows updated in place) and a
    Log card (level chip, time, device address, message; `TaskService.GetLog`, re-read when the current
    step or the task state changes, new entries appended), built from the shared grid and chip styles; **Cancel task**
-   in its footer while the task runs. Pane buttons: Details, the commands of plugins that fit the selected task
-   (`ITaskAction`, SDK 0.15.0: shown only while one fits, the package is on and the role has its permission; Provisioning's
-   **Run again** on a failed "Provision with" task), Cancel, Delete, a separator, **Delete all** (red, with
+   in its footer while the task runs. The list is multi-select (Shift, Ctrl, Ctrl+A). Pane buttons:
+   Details (one task), the commands of plugins that fit a selected task
+   (`ITaskAction`, SDK 0.15.0: run on the selected tasks they fit, shown only while one fits, the package is on and the role has its permission; Provisioning's
+   **Run again** on a failed "Provision with" task), Cancel (the selected active tasks), Delete (the selected ended ones, also with Del in the list; several ask first, 8
+   server calls at a time, one message for all failures), a separator, **Delete all** (red, with
    confirmation; running tasks are cancelled first; only with "Delete all tasks" and all devices); all work per task.
 
 **Logs page** (rail, bottom; `Logging/LogsViewModel` + `LogsView`): the segmented switch **Server** | **Client** | **Audit**
@@ -222,8 +225,10 @@ the next round skips devices refreshed this way within the pause. Rounds and que
 `RefreshParallelism` = 64 full refreshes at once. The support report shows the last status round and the last full
 refresh round (devices, length). Status and details are two loops on purpose: a full round is about five times longer,
 and the status keeps its pace while it runs. Each device row is read right before its poll. A device that stops
-answering (timeout, refused connection) is asked once more at the end of the round before it turns Unreachable; in an
-outage (more than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
+answering (timeout, refused connection) is asked once more at the end of the round, 64 at a time and with the 15 s a Refresh
+gets (from 500 missed devices on 3 s and 200 at a time), before it turns Unreachable, so a short hiccup of a site's network turns no camera red. Up to `PatientDevices` = 1,000 devices an
+Unreachable one is also asked with 15 s, so a slow one comes back by itself. Only in an outage (at least `OutageMinimum` = 500 devices and more
+than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
 13 minutes). More than half of a round failing logs one
 warning "Most devices do not answer (F of P). Check the server's network.", and one information when they answer again; single
 failed polls are Debug only. Tests `DevicePollingRoundTests`, `DevicePollingScheduleTests`.

@@ -78,6 +78,67 @@ public sealed class SiteNodeLimitTests
     }
 
     [Fact]
+    public async Task UploadsThatDevicesTakeSlowlyDoNotStallTheSitesOtherConnections()
+    {
+        using var stuck = new TcpListener(IPAddress.Loopback, 0); // devices that never read
+        stuck.Start();
+        using var device = new TcpListener(IPAddress.Loopback, 0);
+        device.Start();
+        var echoing = EchoAsync(device);
+        await using var server = await SiteServer.StartAsync();
+        await using var node = await SiteTestNode.StartAsync(c => c.ServerAddress = server.Address);
+        node.Map("192.168.0.20", 80, (IPEndPoint)device.LocalEndpoint);
+        node.Map("192.168.0.21", 80, (IPEndPoint)stuck.LocalEndpoint);
+        var id = await server.BindAsync(node);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        using var uploads = CancellationTokenSource.CreateLinkedTokenSource(limit.Token);
+
+        var streams = new List<Stream>();
+        var sent = new long[8];
+        var writing = new List<Task>();
+        for (var i = 0; i < sent.Length; i++)
+        {
+            var (stream, n) = (await server.Manager.OpenStreamAsync(id, "192.168.0.21", 80, SiteDialKind.Permanent, Generous, limit.Token), i);
+            streams.Add(stream);
+            writing.Add(Task.Run(async () =>
+            {
+                var chunk = new byte[64 * 1024];
+                while (true)
+                {
+                    await stream.WriteAsync(chunk, uploads.Token);
+                    Interlocked.Add(ref sent[n], chunk.Length);
+                }
+            }, uploads.Token));
+        }
+
+        // Every upload stands still: what is on the way is held by the link.
+        long before;
+        do
+        {
+            before = sent.Sum();
+            await Task.Delay(500, limit.Token);
+        }
+        while (before == 0 || sent.Sum() != before);
+
+        var payload = new byte[256 * 1024];
+        var back = new byte[payload.Length];
+        await using (var other = await server.Manager.OpenStreamAsync(id, "192.168.0.20", 80, SiteDialKind.Permanent, Generous, limit.Token))
+        {
+            var send = other.WriteAsync(payload, limit.Token).AsTask();
+            await other.ReadExactlyAsync(back, limit.Token).AsTask().WaitAsync(Generous);
+            await send;
+        }
+
+        await echoing.WaitAsync(Generous);
+        await uploads.CancelAsync();
+        await Task.WhenAll(writing).ContinueWith(_ => { }, TaskScheduler.Default);
+        foreach (var stream in streams)
+        {
+            await stream.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task AHeartbeatHelloOutsideTheRulesEndsTheSessionAndIsNotKept()
     {
         await using var server = await SiteServer.StartAsync(options: new SiteOptions

@@ -4,6 +4,7 @@
              xmlns:ui="using:Oadm.Sdk.Client.Controls"
              xmlns:dev="using:Oadm.Client.Devices"
              xmlns:vm="using:Oadm.Client.Compliance"
+             xmlns:tags="using:Oadm.Client.Tags"
              x:Class="Oadm.Client.Compliance.ComplianceView"
              x:DataType="vm:ComplianceViewModel">
   <!-- A count card per check (a click shows the devices that fail it; Edit and Delete on the card while the pointer is on
@@ -69,10 +70,9 @@
                     Command="{Binding ToggleShowTextCommand}">
               <ui:OadmIcon Data="{StaticResource Icon.text}" />
             </Button>
-            <Button Classes="toolbar iconOnly" Classes.active="{Binding GroupByTag}" ToolTip.Tip="Group by tag"
-                    Command="{Binding ToggleGroupByTagCommand}">
+            <tags:GroupByButton Classes="toolbar iconOnly" Grouping="{Binding Grouping}" HasSites="{Binding HasSites}">
               <ui:OadmIcon Data="{StaticResource Icon.groupBy}" />
-            </Button>
+            </tags:GroupByButton>
             <ui:ColumnChooserButton x:Name="ColumnChooser" Columns="{Binding ColumnOptions}" />
             <ui:SearchBox Width="220" VerticalAlignment="Center" Text="{Binding SearchText}" Placeholder="Search devices" />
           </StackPanel>

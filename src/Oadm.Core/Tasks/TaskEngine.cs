@@ -35,7 +35,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
     private readonly ITaskDeviceCredentials? _credentials;
     private readonly ITaskDeviceAddresses? _addresses;
     private readonly ConcurrentDictionary<Guid, RunningTask> _active = new();
-    private readonly ConcurrentDictionary<string, PluginSlots> _gates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, LiveSlots> _gates = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly RunAxisDownloads? _axisDownloads;
     private readonly RunAxisDeveloperMode? _axisDeveloperMode;
@@ -1003,10 +1003,10 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
     /// Puts the task in its plugin's queue right away, on the caller's thread: tasks of a run get their slots in the
     /// order they were created (the devices' order), not in the order the thread pool happens to start them.
     /// </summary>
-    private (PluginSlots Gate, Task Slot) RequestSlot(RunningTask task)
+    private (LiveSlots Gate, Task Slot) RequestSlot(RunningTask task)
     {
         var registration = task.Registration;
-        var gate = _gates.GetOrAdd(registration.Id, id => new PluginSlots(
+        var gate = _gates.GetOrAdd(registration.Id, id => new LiveSlots(
             () => ParallelLimit(_plugins.TryGetTaskPlugin(id, out var current) ? current : registration)));
         try
         {
@@ -1018,7 +1018,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
         }
     }
 
-    private async Task ExecuteTaskAsync(RunningTask task, (PluginSlots Gate, Task Slot) slot)
+    private async Task ExecuteTaskAsync(RunningTask task, (LiveSlots Gate, Task Slot) slot)
     {
         var gate = slot.Gate;
         var entered = false;

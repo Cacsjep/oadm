@@ -43,7 +43,7 @@ public static class SettingKeys
 
     /// <summary>
     /// How many tasks (= devices) of one task plugin run at the same time; further tasks wait in Queued.
-    /// Int, default 16, 1..256. A plugin's <c>MaxParallelDevices</c> can only lower it. Read live by the task
+    /// Int, default 32, 1..256. A plugin's <c>MaxParallelDevices</c> can only lower it. Read live by the task
     /// engine: a change applies to tasks that start afterwards, running tasks are not interrupted.
     /// </summary>
     public const string TasksMaxParallelPerPlugin = "Tasks.MaxParallelPerPlugin";
@@ -130,7 +130,7 @@ public sealed record ServerSettings(
     public const int DefaultClockToleranceSeconds = 2;
     public const int MinClockToleranceSeconds = 1;
     public const int MaxClockToleranceSeconds = 3600;
-    public const int DefaultScanParallelism = 32;
+    public const int DefaultScanParallelism = 64;
     public const int DefaultScanTimeoutMs = 1500;
     public const string DefaultListenUrl = "https://0.0.0.0:5080";
 
@@ -150,7 +150,7 @@ public sealed record ServerSettings(
     public const int DefaultZeroConfSeconds = 30;
     public const int MinZeroConfSeconds = 5;
     public const int MaxZeroConfSeconds = 300;
-    public const int DefaultMaxParallelTasksPerPlugin = 16;
+    public const int DefaultMaxParallelTasksPerPlugin = 32;
     public const int MinMaxParallelTasksPerPlugin = 1;
     public const int MaxMaxParallelTasksPerPlugin = 256;
     public const int DefaultWaitingRetryMinutes = 15;

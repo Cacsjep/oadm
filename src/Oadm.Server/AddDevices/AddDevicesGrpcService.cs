@@ -58,7 +58,7 @@ public sealed partial class AddDevicesGrpcService(
     CredentialListStore? credentialList = null) : Proto.AddDevicesService.AddDevicesServiceBase
 {
     /// <summary>Devices handled at the same time during Prepare and Commit.</summary>
-    public const int Parallelism = 8;
+    public const int Parallelism = 64;
 
     public override async Task<Proto.AddPlan> Prepare(Proto.PrepareRequest request, ServerCallContext context)
     {

@@ -72,10 +72,12 @@ with the labels in the grid, the search, the export and the import; plugins read
   `DeviceTag.group_names`), a failed server call directly below the list (OK shows the server's own refusal, e.g. the
   device-group guard for a group user), footer Cancel /
   **OK**: the changed check boxes as one `SetDeviceTags` call for the whole selection; nothing changed = no call.
-- **Group mode** (toolbar "Group by tag", persisted per client; the device grid and Compliance): a collapsible group per
-  tag in tag name order and "No tag" last, header "Building A · 42 devices" in the tag color with a chevron; the Tags
-  column is hidden while grouping (the header names the tag). **A device with several tags appears under every one of
-  them**: the rows are `DeviceTagRow` wrappers (device x tag, `Tags/DeviceTagGrouping`). The grid never groups by itself
+- **Group mode** (toolbar menu "Group by": No groups, Tag, Site (greyed out with "Bind a site first (Sites page)" without sites), Model; the shown one has a
+  check mark; persisted per client; the device grid and Compliance): a collapsible group per tag, site or model in name
+  order and the devices without one last ("No tag", "This server", "Unknown model"), header "Building A · 42 devices"
+  (a tag in its color) with a chevron; the device grid hides the column it is grouped by (the header names it). A stored
+  "Site" shows no groups while the server has no sites. **A device with several tags appears under every one of
+  them**: the rows are `DeviceTagRow` wrappers (device x group, `Tags/DeviceTagGrouping`). The grid never groups by itself
   (Avalonia's grouped view finds each row by walking its group: 100,000 devices took 7 s to group and 13 s to select
   all): `DeviceTagGrouping.Rows` is one flat list, each group's header row (the `TagGroupKey`) then its devices, none
   while the group is collapsed (a collapsed group's devices are not selected). `CreateView` keeps the group order as the
@@ -84,7 +86,7 @@ with the labels in the grid, the search, the export and the import; plugins read
   cells, never shown as selected) and a click on a header selects nothing. Every grid column binds through
   `IDeviceGridItem.Row` (null for a header). The grid selection goes to `SelectedGridItems`; `SelectedDevices` holds each
   device once (status line, context menu, toolbar, actions). The rows are rebuilt (one reset, rows reused) only when the
-  shown devices, a device's tags, the tag names or a chevron change; status updates reach the grid through bindings.
+  shown devices, a device's tags (site, model), the tag names or a chevron change; status updates reach the grid through bindings.
   Measured headless at 100,000 devices x up to 3 tags (175,011 rows): group mode on + render 1.0 s, select all 0.13 s,
   sort with all selected 0.4 s, collapse or expand with all selected about 1 s each (with the ring), 1,000 tag changes
   while grouped 1.4 s.

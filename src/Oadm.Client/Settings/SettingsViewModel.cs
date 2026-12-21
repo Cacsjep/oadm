@@ -240,7 +240,7 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
     /// <summary>Range and default of Tasks.MaxParallelPerPlugin (same as the server).</summary>
     public const int MinParallelTasks = Rules.MinParallelTasks;
     public const int MaxParallelTasks = Rules.MaxParallelTasks;
-    public const int DefaultParallelTasks = 16;
+    public const int DefaultParallelTasks = 32;
 
     /// <summary>Range and default of Polling.ClockToleranceSeconds (same as the server).</summary>
     public const int MinClockTolerance = Rules.MinClockTolerance;
@@ -302,7 +302,7 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
 
     /// <summary>Polling.ClockToleranceSeconds: a device clock further from the server's counts as off (1..3600, default 2).</summary>
     [ObservableProperty] public partial decimal? ClockToleranceSeconds { get; set; } = DefaultClockTolerance;
-    [ObservableProperty] public partial decimal? ScanParallelism { get; set; } = 32;
+    [ObservableProperty] public partial decimal? ScanParallelism { get; set; } = 64;
     [ObservableProperty] public partial decimal? ScanTimeoutMs { get; set; } = 1500;
 
     /// <summary>Discovery.ZeroConfSeconds: a zero-conf scan of the add page ends after this many seconds (5..300).</summary>
@@ -313,7 +313,7 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
 
     /// <summary>
     /// Tasks.MaxParallelPerPlugin: how many devices a task (restart, firmware update, ...) runs on at the same
-    /// time (1..256, default 16). Applies to tasks that start after saving.
+    /// time (1..256, default 32). Applies to tasks that start after saving.
     /// </summary>
     [ObservableProperty] public partial decimal? MaxParallelTasksPerPlugin { get; set; } = DefaultParallelTasks;
     [ObservableProperty] public partial string ServerName { get; set; } = "";
@@ -389,7 +389,7 @@ public sealed partial class SettingsViewModel : ValidatingViewModel
         var settings = new ServerSettings
         {
             ClockToleranceSeconds = (int)(ClockToleranceSeconds ?? DefaultClockTolerance),
-            ScanParallelism = (int)(ScanParallelism ?? 32),
+            ScanParallelism = (int)(ScanParallelism ?? 64),
             ScanTimeoutMs = (int)(ScanTimeoutMs ?? 1500),
             ZeroConfSeconds = (int)(ZeroConfSeconds ?? 30),
             WaitingRetryMinutes = (int)(WaitingRetryMinutes ?? 15),

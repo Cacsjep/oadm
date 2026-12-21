@@ -24,11 +24,11 @@ public sealed class ServerSettingsStoreTests : IAsyncLifetime
         var settings = await _store.GetServerSettingsAsync(CancellationToken.None);
 
         Assert.Equal(60, settings.PollingIntervalSeconds);
-        Assert.Equal(32, settings.ScanParallelism);
+        Assert.Equal(64, settings.ScanParallelism);
         Assert.Equal(1500, settings.ScanTimeoutMs);
         Assert.Equal(30, settings.ZeroConfSeconds);
-        Assert.Equal(16, settings.MaxParallelTasksPerPlugin);
-        Assert.Equal(16, await _store.GetAsync<int>(SettingKeys.TasksMaxParallelPerPlugin, CancellationToken.None));
+        Assert.Equal(32, settings.MaxParallelTasksPerPlugin);
+        Assert.Equal(32, await _store.GetAsync<int>(SettingKeys.TasksMaxParallelPerPlugin, CancellationToken.None));
         Assert.False(settings.AllowBasicOverHttp); // Basic goes only over HTTPS until an administrator allows it
         Assert.Equal("false", await _store.GetJsonAsync(SettingKeys.DevicesAllowBasicOverHttp, CancellationToken.None));
         Assert.Equal("https://0.0.0.0:5080", settings.ListenUrl);
@@ -115,7 +115,7 @@ public sealed class ServerSettingsStoreTests : IAsyncLifetime
         var bad = ServerSettings.Defaults with { MaxParallelTasksPerPlugin = 0 };
 
         await Assert.ThrowsAsync<ArgumentException>(() => _store.SetServerSettingsAsync(bad, CancellationToken.None));
-        Assert.Equal(16, (await _store.GetServerSettingsAsync(CancellationToken.None)).MaxParallelTasksPerPlugin);
+        Assert.Equal(32, (await _store.GetServerSettingsAsync(CancellationToken.None)).MaxParallelTasksPerPlugin);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class ServerSettingsStoreTests : IAsyncLifetime
         using var setting = new Oadm.Core.Tasks.TaskParallelismSetting(_store);
         var changes = 0;
         setting.Changed += (_, _) => changes++;
-        Assert.Equal(16, setting.Current);
+        Assert.Equal(32, setting.Current);
 
         await _store.SetAsync(SettingKeys.TasksMaxParallelPerPlugin, 40, CancellationToken.None);
         Assert.Equal(40, setting.Current);
@@ -133,7 +133,7 @@ public sealed class ServerSettingsStoreTests : IAsyncLifetime
         Assert.Equal(1, changes); // unchanged value: no event
 
         await _store.ResetAsync(SettingKeys.TasksMaxParallelPerPlugin, CancellationToken.None);
-        Assert.Equal(16, setting.Current);
+        Assert.Equal(32, setting.Current);
         Assert.Equal(2, changes);
 
         await _store.SetAsync(SettingKeys.TasksMaxParallelPerPlugin, 3, CancellationToken.None);

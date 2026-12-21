@@ -41,10 +41,10 @@ Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change t
   stripped, at most `TaskPluginNames.MaxTaskNameLength` = 120 characters, longer names shortened with
   "…" and a warning logged; empty or throwing = `DisplayName`). Names never contain secrets.
 - Task engine parallelism: at most `Tasks.MaxParallelPerPlugin` running tasks (= devices) per plugin, a
-  **server setting** (default 16, 1..256, Settings page "Parallel tasks per plugin"). A plugin's
-  `ITaskPlugin.MaxParallelDevices` can only lower it: limit = min(setting, MaxParallelDevices) (Upgrade AXIS OS
-  sets 4: large uploads share the server's link). Further tasks wait in Queued (FIFO per plugin,
-  `Core/Tasks/PluginSlots`) and a cancel while queued ends them as Cancelled ("Cancelled before start.").
+  **server setting** (default 32, 1..256, Settings page "Parallel tasks per plugin"). A plugin's
+  `ITaskPlugin.MaxParallelDevices` can only lower it: limit = min(setting, MaxParallelDevices); Upgrade AXIS OS
+  sets none. Further tasks wait in Queued (FIFO per plugin,
+  `Core/Tasks/LiveSlots`) and a cancel while queued ends them as Cancelled ("Cancelled before start.").
   The engine reads the setting live (`TaskParallelismSetting` -> `TaskEngineOptions.MaxParallelTasksPerPluginSource`)
   each time a queued task could start: a change applies without a server restart to tasks that start
   afterwards (a raised limit starts queued tasks at once via `TaskEngine.RescheduleQueued`; a lowered one

@@ -217,7 +217,7 @@ answering = UNREACHABLE, another serial at the address = UNREACHABLE. A device t
 with Basic only is stored with scheme http and then needs Digest like every managed device (Basic stays
 HTTPS only outside the add page's login), unless the server setting `Devices.AllowBasicOverHttp` is on (then also through
 a site; with it off a site device that offers only Basic over HTTP ends LOGIN FAILED with `DeviceMessages.BasicOnlyOverHttp`,
-no further credential tried). At most 32 devices log
+no further credential tried). At most 64 devices log
 in at the same time (`DiscoveryAuthenticator.Parallelism`; each device still gets one login after another). Results live per (session, serial) as long as the session (below) together with
 the credential that worked (server memory); `Commit` stores that credential for the new device
 (explicit `credentials` in the request win). Passwords never leave the server once
@@ -304,7 +304,7 @@ attempts left and has not rejected it: (a) a successful `RetryAuth` adds it ("en
 entry when saved) to the session and its `related_session_ids` and starts those logins before the reply
 returns (the devices show PENDING); (b) a credential added to the credential list (Credentials page or
 "Save to credential list") reloads the candidates of every session. The follow-up uses the normal login
-loop: one login at a time per device, at most 32 devices at once (`DiscoveryAuthenticator.Parallelism`), at most 4 rejected credentials per
+loop: one login at a time per device, at most 64 devices at once (`DiscoveryAuthenticator.Parallelism`), at most 4 rejected credentials per
 device in total (typed credentials of `RetryAuth` are remembered as rejected but not counted), entered
 credentials first, then the list; credentials added while it runs are
 tried in the same run. Unreachable attempts count neither as attempt nor as rejected.

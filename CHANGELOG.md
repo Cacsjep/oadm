@@ -5,6 +5,29 @@ Notable changes to OADM, newest first. Format: [Keep a Changelog](https://keepac
 version and date, and the release workflow copies it into the GitHub release (the client's new version notice shows it).
 Each entry is one short line in plain words (what the user gets, not how); no nested lists, no bold, no code.
 
+## [Unreleased]
+
+### Added
+
+- Devices and Compliance: Group by is a menu now and also groups by site or by model.
+- Tasks: select several with Shift, Ctrl or Ctrl+A, then cancel or delete them together, also with the Del key.
+- Upgrade AXIS OS: Choose files takes several files, or a folder: each device gets the newest file of its AXIS OS version line, else the newest one.
+- Devices: right-click a column header to hide the column.
+- Devices: the Del key removes the selected devices, after the same question as Remove.
+
+### Changed
+
+- Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site once its site node is updated.
+- Parallel tasks per plugin is 32 by default instead of 16, for servers that still use the default.
+- Finding and adding devices checks, logs in to and adds up to 64 devices at a time.
+- New installations start with the plugins DHCP server, NTP server and Text overlays off; existing servers keep them as they are.
+
+### Fixed
+
+- Devices no longer turn Unreachable in groups after a short network hiccup, and slow ones come back without Refresh.
+- Add devices: a device whose site was busy is checked again and no longer stays at Checking.
+- OADM Site Node: the line at the top moves while the node connects to a server address, and an old error goes when you save a new address.
+
 ## [5.5.2] - 2026-12-13
 
 ### Added

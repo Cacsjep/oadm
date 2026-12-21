@@ -50,13 +50,13 @@ public partial class ComplianceView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ComplianceViewModel.GroupByTag))
+        if (e.PropertyName == nameof(ComplianceViewModel.ShownGrouping))
         {
             ApplyItemsSource();
         }
     }
 
-    /// <summary>The device rows, or in group mode the (device x tag) rows grouped by tag in tag name order, "No tag" last.</summary>
+    /// <summary>The device rows, or in group mode the (device x group) rows in group name order, the devices without one last.</summary>
     private void ApplyItemsSource()
     {
         if (_viewModel is not { } vm)
@@ -65,15 +65,8 @@ public partial class ComplianceView : UserControl
             return;
         }
 
-        if (!vm.GroupByTag)
-        {
-            ResultGrid.Classes.Remove("tagGroups");
-            ResultGrid.ItemsSource = vm.Rows;
-            return;
-        }
-
-        ResultGrid.Classes.Add("tagGroups");
-        ResultGrid.ItemsSource = vm.TagGrouping.CreateView();
+        ResultGrid.Classes.Set("tagGroups", vm.IsGrouped);
+        ResultGrid.ItemsSource = vm.IsGrouped ? vm.TagGrouping.CreateView() : vm.Rows;
     }
 
     private void BuildCheckColumns()

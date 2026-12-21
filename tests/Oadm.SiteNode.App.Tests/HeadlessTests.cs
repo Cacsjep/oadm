@@ -13,7 +13,7 @@ namespace Oadm.SiteNode.App.Tests;
 /// <summary>The app's windows rendered offscreen with the real app and theme (screenshots to OADM_SCREENSHOT_DIR).</summary>
 public sealed class HeadlessTests
 {
-    public static TheoryData<string> States => ["open", "server", "cannot-reach", "closed", "bound", "bound-offline", "identity", "no-service"];
+    public static TheoryData<string> States => ["open", "server", "connecting", "cannot-reach", "closed", "bound", "bound-offline", "identity", "no-service"];
 
     [Theory]
     [MemberData(nameof(States))]
@@ -44,6 +44,9 @@ public sealed class HeadlessTests
                 Assert.Contains(NodeAppViewModel.EnterServer + " " + NodeAppViewModel.PortHint, shown.Texts);
                 Assert.Contains("No server address yet", shown.Texts);
                 Assert.Contains("ABCD-EFGH", shown.Texts); // right below the address field
+                break;
+            case "connecting":
+                Assert.Contains("Connecting to 10.0.0.5", shown.Texts);
                 break;
             case "cannot-reach":
                 Assert.Contains("Cannot reach 10.0.0.5:5081", shown.Texts); // below the address field
@@ -172,6 +175,7 @@ public sealed class HeadlessTests
     {
         "open" => FakeChannel.Sample(requests: false),
         "server" => FakeChannel.Sample(serverAddress: "", connected: false, connectionText: "", requests: false),
+        "connecting" => FakeChannel.Sample(connected: false, connectionText: "", requests: false),
         "cannot-reach" => FakeChannel.Sample(connected: false, connectionText: "Cannot reach 10.0.0.5:5081", requests: false),
         "closed" => FakeChannel.Sample(NodeBinding.Closed, requests: false),
         "bound" => FakeChannel.Sample(NodeBinding.Bound, requests: false),

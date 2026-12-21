@@ -27,7 +27,7 @@ Built-in feature (not a plugin): which devices need attention at first glance. C
   "Failing: <check>" and **Show all devices** next to them; Edit and Delete on the card on hover), tabs All | Problems |
   Warnings (All first), the devices with a Result column and one column per check
   (the result text next to the icon, on by default, toggle; several detail lines on one line: "1 setting differs: X: 60Hz
-  (file: 50Hz)"; the tooltip over the whole cell), Group by tag, Choose columns (per client), New check, Check now
+  (file: 50Hz)"; the tooltip over the whole cell), Group by (tag, site, model), Choose columns (per client), New check, Check now
   (a spinning "Checking..." per device and check until the result is in); right: Turn off compliance, Export. Dialog `ComplianceCheckWindow` (single
   operation: Name, Owner (administrators only: All devices or a device group from `DeviceGroupService.List`, sent as
   `ComplianceCheckSummary.owner`; a check whose group was deleted shows none and "Choose All devices or a device group."

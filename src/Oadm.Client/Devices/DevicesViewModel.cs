@@ -119,7 +119,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         {
             catalog.RequestRefresh();
             OnSelectedStatusMayHaveChanged();
-            if (GroupByTag && (e.IsReset || TagGrouping.TagsChanged(e.DeviceIds, store.Find)))
+            if (IsGrouped && (e.IsReset || TagGrouping.GroupsAffected(e.DeviceIds, store.Find)))
             {
                 TagGrouping.Rebuild(FilteredDevices);
             }
@@ -127,7 +127,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         store.Vulnerabilities.Changed += (_, _) => OnSelectedStatusMayHaveChanged(); // a new list: the menu entry follows
         store.Tags.Changed += (_, _) =>
         {
-            if (GroupByTag)
+            if (ShownGrouping == DeviceGrouping.Tag)
             {
                 TagGrouping.OnTagsRenamed();
             }
@@ -138,12 +138,12 @@ public sealed partial class DevicesViewModel : ObservableObject
         FilteredDevices.ReplaceAll(store.Devices);
         FilteredDevices.CollectionChanged += (_, _) =>
         {
-            if (GroupByTag)
+            if (IsGrouped)
             {
                 TagGrouping.Rebuild(FilteredDevices);
             }
         };
-        GroupByTag = columns.GroupByTag;
+        Grouping = columns.Grouping;
         ExpandCompliance = columns.ExpandCompliance;
         HasCompliance = store.Compliance.IsActive;
         store.Compliance.ChecksChanged += (_, _) => HasCompliance = store.Compliance.IsActive;
@@ -197,28 +197,40 @@ public sealed partial class DevicesViewModel : ObservableObject
     /// </summary>
     public RangeObservableCollection<DeviceRowViewModel> SelectedDevices { get; } = [];
 
-    /// <summary>Kept in sync with the grid selection by the view: device rows, or (group mode) device x tag rows.</summary>
+    /// <summary>Kept in sync with the grid selection by the view: device rows, or (group mode) device x group rows.</summary>
     public RangeObservableCollection<object> SelectedGridItems { get; } = [];
 
-    /// <summary>The (device x tag) rows and groups of group mode.</summary>
+    /// <summary>The (device x group) rows and groups of group mode.</summary>
     public DeviceTagGrouping TagGrouping { get; } = new();
 
-    /// <summary>Group mode: the grid shows a group per tag (a device under each of its tags) and "No tag" last. Persisted per client.</summary>
+    /// <summary>
+    /// "Group by": a group per tag (a device under each of its tags), site or model, the devices without one last. Persisted
+    /// per client.
+    /// </summary>
     [ObservableProperty]
-    public partial bool GroupByTag { get; set; }
+    [NotifyPropertyChangedFor(nameof(ShownGrouping))]
+    public partial DeviceGrouping Grouping { get; set; }
 
-    partial void OnGroupByTagChanged(bool value)
+    /// <summary>What the grid is grouped by now: <see cref="Grouping"/>, but nothing for "Site" while there are no sites.</summary>
+    public DeviceGrouping ShownGrouping => DeviceGroupings.Shown(Grouping, HasSites);
+
+    /// <summary>Group mode: the grid shows <see cref="TagGrouping"/>.</summary>
+    public bool IsGrouped => ShownGrouping != DeviceGrouping.None;
+
+    partial void OnGroupingChanged(DeviceGrouping value)
     {
-        Columns.GroupByTag = value;
-        if (value)
+        Columns.Grouping = value;
+        RebuildGroups();
+    }
+
+    private void RebuildGroups()
+    {
+        if (IsGrouped)
         {
+            TagGrouping.Grouping = ShownGrouping;
             TagGrouping.Rebuild(FilteredDevices);
         }
     }
-
-    /// <summary>The toolbar's "Group by tag" button.</summary>
-    [RelayCommand]
-    private void ToggleGroupByTag() => GroupByTag = !GroupByTag;
 
     /// <summary>The compliance checks and results of the grid's Compliance columns.</summary>
     public Compliance.ComplianceStore Compliance => _store.Compliance;
@@ -263,6 +275,12 @@ public sealed partial class DevicesViewModel : ObservableObject
         {
             option.IsAvailable = value;
             option.UnavailableReason = value ? null : NoSitesText;
+        }
+
+        if (Grouping == DeviceGrouping.Site)
+        {
+            RebuildGroups();
+            OnPropertyChanged(nameof(ShownGrouping));
         }
     }
 
@@ -329,7 +347,10 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     private bool HasSelection => SelectedDevices.Count > 0;
 
-    /// <summary>Context menu "Remove": the same flow as the Remove toolbar plugin.</summary>
+    /// <summary>The user's role may remove devices (the menu entry, the Del key).</summary>
+    internal bool MayRemove => Can(HostPermissionKeys.DevicesAddRemove);
+
+    /// <summary>Context menu "Remove" and the Del key: the same flow as the Remove toolbar plugin.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private async Task RemoveAsync()
     {
@@ -933,7 +954,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         }
 
         // Remove last, after its own separator: away from the everyday entries.
-        if (Can(HostPermissionKeys.DevicesAddRemove))
+        if (MayRemove)
         {
             ContextMenuEntries.Add(MenuEntryViewModel.Separator());
             ContextMenuEntries.Add(new MenuEntryViewModel { Header = "Remove", IconKey = "remove", Command = RemoveCommand });

@@ -46,9 +46,6 @@ public sealed class SiteOptions
     /// <summary>TLS handshakes in progress from one address (IPv6 per /64) at most: one address never holds them all.</summary>
     public int MaxHandshakesPerAddress { get; init; } = 8;
 
-    /// <summary>Large transfers (streamed uploads and answers) per site at once.</summary>
-    public int MaxLargeTransfers { get; init; } = 2;
-
     /// <summary>Worker connections per site at most (the node opens at most 8).</summary>
     public int MaxWorkers { get; init; } = 8;
 

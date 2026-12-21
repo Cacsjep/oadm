@@ -6,8 +6,8 @@ namespace Oadm.Core.Discovery;
 /// <summary>Options for <see cref="RangeScanner.ScanAsync"/>.</summary>
 public sealed class RangeScanOptions
 {
-    /// <summary>Addresses probed at the same time (setting Scan.Parallelism, default 32).</summary>
-    public int Parallelism { get; init; } = 32;
+    /// <summary>Addresses probed at the same time (setting Scan.Parallelism, default 64).</summary>
+    public int Parallelism { get; init; } = 64;
 
     /// <summary>Per-request timeout (setting Scan.TimeoutMs, default 1500 ms).</summary>
     public TimeSpan Timeout { get; init; } = VapixDeviceProbe.DefaultTimeout;

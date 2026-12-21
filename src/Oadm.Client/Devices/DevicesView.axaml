@@ -6,6 +6,7 @@
              xmlns:compliance="using:Oadm.Client.Compliance"
              xmlns:vuln="using:Oadm.Client.Vulnerabilities"
              xmlns:tasks="using:Oadm.Client.Tasks"
+             xmlns:tags="using:Oadm.Client.Tags"
              xmlns:lv="using:Oadm.Client.LiveView"
              xmlns:sdkdev="using:Oadm.Sdk.Devices"
                       x:Class="Oadm.Client.Devices.DevicesView"
@@ -35,10 +36,9 @@
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <!-- Toolbar links marked "trailing" (AXIS OS release notes) -->
             <StackPanel x:Name="TrailingToolbarPanel" Orientation="Horizontal" Spacing="4" />
-            <Button x:Name="GroupByTagButton" Classes="toolbar iconOnly" Classes.active="{Binding GroupByTag}" ToolTip.Tip="Group by tag"
-                    Command="{Binding ToggleGroupByTagCommand}">
+            <tags:GroupByButton x:Name="GroupByButton" Classes="toolbar iconOnly" Grouping="{Binding Grouping}" HasSites="{Binding HasSites}">
               <ui:OadmIcon Data="{StaticResource Icon.groupBy}" />
-            </Button>
+            </tags:GroupByButton>
             <Button Classes="toolbar iconOnly" Classes.active="{Binding ExpandCompliance}" ToolTip.Tip="Show each compliance check"
                     Command="{Binding ToggleExpandComplianceCommand}" IsVisible="{Binding ShowComplianceToggle}">
               <ui:OadmIcon Data="{StaticResource Icon.squareActivity}" />

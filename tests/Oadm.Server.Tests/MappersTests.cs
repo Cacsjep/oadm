@@ -232,9 +232,9 @@ public sealed class MappersTests
         Assert.Equal(current, Mappers.FromProto(new Proto.ServerSettings { UseHostName = true }, current));
 
         // Tasks.MaxParallelPerPlugin: optional, unset keeps the stored value.
-        Assert.Equal(16, current.MaxParallelTasksPerPlugin);
+        Assert.Equal(32, current.MaxParallelTasksPerPlugin);
         Assert.True(Mappers.ToProto(current).HasMaxParallelTasksPerPlugin);
-        Assert.Equal(16, Mappers.ToProto(current).MaxParallelTasksPerPlugin);
+        Assert.Equal(32, Mappers.ToProto(current).MaxParallelTasksPerPlugin);
         var parallel = current with { MaxParallelTasksPerPlugin = 64 };
         Assert.Equal(parallel, Mappers.FromProto(new Proto.ServerSettings { MaxParallelTasksPerPlugin = 64 }, current));
         Assert.Equal(parallel, Mappers.FromProto(new Proto.ServerSettings { ServerName = "srv" }, parallel));

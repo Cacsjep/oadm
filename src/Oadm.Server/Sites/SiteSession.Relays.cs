@@ -1,6 +1,7 @@
 using Grpc.Core;
 
 using Oadm.Contracts.SiteNode;
+using Oadm.Sites.Transport;
 
 namespace Oadm.Server.Sites;
 
@@ -13,6 +14,9 @@ internal sealed partial class SiteSession
     /// </summary>
     public bool Supports(string feature) =>
         Control.Hello is not { } hello || hello.Features.Count == 0 || hello.Features.Contains(feature, StringComparer.Ordinal);
+
+    /// <summary>The node's link holds many slow uploads at once (<see cref="LargeTransfers"/>); older nodes do not say so.</summary>
+    public bool HoldsManyTransfers => Control.Hello?.Features.Contains(LargeTransfers.Feature) == true;
 
     /// <summary>
     /// Opens a <c>Relay</c> call on the least busy worker link (a new one when none is free). The call counts as one open

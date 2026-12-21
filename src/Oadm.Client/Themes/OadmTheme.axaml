@@ -12,7 +12,7 @@
   <StyleInclude Source="avares://Oadm.Theme/OadmTheme.axaml" />
 
   <!-- Group mode of the device grid (and Compliance): a group's header is a row of the grid's flat list (Tags/TagGroupRows):
-       chevron, "Building A · 42 devices" in the tag color, collapsible; no cells, never shown as selected -->
+       chevron, "Building A · 42 devices" (a tag in its color), collapsible; no cells, never shown as selected -->
   <Style Selector="DataGrid.tagGroups DataGridRow.tagHeader">
     <Setter Property="Template">
       <ControlTemplate x:DataType="tags:TagGroupKey">
@@ -22,7 +22,8 @@
                         IsChecked="{Binding IsExpanded}" dgp:DataGridFrozenGrid.IsFrozen="True" />
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0"
                       TextElement.FontSize="{DynamicResource Oadm.FontSizeBody}" dgp:DataGridFrozenGrid.IsFrozen="True">
-            <TextBlock Classes="groupHeader" Text="{Binding HeaderText}"
+            <TextBlock Classes="groupHeader" Text="{Binding HeaderText}" IsVisible="{Binding !IsTagGroup}" />
+            <TextBlock Classes="groupHeader" Text="{Binding HeaderText}" IsVisible="{Binding IsTagGroup}"
                        Foreground="{Binding Color, Converter={x:Static tags:TagColorBrushConverter.Instance}}" />
           </StackPanel>
         </dgp:DataGridFrozenGrid>

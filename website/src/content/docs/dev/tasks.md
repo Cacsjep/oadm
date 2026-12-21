@@ -49,7 +49,7 @@ sequenceDiagram
 | `NotSupportedReason(device)` | Why `CanRun` is false; shown as the tooltip of the greyed entry |
 | `GetTaskName(payload)` | The task's name in the tasks pane |
 | `ExecuteAsync(ctx, device, payload, ct)` | The work, once per device |
-| `MaxParallelDevices` | Lowers how many devices run at once (Upgrade AXIS OS uses 4); null = the server setting (16, **Settings** page). It can only lower that setting: the server uses the smaller value |
+| `MaxParallelDevices` | Lowers how many devices run at once; null = the server setting (32, **Settings** page). It can only lower that setting: the server uses the smaller value |
 | `ShowInMenus` | False: not in menus; a core plugin starts it from its page, see [Tasks from a page](../core-plugins/#tasks-from-a-page) |
 | `IsDestructive` | SDK 0.15.0: true for a task that removes something as a whole (Remove all overlays): its entry sits last in its group, after a separator. Ask in its dialog before it runs |
 | `Permissions`, `RequiredPermissions(payload)` | Finer rights for choices of different risk, see [Permissions](#permissions) |

@@ -160,8 +160,11 @@ each device says what happens. Choosing on one device changes only that device; 
 select **Set versions** right in the header of the device card (same row as the title) sets every device. The right of
 that header shows either that select (signed in and the versions of axis.com arrived; hidden while the lookup runs and
 when it failed) or the command button **Sign in to MyAxis to download AXIS OS** (not signed in); there is no sign-in text line. A device without a choice shows "No file" ("No file for this model.") once
-another device has one. A chosen file is judged per device in its Result (Invalid file, Wrong product). Files given
-together (`SelectFilesAsync`, drag and drop and tests) go to the devices of their model; a refused file or two files for
+another device has one. A chosen file is judged per device in its Result (Invalid file, Wrong product). Header
+button **Choose files**: **Files** (several at once, `SelectFilesAsync`) go to the devices of their model, **Folder** sets
+per device the newest `.bin` for its model on its own major version (an 11 stays on 11), else the newest one, from the folder and up to 3 levels of subfolders (`ChooseFolderAsync`; files whose name tells no
+model and version are ignored, a folder without a usable file says so and changes nothing). Several files picked at one
+device's "Choose file" are treated like **Files**. Of files given together, a refused file or two files for
 one product ("Two files are for P3265-V. Choose one file per model.") show directly below the table and block Upgrade.
 From 2,000 selected devices (`BackgroundFrom`), the select, the options and the end of the lookup judge every device
 off the UI thread behind a ring over the table ("Setting the versions", "Checking the devices"; the select and Upgrade
@@ -296,7 +299,7 @@ Pending).
 | Validate file | uploaded files present, the file for the device (`ChooseFor`: its version from axis.com, read again from the listing once per run, after the MyAxis sign-in check, else `Choose`), name and size checks (never the content), decision table. No file for this model or already up to date: Warning and all later steps Skipped |
 | Download AXIS OS from axis.com | a version from axis.com: the host's download with the user's MyAxis sign-in ("68.0 of 225.5 MB"); Skipped "A file was chosen." |
 | Read the AXIS OS status | fwmgr `status`: no uncommitted previous upgrade (else Failed: "Wait until the device has rolled back by itself, or restart it, then try again.", OADM has no commit action; the same advice for the device's answer 412) |
-| Upload AXIS OS to the device | `ctx.Files.OpenReadAsync` streamed in 80 KB chunks (`FirmwareStreamContent`), Content-Length set, never buffered; reopened if the HTTP stack resends after a Digest challenge; `Expect: 100-continue` so the 401 comes before the body. Progress in bytes ("12.0 of 80.4 MB"). Request timeout 20 min (`VapixRequestOptions.Timeout`). Settings kept: `autoCommit=never`, `autoRollback=30` (minutes, longer than the 15 min wait), so the device reverts by itself if OADM never verifies. Factory default: `autoCommit=started`, `autoRollback=never`, because the reset removes OADM's credentials |
+| Upload AXIS OS to the device | `ctx.Files.OpenReadAsync` streamed in 80 KB chunks (`FirmwareStreamContent`), Content-Length set, never buffered; reopened if the HTTP stack resends after a Digest challenge; `Expect: 100-continue` so the 401 comes before the body. Progress in bytes ("12.0 of 80.4 MB"). Request timeout 60 min (`VapixRequestOptions.Timeout`). Settings kept: `autoCommit=never`, `autoRollback=30` (minutes, longer than the 15 min wait), so the device reverts by itself if OADM never verifies. Factory default: `autoCommit=started`, `autoRollback=never`, because the reset removes OADM's credentials |
 | Install AXIS OS | anonymous `basicdeviceinfo getAllUnrestrictedProperties` every 5 s (works after a factory default) until the device goes offline (or already answers with another version) |
 | Wait for the device to come back | same probe until it answers with another version. Both waits share one timeout of **15 min**. One missed probe (a timeout, a site link) looks like a restart while the device still installs, so an answer with the old version keeps waiting ("The device installs AXIS OS"). An image of the version the device already runs (a file whose name does not say its version) answers the same before and after its restart, so its answer needs a proof that the install happened: with the settings kept fwmgr `status` shows an upgrade that waits for the commit (`HasUncommittedUpgrade`, the state Commit AXIS OS acts on), and a status without one keeps waiting; with a factory default, or when the status cannot be read, the device was away for more than one probe in a row. Without a proof at the timeout: Failed, never Done, "The device did not restart within 15 minutes after the upload and still runs X." (after more than one missed probe in a row: "The device did not install the upload within 15 minutes: nothing waits to be committed. It still runs X."). Still the old version at the timeout: fwmgr `status` decides. The new image is the inactive one (`inactiveFirmwareVersion`): rolled back, the step ends Done and Verify version fails. No new image: Failed "The device did not restart within 15 minutes after the upload and still runs X.". Status not readable: Failed "The device still runs X 15 minutes after the upload: the new version is not running." |
 | Verify version | version after restart == `firmwareVersion` from the upgrade answer (or the file name). Old version again = the device rolled back: Failed |
@@ -316,9 +319,11 @@ log say what the device does now (`AfterCancel`): settings kept, "Cancelled. The
 rolls back to X by itself 30 minutes after booting and restarts."; factory default, "Cancelled. The device still installs
 the new AXIS OS version and resets to factory default.". A cancel before that stays "Cancelled.".
 
-`MaxParallelDevices = 4`: the engine uses the smaller of 4 and `Tasks.MaxParallelPerPlugin` (default 16). Each upgrade
-streams a 100-250 MB image from the server; more parallel uploads share the server's uplink, get slower and run into the
-20 min upload timeout.
+How many devices upgrade at once is the server setting `Tasks.MaxParallelPerPlugin` (default 32); the plugin has no limit of
+its own. `upgrade` carries the image and starts the installation in one request, so an image cannot be sent first and started
+later. Each upgrade streams 100-250 MB from the server: parallel uploads share its link, and on a slow one a high setting
+runs into the 60 min upload timeout. The same setting is the number of uploads at once at a site (docs/spec/sites.md, Large
+transfers).
 
 SDK gap: a plugin cannot mark the device for a full refresh with a new status after a factory default (the device becomes
 Password not set); the full refresh after the task covers it partly.

@@ -121,6 +121,50 @@ public sealed partial class PluginActivation(
         }
     }
 
+    /// <summary>Set once <see cref="KeepEarlierDefaultsAsync"/> ran (a new server: nothing to keep).</summary>
+    public const string DefaultsKeptKey = "Plugins.DefaultsKept";
+
+    /// <summary>On by default up to 5.5.2, off on a new server since.</summary>
+    private static readonly string[] EarlierOnByDefault = ["oadm.dhcp-server", "oadm.ntp-server", "oadm.overlays"];
+
+    /// <summary>
+    /// Once per server, before <see cref="LoadAsync"/>: a server from before a default changed to off keeps those plugins as
+    /// they were (a DHCP server that runs must not stop with an update): without a choice, On is stored as the choice.
+    /// </summary>
+    /// <param name="existingServer">The server had users before this start; false: a new installation, the new defaults hold.</param>
+    public async Task KeepEarlierDefaultsAsync(bool existingServer, CancellationToken ct)
+    {
+        if (await settings.GetJsonAsync(DefaultsKeptKey, ct).ConfigureAwait(false) is not null)
+        {
+            return;
+        }
+
+        if (existingServer)
+        {
+            Dictionary<string, bool> states = new(StringComparer.OrdinalIgnoreCase);
+            if (await settings.GetJsonAsync(SettingKey, ct).ConfigureAwait(false) is { Length: > 0 } json)
+            {
+                try
+                {
+                    states = new(JsonSerializer.Deserialize<Dictionary<string, bool>>(json) ?? [], StringComparer.OrdinalIgnoreCase);
+                }
+                catch (JsonException ex)
+                {
+                    LogUnreadable(logger, ex);
+                }
+            }
+
+            foreach (var id in EarlierOnByDefault)
+            {
+                states.TryAdd(id, true);
+            }
+
+            await settings.SetJsonAsync(SettingKey, JsonSerializer.Serialize(states), ct).ConfigureAwait(false);
+        }
+
+        await settings.SetJsonAsync(DefaultsKeptKey, "true", ct).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Applies the stored choices to the registry (server start, before the core plugins start). The choices of packages
     /// merged into PKI are taken over first (<see cref="MergedPlugins.TakeOverAsync"/>).

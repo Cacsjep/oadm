@@ -83,7 +83,7 @@ message HelloReply {
   string node_id = 1;             // random, new at every Reset
   string version = 2;             // the node program's version ("3.7.0")
   int32 protocol_version = 3;     // this file's version: 1
-  repeated string features = 4;   // "dial", "browse", "range-scan", "resolve", "ping", "local-address", "relay.udp", "relay.tcp"
+  repeated string features = 4;   // "dial", "browse", "range-scan", "resolve", "ping", "local-address", "relay.udp", "relay.tcp", "large-transfers"
   NodeState state = 5;
   reserved 6;                     // mode: the node always connects to the server
   string host_name = 7;           // the default site name

@@ -22,7 +22,7 @@ message RevealedCredential { string password = 1; }
 
 message ServerSettings {
   int32 polling_interval_seconds = 1;   // unused since 4.8 (the status poll pauses 60 s after each round); kept for older clients
-  int32 scan_parallelism = 2;           // default 32
+  int32 scan_parallelism = 2;           // default 64
   int32 scan_timeout_ms = 3;            // default 1500
   string server_name = 4;
   string listen_url = 5;
@@ -34,7 +34,7 @@ message ServerSettings {
   // 5..300; 0 in a Set keeps the stored value.
   int32 zero_conf_seconds = 8;
   // Tasks.MaxParallelPerPlugin: how many tasks (= devices) of one task plugin run at the same time.
-  // Default 16, 1..256; a plugin's MaxParallelDevices can only lower it. Applies to tasks started after
+  // Default 32, 1..256; a plugin's MaxParallelDevices can only lower it. Applies to tasks started after
   // the change. optional so a partial Set without it keeps the stored value.
   optional int32 max_parallel_tasks_per_plugin = 9;
   // Devices.WaitingRetryMinutes: how often the server tries the waiting list again. Default 15, 1..1440; optional so a

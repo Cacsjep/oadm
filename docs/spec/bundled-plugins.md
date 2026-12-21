@@ -65,8 +65,8 @@ the version and commits it.
   the old version after the upload is never a rollback by itself (the wait goes on, at the timeout the device's status
   decides); an image of the version the device already runs is done only with a proof that it was installed (an upgrade
   that waits for the commit, or the device was away for more than one probe where the status cannot say), else the task
-  fails at the timeout; a cancel after the upload says that the device rolls back by itself and restarts; at most 4
-  devices at a time.
+  fails at the timeout; a cancel after the upload says that the device rolls back by itself and restarts; how many
+  devices upgrade at once is the server setting Parallel tasks per plugin.
 - Upgrade path (README "Upgrade path"): advice only, never refused; "Not recommended" only when an upgrade jumps over
   an LTS track, leaving the device's LTS track is a note in Details (OADM does not know the latest version of a track). A
   major version with breaking changes (13) shows one line with the Axis guide below the list, never one per device.
@@ -75,7 +75,8 @@ the version and commits it.
   before the upload and refuses with "Nothing was changed.".
 - AXIS OS online (built, verified 2026-11-02 on Windows with a real MyAxis account; README "AXIS OS online"): one device table, per
   device a version from axis.com (Recommended = newest on its own track, Latest LTS, Latest active) or a
-  chosen file; choosing on one device changes only that device; the lookup reads only the selected models' public listings (query `online`, 8 models at a time, no
+  chosen file; **Choose files** in the header takes one file per model, or a folder (per device the newest file on its own major version, an 11 stays on 11, else the newest one; up to 3 levels of
+  subfolders, files without a model in the name ignored); choosing on one device changes only that device; the lookup reads only the selected models' public listings (query `online`, 8 models at a time, no
   cache); the server reads URL, size and SHA-256 from axis.com itself and downloads with the starting user's MyAxis
   sign-in ([myaxis.md](myaxis.md), step "Download AXIS OS from axis.com"; a device with a version from axis.com is refused without
   one, before any write; a device with a chosen file never needs it), one read of axis.com per version per run; the
@@ -174,7 +175,7 @@ command**. Command format: `Schema/command-format.md` + `command.schema.json` (t
 ## NTP server (core plugin)
 
 `plugins/Oadm.Plugins.NtpServer` (+ `.Client`), id `oadm.ntp-server`, rail page **NTP server** (group Servers, icon
-`metronome`), on by default. Own RFC 5905 server-mode implementation (SNTPv4 compatible) on UDP 123, no library;
+`metronome`), off by default. Own RFC 5905 server-mode implementation (SNTPv4 compatible) on UDP 123, no library;
 contributes the task **Use OADM as NTP server**.
 
 - Rules that must hold: requests are always answered at once from the current time source state, never waiting for the
@@ -193,7 +194,7 @@ contributes the task **Use OADM as NTP server**.
 ## DHCP server (core plugin)
 
 `plugins/Oadm.Plugins.DhcpServer` (+ `.Client`), id `oadm.dhcp-server`, rail page **DHCP server** (group Servers, icon
-`network`), on by default, starts disabled, not for devices at a site (`siteSupport` none). Own RFC 2131 / 2132
+`network`), off by default, starts disabled, not for devices at a site (`siteSupport` none). Own RFC 2131 / 2132
 implementation, IPv4 only, one interface, no relay agents; static leases, the lease list, and optionally adding Axis
 devices that get an address. Per-OS setup and the manual test plan: plugin `README.md`.
 
@@ -784,7 +785,7 @@ zone from the 313 IANA zones of AXIS OS, daylight saving, time mode: server time
 
 ## Text overlays
 
-`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, on by default, context menu group **Overlays**
+`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, off by default, context menu group **Overlays**
 (icon `text`): **Add overlays** (`oadm.overlays.add`), **Replace overlays** (`oadm.overlays.replace`), **Remove matching
 overlays** (`oadm.overlays.remove-matching`; one dialog each; Read from a camera copies one camera's text overlays into
 it) and, last after a separator (`IsDestructive`), **Remove all overlays** (`oadm.overlays.remove-all`, a confirmation

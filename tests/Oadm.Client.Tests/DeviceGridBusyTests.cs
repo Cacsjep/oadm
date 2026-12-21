@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 
 using Oadm.Client.Devices;
 using Oadm.Client.Tests.Perf;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 
 namespace Oadm.Client.Tests;
@@ -176,7 +177,7 @@ public sealed class DeviceGridBusyTests : IDisposable
             var view = new DevicesView { DataContext = vm };
             var window = new Window { Width = 1440, Height = 900, Content = view };
             window.Show();
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             Dispatcher.UIThread.RunJobs();
             var grid = window.GetVisualDescendants().OfType<DataGrid>().First(g => g.Name == "DeviceGrid");
             grid.SelectAll();
@@ -223,12 +224,59 @@ public sealed class DeviceGridBusyTests : IDisposable
 
             Dispatcher.UIThread.RunJobs();
 
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             Dispatcher.UIThread.RunJobs();
 
             var expected = chosen.Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
             Assert.Equal(expected, vm.SelectedDevices.Select(r => r.Id).Order(StringComparer.Ordinal));
             Assert.Equal(vm.TagGrouping.Rows.OfType<Oadm.Client.Tags.DeviceTagRow>().Count(r => chosen.Contains(r.Row)), grid.SelectedItems.OfType<Oadm.Client.Tags.DeviceTagRow>().Count()); // every tag row of them
+            window.Close();
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // every row shown is selected, a collapsed group is not
+    public async Task Another_grouping_keeps_the_selected_devices_and_adds_none(bool everyRow)
+    {
+        await HeadlessSession.Shared.Dispatch(() =>
+        {
+            using var f = new DevicesFixture();
+            f.Store.Tags.Reset(TagNames.Select((n, i) => new DeviceTag { Name = n, Color = (TagColor)(i + 1), Defined = true }));
+            f.SeedDevices([.. Tagged(DevicesView.LargeSelection * 2, version: 0)]);
+            var vm = f.Devices;
+            vm.Grouping = DeviceGrouping.Tag;
+            var view = new DevicesView { DataContext = vm };
+            var window = new Window { Width = 1440, Height = 900, Content = view };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var grid = window.GetVisualDescendants().OfType<DataGrid>().First(g => g.Name == "DeviceGrid");
+            if (everyRow)
+            {
+                vm.TagGrouping.Rows.OfType<Oadm.Client.Tags.TagGroupKey>().First().IsExpanded = false;
+                Dispatcher.UIThread.RunJobs();
+                grid.SelectAll();
+            }
+            else
+            {
+                foreach (var row in vm.TagGrouping.Rows.OfType<Oadm.Client.Tags.DeviceTagRow>().Take(DevicesView.LargeSelection + 100).ToList())
+                {
+                    grid.SelectedItems.Add(row);
+                }
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            var expected = vm.SelectedDevices.Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
+            Assert.InRange(expected.Count, DevicesView.LargeSelection, (DevicesView.LargeSelection * 2) - 1);
+
+            foreach (var grouping in new[] { DeviceGrouping.Model, DeviceGrouping.Tag, DeviceGrouping.None })
+            {
+                vm.Grouping = grouping;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(expected, vm.SelectedDevices.Select(r => r.Id).Order(StringComparer.Ordinal));
+            }
+
             window.Close();
             return Task.CompletedTask;
         }, CancellationToken.None);
@@ -243,7 +291,7 @@ public sealed class DeviceGridBusyTests : IDisposable
             f.Store.Tags.Reset(TagNames.Select((n, i) => new DeviceTag { Name = n, Color = (TagColor)(i + 1), Defined = true }));
             f.SeedDevices([.. Tagged(300, version: 0)]);
             var vm = f.Devices;
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             var view = new DevicesView { DataContext = vm };
             var window = new Window { Width = 1440, Height = 900, Content = view };
             window.Show();

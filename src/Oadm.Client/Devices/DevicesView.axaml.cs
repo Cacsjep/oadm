@@ -28,6 +28,8 @@ public partial class DevicesView : UserControl
         DeviceGrid.CellPointerPressed += OnCellPointerPressed;
         DeviceGrid.Sorting += OnSorting;
         TagGroupRows.Attach(DeviceGrid);
+        DeviceGrid.ContextMenu!.Opening += (_, e) => e.Cancel = _viewModel is not { ContextMenuEntries.Count: > 0 }; // nothing selected: no empty menu
+        DeviceGrid.KeyDown += OnGridKeyDown; // the grid's only: Del in the search box or the task list removes no device
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -49,7 +51,7 @@ public partial class DevicesView : UserControl
     /// <summary>Long grid actions that showed the ring (tests).</summary>
     internal int BusyRuns { get; private set; }
 
-    private System.Collections.IEnumerable? GridRows => _viewModel is not { } vm ? null : vm.GroupByTag ? vm.TagGrouping.Rows : vm.FilteredDevices;
+    private System.Collections.IEnumerable? GridRows => _viewModel is not { } vm ? null : vm.IsGrouped ? vm.TagGrouping.Rows : vm.FilteredDevices;
 
     /// <summary>
     /// A sort with a large selection: the ring shows first, the selection comes off the grid, the column sorts and the
@@ -97,7 +99,9 @@ public partial class DevicesView : UserControl
     /// </summary>
     /// <param name="exact">The rows themselves even when every row is selected: the rows change before the selection goes
     /// back (a search), so "every row" would select rows that were not selected.</param>
-    private TakenSelection TakeSelectionOff(bool exact = false)
+    /// <param name="regrouped">The rows change with the grouping: the devices selected now stay selected, never those of a
+    /// collapsed group, which "every row" would add.</param>
+    private TakenSelection TakeSelectionOff(bool exact = false, bool regrouped = false)
     {
         int rows = DeviceGrid.ItemsSource switch
         {
@@ -106,29 +110,31 @@ public partial class DevicesView : UserControl
             _ => int.MaxValue,
         };
         bool all = !exact && DeviceGrid.SelectedItems.Count >= rows;
-        var keep = all ? null : DeviceGrid.SelectedItems.Cast<object>().ToHashSet();
+        var keep = !all ? DeviceGrid.SelectedItems.Cast<object>().ToHashSet()
+            : regrouped ? DeviceGrid.ItemsSource!.Cast<object>().ToHashSet() // the same rows, without the grid's look-ups
+            : null;
         var paused = GridSelection.Pause(DeviceGrid);
         DeviceGrid.SelectedItems.Clear();
-        return new TakenSelection(DeviceGrid, keep, paused);
+        return new TakenSelection(DeviceGrid, keep, paused, all);
     }
 
     /// <summary>
     /// A selection taken off the grid (<paramref name="keep"/> null: every row). Putting it back: every row in one step; in
     /// the plain grid each run of rows in one step (<see cref="GridRangeSelect"/>); otherwise row by row (the grid looks up
     /// each row it adds in the whole list), from the smaller side (in a grouped view removing a row makes the grid walk the
-    /// whole selection). Across a switch of group by tag the devices stay selected: every tag row of a selected device,
-    /// every device of a selected tag row.
+    /// whole selection). Across a switch of the grouping the devices stay selected: every row of a selected device in the
+    /// new groups, every device of a selected row.
     /// </summary>
-    private sealed class TakenSelection(DataGrid grid, HashSet<object>? keep, IDisposable paused)
+    private sealed class TakenSelection(DataGrid grid, HashSet<object>? keep, IDisposable paused, bool all)
     {
         private readonly HashSet<DeviceRowViewModel> _devices = keep is null ? [] : [.. DeviceTagGrouping.DistinctDevices(keep)];
-        private readonly bool _fromGroups = keep?.Any(o => o is DeviceTagRow) == true;
+        private readonly DeviceGrouping? _grouping = keep?.OfType<DeviceTagRow>().FirstOrDefault()?.Group.Grouping;
 
         private bool Kept(object row) => row switch
         {
-            DeviceTagRow tagRow => _fromGroups ? keep!.Contains(tagRow) : _devices.Contains(tagRow.Row),
+            DeviceTagRow tagRow => all || tagRow.Group.Grouping != _grouping ? _devices.Contains(tagRow.Row) : keep!.Contains(tagRow),
             DeviceRowViewModel device => _devices.Contains(device),
-            _ => keep!.Contains(row),
+            _ => all || keep!.Contains(row), // a header stands for no device
         };
 
         public void PutBack(System.Collections.IEnumerable? rows)
@@ -220,13 +226,13 @@ public partial class DevicesView : UserControl
     }
 
     /// <summary>
-    /// The grouped rows were rebuilt (tags changed, group by tag turned on) while many rows are selected: regrouping them in
+    /// The grouped rows were rebuilt (tags changed, another "Group by") while many rows are selected: regrouping them in
     /// place takes the grid 14 s at 30,000 devices. This handler runs before the grid's collection view: the grid gets a new
     /// view at once (the selection taken off first), then the selection comes back with the ring meanwhile.
     /// </summary>
     private void OnGroupRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.GroupByTag == true)
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.IsGrouped == true)
         {
             ReplaceItemsSource(onlyLargeSelection: true);
         }
@@ -241,7 +247,7 @@ public partial class DevicesView : UserControl
     private void OnFilteredRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
         if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Reset
-            || _viewModel is not { GroupByTag: false } vm
+            || _viewModel is not { IsGrouped: false } vm
             || !ReferenceEquals(DeviceGrid.ItemsSource, vm.FilteredDevices)
             || DeviceGrid.SelectedItems.Count < LargeSelection
             || TopLevel.GetTopLevel(this) is not WindowBase { IsVisible: true })
@@ -270,7 +276,7 @@ public partial class DevicesView : UserControl
             return;
         }
 
-        var selection = TakeSelectionOff();
+        var selection = TakeSelectionOff(regrouped: true);
         ApplyItemsSource();
         _ = RunBusyAsync("Selecting", () => selection.PutBack(GridRows));
     }
@@ -328,7 +334,7 @@ public partial class DevicesView : UserControl
     {
         var paused = GridSelection.Pause(DeviceGrid);
         DeviceGrid.SelectedItems.Clear();
-        var selection = new TakenSelection(DeviceGrid, [.. rows], paused);
+        var selection = new TakenSelection(DeviceGrid, [.. rows], paused, all: false);
         void PutBack()
         {
             selection.PutBack(GridRows);
@@ -396,7 +402,7 @@ public partial class DevicesView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(DevicesViewModel.GroupByTag))
+        if (e.PropertyName == nameof(DevicesViewModel.ShownGrouping))
         {
             ReplaceItemsSource();
         }
@@ -427,8 +433,8 @@ public partial class DevicesView : UserControl
     }
 
     /// <summary>
-    /// Normal: the device rows. Group mode: the (device x tag) rows in a collection view grouped by tag, with the groups
-    /// as explicit keys so they keep the tag name order ("No tag" last) whatever column the user sorts by.
+    /// Normal: the device rows. Group mode: the (device x group) rows in a collection view that keeps the groups in
+    /// name order (the devices without one last) whatever column the user sorts by.
     /// </summary>
     private void ApplyItemsSource()
     {
@@ -437,25 +443,27 @@ public partial class DevicesView : UserControl
             return;
         }
 
-        if (!vm.GroupByTag)
-        {
-            DeviceGrid.Classes.Remove("tagGroups");
-            DeviceGrid.ItemsSource = vm.FilteredDevices;
-            ApplyTagsColumn(vm);
-            return;
-        }
-
-        DeviceGrid.Classes.Add("tagGroups");
-        DeviceGrid.ItemsSource = vm.TagGrouping.CreateView();
-        ApplyTagsColumn(vm);
+        DeviceGrid.Classes.Set("tagGroups", vm.IsGrouped);
+        DeviceGrid.Classes.Set("byTag", vm.ShownGrouping == DeviceGrouping.Tag);
+        DeviceGrid.Classes.Set("bySite", vm.ShownGrouping == DeviceGrouping.Site);
+        DeviceGrid.Classes.Set("byModel", vm.ShownGrouping == DeviceGrouping.Model);
+        DeviceGrid.ItemsSource = vm.IsGrouped ? vm.TagGrouping.CreateView() : vm.FilteredDevices;
+        ApplyGroupColumns(vm);
     }
 
-    /// <summary>Group mode hides the Tags column (the group header names the tag); otherwise the column chooser decides.</summary>
-    private void ApplyTagsColumn(DevicesViewModel vm)
+    /// <summary>
+    /// The column the grid is grouped by hides (the group headers name the tag, site or model); otherwise the column chooser
+    /// decides.
+    /// </summary>
+    private void ApplyGroupColumns(DevicesViewModel vm)
     {
-        if (DeviceGrid.Columns.FirstOrDefault(c => c.Tag as string == "tags") is { } column)
+        foreach (var column in DeviceGrid.Columns)
         {
-            column.IsVisible = (vm.Columns.Find("tags")?.IsVisible ?? true) && !DeviceGridLayoutBinder.HiddenByGroupMode(DeviceGrid, "tags");
+            if (column.Tag is "tags" or "model" or DevicesViewModel.SiteColumnKey)
+            {
+                var key = (string)column.Tag;
+                column.IsVisible = (vm.Columns.Find(key)?.IsVisible ?? true) && !DeviceGridLayoutBinder.HiddenByGroupMode(DeviceGrid, key);
+            }
         }
     }
 
@@ -501,6 +509,17 @@ public partial class DevicesView : UserControl
         if (e.Key == Key.Escape && _liveView?.IsOpen == true)
         {
             _liveView.CloseCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Del is Remove: the same rights and the same question.</summary>
+    private void OnGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e is { Handled: false, Key: Key.Delete, KeyModifiers: KeyModifiers.None }
+            && _viewModel is { MayRemove: true } vm && vm.RemoveCommand.CanExecute(null))
+        {
+            vm.RemoveCommand.Execute(null);
             e.Handled = true;
         }
     }
