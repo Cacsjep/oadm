@@ -21,6 +21,9 @@ to each device, waits for the restart, checks the new version and commits it. It
    own. **Set versions** at the top right of the table sets every device at once. Keep the original file name, for example
    `P3265-V_12_11_77.bin`: OADM reads the product and version from it. A file chosen for one device is set for every device
    of that model; change single devices afterwards if needed.
+   For several models at once, click **Choose files** > **Files** and select one file per model, or **Folder**: each device
+   stays on its AXIS OS version line, so a device with 11 gets the newest 11 file for its model. Without a file for its
+   line it gets the newest one. Subfolders are read too (3 levels).
 3. Check the **Result** column. It says per device what will happen, for example **Upgrade**,
    **Up to date**, **No file**, **Wrong product** or **Downgrade blocked**.
 4. Choose the **Factory default** option and, if needed, **Allow downgrade (requires a factory default)**.

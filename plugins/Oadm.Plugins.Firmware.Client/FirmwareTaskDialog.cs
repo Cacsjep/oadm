@@ -80,6 +80,30 @@ public sealed class StorageFirmwareFileSource(TopLevel topLevel) : IFirmwareFile
         return [.. files.Select(f => f.TryGetLocalPath()).OfType<string>()];
     }
 
+    public async Task<string?> PickFolderAsync()
+    {
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose the folder with the AXIS OS files" }).ConfigureAwait(true);
+        return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
+    }
+
+    public Task<IReadOnlyList<string>> ListFolderAsync(string folder, CancellationToken ct) => Task.Run<IReadOnlyList<string>>(
+        () =>
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = FolderDepth, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
+            var files = new List<string>();
+            foreach (var file in Directory.EnumerateFiles(folder, "*.bin", options))
+            {
+                ct.ThrowIfCancellationRequested();
+                files.Add(file);
+            }
+
+            return files;
+        },
+        ct);
+
+    /// <summary>Levels of subfolders that are read (a folder per model, per version), so a whole drive does not take forever.</summary>
+    private const int FolderDepth = 3;
+
     public Task<long> GetSizeAsync(string path, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

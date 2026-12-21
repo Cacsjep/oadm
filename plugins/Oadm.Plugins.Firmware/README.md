@@ -160,8 +160,11 @@ each device says what happens. Choosing on one device changes only that device; 
 select **Set versions** right in the header of the device card (same row as the title) sets every device. The right of
 that header shows either that select (signed in and the versions of axis.com arrived; hidden while the lookup runs and
 when it failed) or the command button **Sign in to MyAxis to download AXIS OS** (not signed in); there is no sign-in text line. A device without a choice shows "No file" ("No file for this model.") once
-another device has one. A chosen file is judged per device in its Result (Invalid file, Wrong product). Files given
-together (`SelectFilesAsync`, drag and drop and tests) go to the devices of their model; a refused file or two files for
+another device has one. A chosen file is judged per device in its Result (Invalid file, Wrong product). Header
+button **Choose files**: **Files** (several at once, `SelectFilesAsync`) go to the devices of their model, **Folder** sets
+per device the newest `.bin` for its model on its own major version (an 11 stays on 11), else the newest one, from the folder and up to 3 levels of subfolders (`ChooseFolderAsync`; files whose name tells no
+model and version are ignored, a folder without a usable file says so and changes nothing). Several files picked at one
+device's "Choose file" are treated like **Files**. Of files given together, a refused file or two files for
 one product ("Two files are for P3265-V. Choose one file per model.") show directly below the table and block Upgrade.
 From 2,000 selected devices (`BackgroundFrom`), the select, the options and the end of the lookup judge every device
 off the UI thread behind a ring over the table ("Setting the versions", "Checking the devices"; the select and Upgrade

@@ -19,8 +19,16 @@
     <!-- Devices: one table, the version from axis.com or a chosen file per device -->
     <Border Grid.Row="1" Classes="card" Margin="16,0">
       <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
-        <!-- Right in the header: the select that sets every device (signed in, versions arrived) or Sign in to MyAxis -->
+        <!-- Right in the header: files for several models at once, the select that sets every device (signed in, versions arrived) or Sign in to MyAxis -->
         <ui:CardHeader Title="Devices">
+          <ui:ToolbarButton x:Name="ChooseFilesButton" IconKey="folder" Text="Choose files" IsEnabled="{Binding CanChooseFiles}">
+            <ui:ToolbarButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Files" Command="{Binding ChooseFilesCommand}" ToolTip.Tip="One AXIS OS file per model" />
+                <MenuItem Header="Folder" Command="{Binding ChooseFolderCommand}" ToolTip.Tip="The newest file for each model and AXIS OS version line" />
+              </MenuFlyout>
+            </ui:ToolbarButton.Flyout>
+          </ui:ToolbarButton>
           <ComboBox Width="200" ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" PlaceholderText="{x:Static fw:FirmwareDialogViewModel.SetVersionsText}"
                     IsVisible="{Binding ShowRules}" IsEnabled="{Binding !IsBusy}" />
           <ui:ToolbarButton IconKey="user" Text="Sign in to MyAxis to download AXIS OS" Command="{Binding SignInCommand}" IsVisible="{Binding ShowSignIn}" />
