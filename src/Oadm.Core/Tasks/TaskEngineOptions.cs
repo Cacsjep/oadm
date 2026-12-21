@@ -5,10 +5,10 @@ public sealed class TaskEngineOptions
     /// <summary>
     /// How many tasks (= devices) of one plugin run at the same time when no
     /// <see cref="MaxParallelTasksPerPluginSource"/> is set; further tasks wait in Queued. A plugin's
-    /// <c>ITaskPlugin.MaxParallelDevices</c> can only lower it. Default 16 (the default of the server setting
+    /// <c>ITaskPlugin.MaxParallelDevices</c> can only lower it. Default 32 (the default of the server setting
     /// <c>Tasks.MaxParallelPerPlugin</c>).
     /// </summary>
-    public int MaxParallelTasksPerPlugin { get; set; } = 16;
+    public int MaxParallelTasksPerPlugin { get; set; } = 32;
 
     /// <summary>
     /// Live source of the per-plugin limit (the server setting <c>Tasks.MaxParallelPerPlugin</c>); null uses

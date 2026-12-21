@@ -124,9 +124,9 @@ public sealed class PluginTests : IAsyncLifetime
         var anna = _ctx.CallAsAllDevices("anna");
         var check = await CallAsync<ScheduleCheck>(anna, SchedulesMethods.Check, new ScheduleRequest(NewSchedule("Upgrade", null, EngineHarness.Action("u1", NodeKind.UpgradeOnline)) with { Stages = true }));
 
-        // 200 devices: stages 1, 4, 10, 20, 40, 125; 16 at once: 1+1+1+2+3+8 waves of 10 min.
+        // 200 devices: stages 1, 4, 10, 20, 40, 125; 32 at once: 1+1+1+1+2+4 waves of 10 min.
         Assert.Equal([1, 4, 10, 20, 40, 125], check.StageSizes);
-        Assert.Equal(TimeSpan.FromMinutes(160), check.Estimate);
+        Assert.Equal(TimeSpan.FromMinutes(100), check.Estimate);
         Assert.Null(check.WhenWarning);
 
         var weeklyShort = NewSchedule("Upgrade", null, EngineHarness.Action("u1", NodeKind.UpgradeOnline)) with
@@ -134,7 +134,7 @@ public sealed class PluginTests : IAsyncLifetime
             When = new ScheduleWhen { Recurrence = Recurrence.Weekly, Days = [DayOfWeek.Monday, DayOfWeek.Tuesday], Time = new TimeOnly(23, 0) },
             Stages = false,
         };
-        var more = Enumerable.Range(0, 3_000).Select(i => _ctx.Add(new FakeDevice { Address = $"10.1.{i / 256}.{i % 256}", Serial = $"ACCC8E1{i:X5}" })).Count();
+        var more = Enumerable.Range(0, 6_200).Select(i => _ctx.Add(new FakeDevice { Address = $"10.1.{i / 256}.{i % 256}", Serial = $"ACCC8E1{i:X5}" })).Count();
         var warned = await CallAsync<ScheduleCheck>(anna, SchedulesMethods.Check, new ScheduleRequest(weeklyShort));
         Assert.Equal(200 + more, warned.DeviceCount);
         Assert.Equal("A run takes about 33 h 20 min, longer than the 24 h between runs. A start during a run is skipped.", warned.WhenWarning);

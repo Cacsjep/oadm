@@ -14,11 +14,11 @@ for `zero_conf_seconds`). Settings page labels in quotes.
 | `Polling.FullRefreshMinutes` | unused since 4.8 (device details are read in rounds with a 10 min pause, docs/spec/main-window.md); still read and written for backups and older clients, not on the Settings page | `full_refresh_minutes = 6` |
 | `Polling.ClockToleranceSeconds` | 2, 1..3600 | Polling "Allowed clock difference (s)", `optional clock_tolerance_seconds = 13`; read live (`ClockTolerance`), see `docs/spec/main-window.md` "Clock" |
 | `Vulnerabilities.Update` | "off", "server", "clients" | Vulnerabilities "Update the list online" (Off, By the server, By the clients), `optional vulnerability_update = 14`; who fetches the list of Axis CVEs online, see `docs/spec/vulnerabilities.md` |
-| `Scan.Parallelism` | 32 | Discovery "Addresses scanned at once", `scan_parallelism = 2` |
+| `Scan.Parallelism` | 64 | Discovery "Addresses scanned at once", `scan_parallelism = 2` |
 | `Scan.TimeoutMs` | 1500 | Discovery "Scan timeout (ms)" (range scans and the first contact of imported lines), `scan_timeout_ms = 3` |
 | `Discovery.ZeroConfSeconds` | 30, 5..300 | Discovery "Discovery duration (s)": Discovery on the add page ends after this time, `zero_conf_seconds = 8` |
 | `Devices.WaitingRetryMinutes` | 15, 1..1440 | Discovery "Try waiting devices every (min)", `optional waiting_retry_minutes = 10`; `docs/spec/add-devices.md` "Waiting list" |
-| `Tasks.MaxParallelPerPlugin` | 16, 1..256 | Tasks "Parallel tasks per plugin" ("How many devices a task runs on at the same time, e.g. restarts or AXIS OS upgrades."), `optional max_parallel_tasks_per_plugin = 9` |
+| `Tasks.MaxParallelPerPlugin` | 32, 1..256 | Tasks "Parallel tasks per plugin" ("How many devices a task runs on at the same time, e.g. restarts or AXIS OS upgrades."), `optional max_parallel_tasks_per_plugin = 9` |
 | `Devices.AllowBasicOverHttp` | false | Security "Device login", check box "Allow Basic login over HTTP" ("Sends passwords unencrypted. Only for devices without HTTPS."), `optional allow_basic_over_http = 11` |
 | `Server.Name` | the host name | not on the Settings page: users do not change the server name (decision 2026-11-19); the setting, `server_name = 4` and the code stay, still read and written for backups and older clients |
 | `Server.ListenUrl` | `https://0.0.0.0:5080` | Server "Listen URL" ("Takes effect after the server restarts"), `listen_url = 5` |

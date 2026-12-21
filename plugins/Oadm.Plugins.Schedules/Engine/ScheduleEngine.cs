@@ -25,10 +25,10 @@ public sealed record SchedulesOptions
     public TimeSpan TaskPoll { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// The parallel limit of the estimate: 16, the default of the server setting Parallel tasks per plugin, which decides how many
+    /// The parallel limit of the estimate: 32, the default of the server setting Parallel tasks per plugin, which decides how many
     /// device tasks run (the SDK does not tell a plugin the setting).
     /// </summary>
-    public int EstimateParallel { get; init; } = 16;
+    public int EstimateParallel { get; init; } = 32;
 
     /// <summary>A start missed while the server was off runs at the next start of the server only within this time (and its window).</summary>
     public TimeSpan CatchUp { get; init; } = TimeSpan.FromHours(24);

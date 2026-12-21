@@ -256,7 +256,7 @@ public sealed partial class VapixClientFactory : IVapixClientFactory, IDisposabl
     }
 
     /// <summary>How long a client replaced after a setting change stays usable for the requests that still run on it.</summary>
-    public static readonly TimeSpan RetiredClientLifetime = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan RetiredClientLifetime = TimeSpan.FromMinutes(60);
 
     /// <summary>The clock of the delayed disposal (tests).</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

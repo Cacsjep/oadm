@@ -24,7 +24,7 @@ public sealed record FirmwareTaskTimings
     public TimeSpan ProbeTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>Requested timeout of the upload request (the device verifies the image before it answers).</summary>
-    public TimeSpan UploadTimeout { get; init; } = TimeSpan.FromMinutes(20);
+    public TimeSpan UploadTimeout { get; init; } = TimeSpan.FromMinutes(60);
 
     /// <summary>Delay between commit attempts.</summary>
     public TimeSpan CommitRetryDelay { get; init; } = TimeSpan.FromSeconds(10);
@@ -93,16 +93,6 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
     public bool ShowInToolbar => true;
 
     public bool RequiresDialog => true;
-
-    /// <summary>Upgrades running at the same time.</summary>
-    public const int MaxParallelUpgrades = 4;
-
-    /// <summary>
-    /// At most <see cref="MaxParallelUpgrades"/> upgrades at once, also when the server setting
-    /// Tasks.MaxParallelPerPlugin is higher: every upgrade streams a 100-250 MB image from the server, and
-    /// more parallel uploads only share the server's link (each one slower, more upload timeouts).
-    /// </summary>
-    public int? MaxParallelDevices => MaxParallelUpgrades;
 
     /// <summary>
     /// Upgrade keeping the settings, an upgrade with a factory default and a downgrade are rights of their own: the last

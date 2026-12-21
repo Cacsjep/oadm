@@ -38,7 +38,7 @@ OADM keeps a device managed when its address changes (`Oadm.Core.Devices.DeviceA
 
 ## IP range scan
 
-For every address in the range (parallelism from settings, default 32): try HTTPS 443 then
+For every address in the range (parallelism from settings, default 64): try HTTPS 443 then
 HTTP 80, `POST /axis-cgi/basicdeviceinfo.cgi` with
 `{"apiVersion":"1.0","method":"getAllProperties"}`.
 - `401` with `WWW-Authenticate` realm `AXIS_<serial>` -> Axis device, serial from realm.

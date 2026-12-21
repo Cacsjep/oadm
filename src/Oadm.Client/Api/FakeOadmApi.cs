@@ -40,10 +40,10 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
     {
         PollingIntervalSeconds = 60,
         FullRefreshMinutes = 10,
-        ScanParallelism = 32,
+        ScanParallelism = 64,
         ScanTimeoutMs = 1500,
         ZeroConfSeconds = 30,
-        MaxParallelTasksPerPlugin = 16,
+        MaxParallelTasksPerPlugin = 32,
         WaitingRetryMinutes = 15,
         ClockToleranceSeconds = 2,
         AllowBasicOverHttp = false,

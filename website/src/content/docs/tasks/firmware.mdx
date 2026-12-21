@@ -107,8 +107,9 @@ password or check the address.
 itself 30 minutes later and restarts. With a factory default it installs the new version and resets.
 
 <Aside>
-At most 4 devices upgrade at the same time, because every upload sends 100 to 250 MB from the server. The other tasks
-wait in **Queued**.
+Up to 32 devices upgrade at the same time; the other tasks wait in **Queued**. Every upload sends 100 to 250 MB from the
+server: on a slow network, lower **Parallel tasks per plugin** in [Settings](../../admin/settings/). With 16, 16 devices
+upgrade and get the file at the same time, also at a site.
 </Aside>
 
 ## Task names

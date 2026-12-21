@@ -67,8 +67,14 @@ public sealed class DiscoveryService : IAsyncDisposable
     /// <summary>A site's mDNS browse without a duration of its own (a scan without a limit) asks again after this time.</summary>
     public static readonly TimeSpan SiteBrowseChunk = TimeSpan.FromMinutes(5);
 
+    /// <summary>Devices mDNS found that are probed at the same time in a session, over every route together.</summary>
+    public const int ZeroConfProbeParallelism = 64;
+
     /// <summary>Devices a site's range scan found that are probed through the site at the same time (per site).</summary>
-    public const int SiteProbeParallelism = 16;
+    public const int SiteProbeParallelism = 64;
+
+    /// <summary>The waits before a probe that failed at the site link (busy, a short loss) runs again; then the device counts as Unreachable.</summary>
+    internal static readonly IReadOnlyList<TimeSpan> SiteProbeRetries = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3)];
 
     /// <summary>The online sites now that <paramref name="routes"/> allows (none without sites).</summary>
     private IReadOnlyList<Guid> OnlineSites(DiscoveryRoutes routes)
@@ -263,7 +269,7 @@ public sealed class DiscoveryService : IAsyncDisposable
     /// <param name="ct">Ends everything (<see cref="StopAsync"/>); probes already started finish otherwise.</param>
     private async Task RunZeroConfAsync(Session session, MdnsBrowseOptions? options, CancellationToken scan, CancellationToken ct)
     {
-        using var enrichLimit = new SemaphoreSlim(8);
+        using var enrichLimit = new SemaphoreSlim(ZeroConfProbeParallelism);
         var enrichments = new List<Task>();
         var enrichLock = new Lock();
         var probed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -403,26 +409,14 @@ public sealed class DiscoveryService : IAsyncDisposable
     {
         try
         {
-            await limit.WaitAsync(ct).ConfigureAwait(false);
-            try
+            var result = await ProbeRetryingAsync(route, address, MdnsProbeTimeout, limit, ct).ConfigureAwait(false);
+            if (result is not null)
             {
-                var result = await _probe.ProbeAsync(address, route, MdnsProbeTimeout, ct).ConfigureAwait(false);
-                if (result is not null)
-                {
-                    Publish(session, DeviceObservation.FromProbe(result, DiscoverySources.Mdns, route) with { HostName = hostName });
-                }
-                else
-                {
-                    session.MarkUnreachable(route, address, _time.GetUtcNow(), out var changed);
-                    if (changed is not null)
-                    {
-                        session.Broadcast(new DiscoveryEvent(changed, 0, false));
-                    }
-                }
+                Publish(session, DeviceObservation.FromProbe(result, DiscoverySources.Mdns, route) with { HostName = hostName });
             }
-            finally
+            else
             {
-                limit.Release();
+                Unreachable(null);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -431,10 +425,48 @@ public sealed class DiscoveryService : IAsyncDisposable
         catch (SiteException ex)
         {
             DiscoveryLog.SiteSkipped(_logger, session.Handle.Id, ex.Message);
+            Unreachable(ex.Message);
         }
         catch (Exception ex)
         {
             DiscoveryLog.SessionFailed(_logger, ex, session.Handle.Id);
+            Unreachable(null);
+        }
+
+        // Every check ends with a result: a device never stays at "Checking...".
+        void Unreachable(string? problem)
+        {
+            session.MarkUnreachable(route, address, problem, _time.GetUtcNow(), out var changed);
+            if (changed is not null)
+            {
+                session.Broadcast(new DiscoveryEvent(changed, 0, false));
+            }
+        }
+    }
+
+    /// <summary>
+    /// One probe inside <paramref name="limit"/>. A probe that failed at the site link runs again after
+    /// <see cref="SiteProbeRetries"/> (its slot is free meanwhile); the last failure is thrown.
+    /// </summary>
+    private async Task<DeviceProbeResult?> ProbeRetryingAsync(DeviceRoute route, IPAddress address, TimeSpan timeout, SemaphoreSlim limit, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            await limit.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                return await _probe.ProbeAsync(address, route, timeout, ct).ConfigureAwait(false);
+            }
+            catch (SiteException ex) when (ex.Problem is SiteProblem.Busy or SiteProblem.Offline && attempt < SiteProbeRetries.Count)
+            {
+                // Tried again below.
+            }
+            finally
+            {
+                limit.Release();
+            }
+
+            await Task.Delay(SiteProbeRetries[attempt], _time, ct).ConfigureAwait(false);
         }
     }
 
@@ -574,17 +606,9 @@ public sealed class DiscoveryService : IAsyncDisposable
     {
         try
         {
-            await limit.WaitAsync(scan).ConfigureAwait(false);
-            try
+            if (await ProbeRetryingAsync(route, address, timeout, limit, scan).ConfigureAwait(false) is { } result)
             {
-                if (await _probe.ProbeAsync(address, route, timeout, scan).ConfigureAwait(false) is { } result)
-                {
-                    Publish(session, DeviceObservation.FromProbe(result, DiscoverySources.RangeScan, route));
-                }
-            }
-            finally
-            {
-                limit.Release();
+                Publish(session, DeviceObservation.FromProbe(result, DiscoverySources.RangeScan, route));
             }
         }
         catch (OperationCanceledException) when (scan.IsCancellationRequested)
@@ -791,6 +815,7 @@ public sealed class DiscoveryService : IAsyncDisposable
                 ProductType = o.ProductType ?? existing.ProductType,
                 Scheme = o.Scheme,
                 Status = o.Status ?? DiscoveredDeviceStatus.Unknown,
+                Problem = null,
                 Sources = existing.Sources | o.Source,
                 EnteredAddress = o.EnteredAddress ?? existing.EnteredAddress,
                 DnsName = o.DnsName,
@@ -808,6 +833,7 @@ public sealed class DiscoveryService : IAsyncDisposable
                 ProductType = o.ProductType ?? existing.ProductType,
                 Scheme = o.Scheme ?? existing.Scheme,
                 Status = o.Status ?? existing.Status,
+                Problem = o.Status is null ? existing.Problem : null,
                 Sources = existing.Sources | o.Source,
                 EnteredAddress = o.EnteredAddress ?? existing.EnteredAddress,
 
@@ -919,7 +945,7 @@ public sealed class DiscoveryService : IAsyncDisposable
             }
         }
 
-        public void MarkUnreachable(DeviceRoute route, IPAddress address, DateTimeOffset now, out DiscoveredDevice? changed)
+        public void MarkUnreachable(DeviceRoute route, IPAddress address, string? problem, DateTimeOffset now, out DiscoveredDevice? changed)
         {
             changed = null;
             lock (_lock)
@@ -927,7 +953,7 @@ public sealed class DiscoveryService : IAsyncDisposable
                 var device = _devices.Values.FirstOrDefault(d => d.Route == route && d.Address.Equals(address) && d.Status == DiscoveredDeviceStatus.Unknown);
                 if (device is not null)
                 {
-                    changed = device with { Status = DiscoveredDeviceStatus.Unreachable, LastSeenUtc = now };
+                    changed = device with { Status = DiscoveredDeviceStatus.Unreachable, Problem = problem, LastSeenUtc = now };
                     _devices[device.Serial] = changed;
                 }
             }

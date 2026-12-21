@@ -298,7 +298,8 @@ public static partial class OadmServerHost
             sp.GetRequiredService<Sites.SiteOptions>(),
             sp.GetRequiredService<Sites.SiteOptions>().Time ?? sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<Sites.SiteManager>>(),
-            sp.GetService<Sdk.Network.IFirewallRules>())); // the Windows service: the site port's rule while Accept site nodes is on
+            sp.GetService<Sdk.Network.IFirewallRules>(), // the Windows service: the site port's rule while Accept site nodes is on
+            sp.GetRequiredService<TaskParallelismSetting>())); // the large transfers of a site at once
         services.RemoveAll<Core.Sites.ISiteStates>();
         services.AddSingleton<Core.Sites.ISiteStates>(sp => sp.GetRequiredService<Sites.SiteManager>());
         services.AddSingleton<Core.Sites.ISiteTransport>(sp => sp.GetRequiredService<Sites.SiteManager>());
@@ -431,9 +432,9 @@ public static partial class OadmServerHost
         // Plugins and tasks
         services.AddSingleton<PluginRegistry>();
         services.AddSingleton<PluginLoader>();
-        // Tasks.MaxParallelPerPlugin (server setting, default 16, 1..256, Settings page): read live by the engine,
-        // a change applies to tasks that start afterwards. A plugin's MaxParallelDevices can only lower it
-        // (firmware: 4). The former configuration value Oadm:MaxParallelTasksPerPlugin is no longer read.
+        // Tasks.MaxParallelPerPlugin (server setting, default 32, 1..256, Settings page): read live by the engine,
+        // a change applies to tasks that start afterwards. A plugin's MaxParallelDevices can only lower it.
+        // The former configuration value Oadm:MaxParallelTasksPerPlugin is no longer read.
         services.AddSingleton(sp => new TaskResultFiles(sp.GetRequiredService<Core.Persistence.OadmPaths>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new TaskParallelismSetting(sp.GetRequiredService<ServerSettingsStore>()));
         services.AddSingleton(sp =>

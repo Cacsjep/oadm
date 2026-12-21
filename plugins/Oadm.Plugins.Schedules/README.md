@@ -79,7 +79,7 @@ plus the plugin's "manage". A save checks them against the saving user, every ru
 
 ## Estimate
 
-Waves of the parallel limit (16, the server setting's default; the SDK does not tell the setting) per stage times the
+Waves of the parallel limit (32, the server setting's default; the SDK does not tell the setting) per stage times the
 time per device: the average device task of the schedule's last ended run, else the sum of the starting estimates
 (`ActionCatalog.StartingEstimate`). Longer than the shortest time between two starts: the When warning.
 

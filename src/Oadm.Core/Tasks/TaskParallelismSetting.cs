@@ -5,7 +5,7 @@ using Oadm.Core.Settings;
 namespace Oadm.Core.Tasks;
 
 /// <summary>
-/// Live value of the server setting <c>Tasks.MaxParallelPerPlugin</c> (default 16, 1..256) for the task
+/// Live value of the server setting <c>Tasks.MaxParallelPerPlugin</c> (default 32, 1..256) for the task
 /// engine (<see cref="TaskEngineOptions.MaxParallelTasksPerPluginSource"/>). <see cref="LoadAsync"/> reads
 /// the stored value at startup; every later write through <see cref="ServerSettingsStore"/> updates it and
 /// raises <see cref="Changed"/> (the server host then calls <see cref="TaskEngine.RescheduleQueued"/>).

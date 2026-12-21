@@ -5,6 +5,19 @@ Notable changes to OADM, newest first. Format: [Keep a Changelog](https://keepac
 version and date, and the release workflow copies it into the GitHub release (the client's new version notice shows it).
 Each entry is one short line in plain words (what the user gets, not how); no nested lists, no bold, no code.
 
+## [Unreleased]
+
+### Changed
+
+- Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site.
+- Parallel tasks per plugin is 32 by default instead of 16, for servers that still use the default.
+- Finding and adding devices checks, logs in to and adds up to 64 devices at a time.
+
+### Fixed
+
+- Add devices: a device whose site was busy is checked again and no longer stays at Checking.
+- OADM Site Node: the line at the top moves while the node connects to a server address, and an old error goes when you save a new address.
+
 ## [5.5.2] - 2026-12-13
 
 ### Added

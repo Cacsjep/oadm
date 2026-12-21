@@ -90,6 +90,9 @@ public sealed record DiscoveredDevice(
     /// <summary>Where the device answered: the server's own network (default) or a site. Every connection to it uses this route.</summary>
     public Sites.DeviceRoute Route { get; init; }
 
+    /// <summary>Why the check through the device's site failed ("Site Building B is busy."), with status Unreachable; else null.</summary>
+    public string? Problem { get; init; }
+
     /// <summary>
     /// The other routes the same device (MAC address) answered through in the session (docs/spec/sites.md,
     /// Discovery and moves at sites): the row shows <see cref="Route"/>, its tooltip names these.
