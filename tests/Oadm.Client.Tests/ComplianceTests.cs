@@ -14,6 +14,7 @@ using Oadm.Client.Compliance;
 using Oadm.Client.Devices;
 using Oadm.Client.Dialogs;
 using Oadm.Client.Infrastructure;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 using Oadm.Sdk.Client.Controls;
 
@@ -322,7 +323,7 @@ public sealed class ComplianceTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("model", settings.Current.ComplianceHiddenColumns);
 
             // Group by tag: a group per tag.
-            page.ToggleGroupByTagCommand.Execute(null);
+            page.Grouping = DeviceGrouping.Tag;
             Pump();
             Assert.Contains("tagGroups", grid.Classes);
             Assert.NotEmpty(page.TagGrouping.Groups);

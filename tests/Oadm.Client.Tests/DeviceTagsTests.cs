@@ -7,6 +7,7 @@ using NSubstitute;
 using Oadm.Client.Api;
 using Oadm.Client.Devices;
 using Oadm.Client.Discovery;
+using Oadm.Client.Infrastructure;
 using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 
@@ -249,9 +250,9 @@ public sealed class DeviceTagsTests
         using DevicesFixture f = Seeded();
         DevicesViewModel vm = f.Devices;
 
-        vm.ToggleGroupByTagCommand.Execute(null);
+        vm.Grouping = DeviceGrouping.Tag;
 
-        Assert.True(f.Settings.Current.GroupDevicesByTag);
+        Assert.Equal(DeviceGrouping.Tag, f.Settings.Current.DeviceGrouping);
         Assert.Equal(["Building A · 1 device", "PTZ · 2 devices", "No tag · 1 device"], vm.TagGrouping.Groups.Select(g => g.HeaderText));
         Assert.Equal(["Building A", "a@Building A", "PTZ", "a@PTZ", "b@PTZ", "No tag", "c@No tag"], vm.TagGrouping.Rows.Select(Text)); // each header, then its devices
 
@@ -276,7 +277,70 @@ public sealed class DeviceTagsTests
         // Search filters the groups; the mode is remembered by a new layout.
         vm.SearchText = "10.0.0.1";
         Assert.Equal(["Building A", "a@Building A", "PTZ", "a@PTZ"], vm.TagGrouping.Rows.Select(Text));
-        Assert.True(new ColumnLayoutViewModel(f.Settings).GroupByTag);
+        Assert.Equal(DeviceGrouping.Tag, new ColumnLayoutViewModel(f.Settings).Grouping);
+    }
+
+    [Fact]
+    public void Grouping_by_site_and_by_model_lists_each_device_once_and_the_rest_last()
+    {
+        using DevicesFixture f = Seeded();
+        DevicesViewModel vm = f.Devices;
+        f.Store.ApplyBatch([Updated("a", "Q6135-LE", "Vienna"), Updated("b", "M3086-V", "Graz"), Updated("c", "", "")]);
+        f.Store.Sites.SetFromDevices(true);
+
+        vm.Grouping = DeviceGrouping.Site;
+        Assert.Equal(["Graz", "b@Graz", "Vienna", "a@Vienna", "This server", "c@This server"], vm.TagGrouping.Rows.Select(Text));
+
+        vm.Grouping = DeviceGrouping.Model;
+        Assert.Equal(["M3086-V", "b@M3086-V", "Q6135-LE", "a@Q6135-LE", "Unknown model", "c@Unknown model"], vm.TagGrouping.Rows.Select(Text));
+
+        // Only a change of the model moves a device; a new site does not build the groups again.
+        int resets = 0;
+        vm.TagGrouping.Rows.CollectionChanged += (_, _) => resets++;
+        f.Store.ApplyBatch([Updated("b", "M3086-V", "Vienna")]);
+        Assert.Equal(0, resets);
+        f.Store.ApplyBatch([Updated("c", "M3086-V", "")]);
+        Assert.Equal(1, resets);
+        Assert.Equal(["M3086-V · 2 devices", "Q6135-LE · 1 device"], vm.TagGrouping.Groups.Select(g => g.HeaderText));
+
+        vm.Grouping = DeviceGrouping.None;
+        Assert.False(vm.IsGrouped);
+
+        static DeviceChanged Updated(string id, string model, string site)
+        {
+            Device device = Tagged(id, "10.0.0." + (id[0] - 'a' + 1), "PTZ");
+            device.Model = model;
+            device.SiteName = site;
+            device.SiteId = site.Length == 0 ? "" : new Guid(site[0], 0, 0, new byte[8]).ToString();
+            return new DeviceChanged { Kind = DeviceChanged.Types.Kind.Updated, Device = device };
+        }
+    }
+
+    [Fact]
+    public void A_stored_site_grouping_waits_until_the_server_has_sites()
+    {
+        using DevicesFixture f = Seeded();
+        f.Devices.Grouping = DeviceGrouping.Site;
+        Assert.False(f.Devices.IsGrouped);
+
+        f.Store.Sites.Apply(new SiteList { Sites = { new Site { Id = Guid.NewGuid().ToString(), Name = "Vienna", State = SiteState.Online } } });
+
+        Assert.Equal(DeviceGrouping.Site, f.Devices.ShownGrouping);
+        Assert.Equal(["This server · 3 devices"], f.Devices.TagGrouping.Groups.Select(g => g.HeaderText));
+    }
+
+    [Theory]
+    [InlineData("""{"GroupDevicesByTag":true}""", DeviceGrouping.Tag)] // a client up to 5.5.2
+    [InlineData("""{"GroupDevicesByTag":true,"DeviceGrouping":"None"}""", DeviceGrouping.None)] // turned off since
+    [InlineData("""{"DeviceGrouping":"Model"}""", DeviceGrouping.Model)]
+    [InlineData("""{"DeviceGrouping":"Floor"}""", DeviceGrouping.None)] // of a newer client
+    [InlineData("""{"DeviceGrouping":7}""", DeviceGrouping.None)]
+    [InlineData("{}", DeviceGrouping.None)]
+    public void The_grouping_of_an_older_client_is_kept(string json, DeviceGrouping expected)
+    {
+        var settings = Substitute.For<IClientSettingsStore>();
+        settings.Current.Returns(System.Text.Json.JsonSerializer.Deserialize<ClientSettings>(json)!);
+        Assert.Equal(expected, new ColumnLayoutViewModel(settings).Grouping);
     }
 
     [Fact]
@@ -284,7 +348,7 @@ public sealed class DeviceTagsTests
     {
         using DevicesFixture f = Seeded();
         DevicesViewModel vm = f.Devices;
-        vm.ToggleGroupByTagCommand.Execute(null);
+        vm.Grouping = DeviceGrouping.Tag;
         TagGroupKey ptz = vm.TagGrouping.Groups.Single(g => g.Name == "PTZ");
 
         ptz.IsExpanded = false;
@@ -307,7 +371,7 @@ public sealed class DeviceTagsTests
     public void Group_headers_follow_a_rename_and_keep_tag_name_order()
     {
         using DevicesFixture f = Seeded();
-        f.Devices.GroupByTag = true;
+        f.Devices.Grouping = DeviceGrouping.Tag;
         int groupChanges = 0;
         f.Devices.TagGrouping.GroupsChanged += (_, _) => groupChanges++;
 

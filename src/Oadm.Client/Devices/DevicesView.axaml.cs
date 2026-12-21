@@ -28,6 +28,7 @@ public partial class DevicesView : UserControl
         DeviceGrid.CellPointerPressed += OnCellPointerPressed;
         DeviceGrid.Sorting += OnSorting;
         TagGroupRows.Attach(DeviceGrid);
+        DeviceGrid.ContextMenu!.Opening += (_, e) => e.Cancel = _viewModel is not { ContextMenuEntries.Count: > 0 }; // nothing selected: no empty menu
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -49,7 +50,7 @@ public partial class DevicesView : UserControl
     /// <summary>Long grid actions that showed the ring (tests).</summary>
     internal int BusyRuns { get; private set; }
 
-    private System.Collections.IEnumerable? GridRows => _viewModel is not { } vm ? null : vm.GroupByTag ? vm.TagGrouping.Rows : vm.FilteredDevices;
+    private System.Collections.IEnumerable? GridRows => _viewModel is not { } vm ? null : vm.IsGrouped ? vm.TagGrouping.Rows : vm.FilteredDevices;
 
     /// <summary>
     /// A sort with a large selection: the ring shows first, the selection comes off the grid, the column sorts and the
@@ -220,13 +221,13 @@ public partial class DevicesView : UserControl
     }
 
     /// <summary>
-    /// The grouped rows were rebuilt (tags changed, group by tag turned on) while many rows are selected: regrouping them in
+    /// The grouped rows were rebuilt (tags changed, another "Group by") while many rows are selected: regrouping them in
     /// place takes the grid 14 s at 30,000 devices. This handler runs before the grid's collection view: the grid gets a new
     /// view at once (the selection taken off first), then the selection comes back with the ring meanwhile.
     /// </summary>
     private void OnGroupRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.GroupByTag == true)
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.IsGrouped == true)
         {
             ReplaceItemsSource(onlyLargeSelection: true);
         }
@@ -241,7 +242,7 @@ public partial class DevicesView : UserControl
     private void OnFilteredRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
         if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Reset
-            || _viewModel is not { GroupByTag: false } vm
+            || _viewModel is not { IsGrouped: false } vm
             || !ReferenceEquals(DeviceGrid.ItemsSource, vm.FilteredDevices)
             || DeviceGrid.SelectedItems.Count < LargeSelection
             || TopLevel.GetTopLevel(this) is not WindowBase { IsVisible: true })
@@ -396,7 +397,7 @@ public partial class DevicesView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(DevicesViewModel.GroupByTag))
+        if (e.PropertyName == nameof(DevicesViewModel.ShownGrouping))
         {
             ReplaceItemsSource();
         }
@@ -427,8 +428,8 @@ public partial class DevicesView : UserControl
     }
 
     /// <summary>
-    /// Normal: the device rows. Group mode: the (device x tag) rows in a collection view grouped by tag, with the groups
-    /// as explicit keys so they keep the tag name order ("No tag" last) whatever column the user sorts by.
+    /// Normal: the device rows. Group mode: the (device x group) rows in a collection view that keeps the groups in
+    /// name order (the devices without one last) whatever column the user sorts by.
     /// </summary>
     private void ApplyItemsSource()
     {
@@ -437,25 +438,27 @@ public partial class DevicesView : UserControl
             return;
         }
 
-        if (!vm.GroupByTag)
-        {
-            DeviceGrid.Classes.Remove("tagGroups");
-            DeviceGrid.ItemsSource = vm.FilteredDevices;
-            ApplyTagsColumn(vm);
-            return;
-        }
-
-        DeviceGrid.Classes.Add("tagGroups");
-        DeviceGrid.ItemsSource = vm.TagGrouping.CreateView();
-        ApplyTagsColumn(vm);
+        DeviceGrid.Classes.Set("tagGroups", vm.IsGrouped);
+        DeviceGrid.Classes.Set("byTag", vm.ShownGrouping == DeviceGrouping.Tag);
+        DeviceGrid.Classes.Set("bySite", vm.ShownGrouping == DeviceGrouping.Site);
+        DeviceGrid.Classes.Set("byModel", vm.ShownGrouping == DeviceGrouping.Model);
+        DeviceGrid.ItemsSource = vm.IsGrouped ? vm.TagGrouping.CreateView() : vm.FilteredDevices;
+        ApplyGroupColumns(vm);
     }
 
-    /// <summary>Group mode hides the Tags column (the group header names the tag); otherwise the column chooser decides.</summary>
-    private void ApplyTagsColumn(DevicesViewModel vm)
+    /// <summary>
+    /// The column the grid is grouped by hides (the group headers name the tag, site or model); otherwise the column chooser
+    /// decides.
+    /// </summary>
+    private void ApplyGroupColumns(DevicesViewModel vm)
     {
-        if (DeviceGrid.Columns.FirstOrDefault(c => c.Tag as string == "tags") is { } column)
+        foreach (var column in DeviceGrid.Columns)
         {
-            column.IsVisible = (vm.Columns.Find("tags")?.IsVisible ?? true) && !DeviceGridLayoutBinder.HiddenByGroupMode(DeviceGrid, "tags");
+            if (column.Tag is "tags" or "model" or DevicesViewModel.SiteColumnKey)
+            {
+                var key = (string)column.Tag;
+                column.IsVisible = (vm.Columns.Find(key)?.IsVisible ?? true) && !DeviceGridLayoutBinder.HiddenByGroupMode(DeviceGrid, key);
+            }
         }
     }
 

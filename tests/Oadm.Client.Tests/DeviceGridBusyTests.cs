@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 
 using Oadm.Client.Devices;
 using Oadm.Client.Tests.Perf;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 
 namespace Oadm.Client.Tests;
@@ -176,7 +177,7 @@ public sealed class DeviceGridBusyTests : IDisposable
             var view = new DevicesView { DataContext = vm };
             var window = new Window { Width = 1440, Height = 900, Content = view };
             window.Show();
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             Dispatcher.UIThread.RunJobs();
             var grid = window.GetVisualDescendants().OfType<DataGrid>().First(g => g.Name == "DeviceGrid");
             grid.SelectAll();
@@ -223,7 +224,7 @@ public sealed class DeviceGridBusyTests : IDisposable
 
             Dispatcher.UIThread.RunJobs();
 
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             Dispatcher.UIThread.RunJobs();
 
             var expected = chosen.Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
@@ -243,7 +244,7 @@ public sealed class DeviceGridBusyTests : IDisposable
             f.Store.Tags.Reset(TagNames.Select((n, i) => new DeviceTag { Name = n, Color = (TagColor)(i + 1), Defined = true }));
             f.SeedDevices([.. Tagged(300, version: 0)]);
             var vm = f.Devices;
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             var view = new DevicesView { DataContext = vm };
             var window = new Window { Width = 1440, Height = 900, Content = view };
             window.Show();

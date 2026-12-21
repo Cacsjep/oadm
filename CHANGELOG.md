@@ -7,11 +7,19 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+### Added
+
+- Devices and Compliance: Group by is a menu now and also groups by site or by model.
+- Tasks: select several with Shift, Ctrl or Ctrl+A, then cancel or delete them together.
+- Upgrade AXIS OS: Choose files takes several files, or a folder: each device gets the newest file of its AXIS OS version line, else the newest one.
+- Devices: right-click a column header to hide the column.
+
 ### Changed
 
 - Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site.
 - Parallel tasks per plugin is 32 by default instead of 16, for servers that still use the default.
 - Finding and adding devices checks, logs in to and adds up to 64 devices at a time.
+- New installations start with the plugins DHCP server, NTP server and Text overlays off; existing servers keep them as they are.
 
 ### Fixed
 
