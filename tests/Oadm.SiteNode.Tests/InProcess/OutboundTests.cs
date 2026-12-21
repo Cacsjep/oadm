@@ -330,6 +330,24 @@ public sealed class OutboundTests
     }
 
     [Fact]
+    public async Task ANewServerAddressDropsTheErrorOfTheOldOneWhileTheNodeConnects()
+    {
+        // A port nobody listens on, then a server that takes the connection and never answers.
+        using var free = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        free.Start();
+        var unreachable = free.LocalEndpoint.ToString()!;
+        free.Stop();
+        using var silent = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+
+        await using var node = await TestNode.StartAsync(c => c.ServerAddress = unreachable);
+        await Eventually.TrueAsync(() => node.Get<ConnectionState>().Text == AdminTexts.CannotReach(unreachable), "the old address cannot be reached");
+
+        node.Get<NodeStore>().Update(c => c.ServerAddress = silent.LocalEndpoint.ToString()!);
+        await Eventually.TrueAsync(() => node.Get<ConnectionState>() is { Text: "", Connected: false }, "the old error goes while the node connects");
+    }
+
+    [Fact]
     public async Task WithBindingClosedAnUnboundNodeDoesNotConnectUntilAllowBinding()
     {
         await using var server = new TestServer();

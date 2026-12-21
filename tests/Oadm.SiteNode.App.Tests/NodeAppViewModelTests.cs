@@ -323,9 +323,10 @@ public sealed class NodeAppViewModelTests
 
         _channel.State = FakeChannel.Sample(connected: false, connectionText: "");
         await _vm.RefreshAsync();
-        Assert.Equal("Not connected", _vm.NodeStatusText);
+        Assert.Equal("Connecting to 10.0.0.5", _vm.NodeStatusText);
         Assert.True(_vm.IsNodeStatusWarning);
-        Assert.Equal(LinkKind.Idle, _vm.Link); // not bound, connecting
+        Assert.Equal(LinkKind.Connecting, _vm.Link);
+        Assert.True(_vm.IsLinkConnecting);
 
         _channel.State = FakeChannel.Sample(connected: false, connectionText: "Cannot reach 10.0.0.5:5081");
         await _vm.RefreshAsync();
@@ -346,11 +347,12 @@ public sealed class NodeAppViewModelTests
 
         _channel.State = FakeChannel.Sample(NodeBinding.Bound, connected: false, connectionText: "");
         await _vm.RefreshAsync();
-        Assert.Equal(LinkKind.Error, _vm.Link); // a bound node that lost its connection
+        Assert.Equal(LinkKind.Connecting, _vm.Link); // the first attempt after the node started
 
         _channel.State = FakeChannel.Sample(NodeBinding.Bound, connected: false, connectionText: "Cannot reach 10.0.0.5:5081");
         await _vm.RefreshAsync();
         Assert.Equal("Not connected: Cannot reach 10.0.0.5:5081", _vm.NodeStatusText);
+        Assert.Equal(LinkKind.Error, _vm.Link); // a bound node that lost its connection
 
         _channel.State = null;
         await _vm.RefreshAsync();

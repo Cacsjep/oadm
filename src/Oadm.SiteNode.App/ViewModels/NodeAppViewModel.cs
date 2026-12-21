@@ -29,6 +29,7 @@ public interface IAppDialogs
 public enum LinkKind
 {
     Idle,
+    Connecting,
     Ready,
     Connected,
     Error,
@@ -168,16 +169,22 @@ public sealed partial class NodeAppViewModel : ValidatingViewModel
     /// <summary>
     /// The line of the picture: green while connected and bound; purple while connected and ready to bind (binding open,
     /// or a new server identity accepted); red without the service, while a bound node is not connected or the server
-    /// cannot be reached; grey otherwise (no address yet, binding closed, connecting).
+    /// cannot be reached; an accent segment sliding across while it connects; grey otherwise (no address yet, binding closed).
     /// </summary>
     public LinkKind Link => State switch
     {
         null => LinkKind.Error,
         { Connected: true } => IsPairing ? LinkKind.Ready : IsBound ? LinkKind.Connected : LinkKind.Idle,
         { ServerAddress.Length: 0 } => LinkKind.Idle,
+        _ when IsConnecting => LinkKind.Connecting,
         { Binding: NodeBinding.Bound } => LinkKind.Error,
         _ => HasConnectionProblem ? LinkKind.Error : LinkKind.Idle,
     };
+
+    /// <summary>An address is set and its first attempt has no result yet (the service has no text until then).</summary>
+    private bool IsConnecting => State is { Connected: false, ServerAddress.Length: > 0, ConnectionText.Length: 0, Binding: not NodeBinding.Closed };
+
+    public bool IsLinkConnecting => Link == LinkKind.Connecting;
 
     public bool IsLinkConnected => Link == LinkKind.Connected;
 
@@ -219,9 +226,9 @@ public sealed partial class NodeAppViewModel : ValidatingViewModel
                 return ("No server address yet", NodeStatusKind.Warning);
             if (s.Binding == NodeBinding.Closed)
                 return ("Not connected", NodeStatusKind.Warning); // the binding line says why
-            return s.ConnectionText.Length > 0
-                ? ("Not connected: " + s.ConnectionText, HasConnectionProblem ? NodeStatusKind.Error : NodeStatusKind.Warning)
-                : ("Not connected", NodeStatusKind.Warning);
+            if (IsConnecting)
+                return ("Connecting to " + s.ServerAddress, NodeStatusKind.Warning);
+            return ("Not connected: " + s.ConnectionText, HasConnectionProblem ? NodeStatusKind.Error : NodeStatusKind.Warning);
         }
     }
 
@@ -552,7 +559,7 @@ public sealed partial class NodeAppViewModel : ValidatingViewModel
     private static readonly string[] StateProperties =
     [
         nameof(NodeStatusText), nameof(NodeStatusKind), nameof(IsNodeStatusOk), nameof(IsNodeStatusWarning), nameof(IsNodeStatusError),
-        nameof(Link), nameof(IsLinkConnected), nameof(IsLinkReady), nameof(IsLinkUp), nameof(IsLinkError), nameof(ServerLabel), nameof(NodeLabel), nameof(NodeRole),
+        nameof(Link), nameof(IsLinkConnecting), nameof(IsLinkConnected), nameof(IsLinkReady), nameof(IsLinkUp), nameof(IsLinkError), nameof(ServerLabel), nameof(NodeLabel), nameof(NodeRole),
         nameof(HasPairingCode), nameof(CanShowPairingCode), nameof(PairingCode), nameof(CanAcceptServer), nameof(ShowBindingLine), nameof(BoundSince), nameof(ShowBoundSince), nameof(ConnectionProblem), nameof(IsPairing), nameof(ShowPairing),
     ];
 
