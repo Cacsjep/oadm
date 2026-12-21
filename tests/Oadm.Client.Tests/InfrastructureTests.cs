@@ -219,6 +219,43 @@ public sealed class StoreTests
     }
 
     [Fact]
+    public async Task Several_selected_tasks_are_cancelled_and_deleted_together()
+    {
+        using var f = new DevicesFixture();
+        f.Tasks.Reset([
+            new TaskInfo { Id = "r1", Name = "Upgrade", State = TaskState.Running },
+            new TaskInfo { Id = "q1", Name = "Upgrade", State = TaskState.Queued },
+            new TaskInfo { Id = "d1", Name = "Upgrade", State = TaskState.Done },
+            new TaskInfo { Id = "d2", Name = "Upgrade", State = TaskState.Failed },
+        ]);
+        TasksViewModel vm = f.TasksVm;
+        vm.SelectedTasks.ReplaceAll([.. vm.Tasks]);
+        Assert.False(vm.DetailsCommand.CanExecute(null)); // the details are of one task
+
+        // Several ask first; No changes nothing.
+        f.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(false);
+        await vm.CancelCommand.ExecuteAsync(null);
+        await vm.DeleteCommand.ExecuteAsync(null);
+        await f.Api.DidNotReceiveWithAnyArgs().CancelTaskAsync(default!, default);
+        await f.Api.DidNotReceiveWithAnyArgs().DeleteTaskAsync(default!, default);
+
+        // Each command takes the tasks it fits; one refusal does not stop the others.
+        f.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(true);
+        f.Api.DeleteTaskAsync("d1", Arg.Any<CancellationToken>()).Returns(Task.FromException(new InvalidOperationException("No.")));
+        await vm.CancelCommand.ExecuteAsync(null);
+        await vm.DeleteCommand.ExecuteAsync(null);
+        await f.Api.Received(1).CancelTaskAsync("r1", Arg.Any<CancellationToken>());
+        await f.Api.Received(1).CancelTaskAsync("q1", Arg.Any<CancellationToken>());
+        await f.Api.Received(1).DeleteTaskAsync("d2", Arg.Any<CancellationToken>());
+        await f.Api.DidNotReceive().DeleteTaskAsync("r1", Arg.Any<CancellationToken>());
+        await f.Dialogs.Received(1).ShowMessageAsync("Delete tasks", "1 of 2 tasks could not be deleted: No.");
+
+        // A deleted task leaves the selection.
+        f.Tasks.Apply(new TaskChanged { Kind = TaskChanged.Types.Kind.Removed, Task = new TaskInfo { Id = "d2" } });
+        Assert.Equal(["d1", "q1", "r1"], vm.SelectedTasks.Select(t => t.Id).Order());
+    }
+
+    [Fact]
     public void Bottom_pane_state_and_height_are_persisted()
     {
         using var f = new DevicesFixture();

@@ -131,11 +131,12 @@ public sealed class TaskActionsTests
             f.SeedDevices(TestSupport.Device(DeviceId, "B8A44F7788AA", "10.0.0.90", "AXIS M3215-LVE", DeviceStatus.Ok));
             f.Tasks.Apply(new TaskChanged { Kind = TaskChanged.Types.Kind.Added, Task = ProvisionTask() });
             f.TasksVm.IsExpanded = true;
-            f.TasksVm.SelectedTask = f.TasksVm.Tasks.Single();
             var pane = new Window { Width = 1300, Height = 300, Content = new TasksPaneView { DataContext = f.TasksVm } };
             App.ApplyCrispText(pane);
             pane.Show();
             await PumpUntilAsync(() => true);
+            pane.GetVisualDescendants().OfType<DataGrid>().Single().SelectedIndex = 0;
+            await PumpUntilAsync(() => f.TasksVm.HasSelectedActions);
             var button = pane.GetVisualDescendants().OfType<ToolbarButton>().Single(b => b.IsEffectivelyVisible && b.Text == "Run again");
             Assert.True(button.IsEffectivelyEnabled);
             Capture(pane, outDir, "client-tasks-run-again.png");
@@ -188,5 +189,54 @@ public sealed class TaskActionsTests
             Directory.CreateDirectory(outDir);
             frame.Save(Path.Combine(outDir, name), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
         }
+    }
+
+    [Fact]
+    public async Task The_task_list_selects_several_tasks_and_keeps_them_while_new_ones_arrive()
+    {
+        var done = await HeadlessSession.Shared.Dispatch(() =>
+        {
+            using var f = new DevicesFixture();
+            f.Tasks.Reset(Enumerable.Range(0, 2_000).Select(i => new TaskInfo { Id = "t" + i, Name = "Upgrade", State = TaskState.Done }));
+            var view = new TasksGridView { DataContext = f.TasksVm };
+            var window = new Window { Width = 1400, Height = 500, Content = view };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
+            Assert.Equal(DataGridSelectionMode.Extended, grid.SelectionMode);
+
+            // Shift: a range of rows, with real clicks.
+            var rows = grid.GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsVisible).OrderBy(r => r.Bounds.Top).ToList();
+            Click(rows[1], Avalonia.Input.RawInputModifiers.None);
+            Click(rows[4], Avalonia.Input.RawInputModifiers.Shift);
+            Assert.Equal(4, f.TasksVm.SelectedTasks.Count);
+
+            grid.SelectAll();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2_000, f.TasksVm.SelectedTasks.Count);
+
+            f.Tasks.Apply(new TaskChanged { Kind = TaskChanged.Types.Kind.Added, Task = new TaskInfo { Id = "new", Name = "Upgrade", State = TaskState.Running } });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2_000, f.TasksVm.SelectedTasks.Count);
+            Assert.Equal(2_000, grid.SelectedItems.Count);
+            Assert.DoesNotContain(f.TasksVm.SelectedTasks, t => t.Id == "new");
+
+            // Deleted tasks leave the selection, the others stay selected.
+            f.Tasks.ApplyBatch([.. Enumerable.Range(0, 1_500).Select(i => new TaskChanged { Kind = TaskChanged.Types.Kind.Removed, Task = new TaskInfo { Id = "t" + i } })]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(500, f.TasksVm.SelectedTasks.Count);
+            Assert.Equal(500, grid.SelectedItems.Count);
+            window.Close();
+            return true;
+
+            void Click(DataGridRow row, Avalonia.Input.RawInputModifiers modifiers)
+            {
+                var at = Avalonia.VisualExtensions.TranslatePoint(row, new Avalonia.Point(200, row.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, Avalonia.Input.MouseButton.Left, modifiers);
+                window.MouseUp(at, Avalonia.Input.MouseButton.Left, modifiers);
+                Dispatcher.UIThread.RunJobs();
+            }
+        }, CancellationToken.None);
+        Assert.True(done);
     }
 }
