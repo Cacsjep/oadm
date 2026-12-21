@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 
 using Oadm.Client.Controls;
@@ -32,6 +33,17 @@ public partial class TasksGridView : UserControl
         }
 
         TaskGrid.ItemsSource = _viewModel?.Tasks;
+    }
+
+    /// <summary>Del is the pane's Delete: the same tasks, rights and question.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && e is { Key: Key.Delete, KeyModifiers: KeyModifiers.None } && _viewModel?.DeleteCommand is { } delete && delete.CanExecute(null))
+        {
+            delete.Execute(null);
+            e.Handled = true;
+        }
     }
 
     /// <summary>

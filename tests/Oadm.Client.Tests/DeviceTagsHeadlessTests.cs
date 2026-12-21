@@ -8,6 +8,8 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using NSubstitute;
+
 using Oadm.Client.Api;
 using Oadm.Client.Controls;
 using Oadm.Client.Devices;
@@ -95,6 +97,19 @@ public sealed class DeviceTagsHeadlessTests
             Assert.Empty(vm.ContextMenuEntries);
             grid.RaiseEvent(new ContextRequestedEventArgs());
             Assert.False(grid.ContextMenu.IsOpen);
+
+            // Del in the list asks like Remove; in the search box it only edits the text.
+            fixture.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(false);
+            fixture.Dialogs.ClearReceivedCalls();
+            grid.SelectedIndex = 0;
+            TextBox search = window.GetVisualDescendants().OfType<TextBox>().First(b => b.IsEffectivelyVisible);
+            Assert.True(search.Focus());
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            _ = fixture.Dialogs.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default!);
+            Assert.True(grid.Focus());
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            _ = fixture.Dialogs.Received(1).ConfirmAsync("Remove devices", Arg.Any<string>(), "Remove");
+            grid.SelectedItems.Clear();
 
             // Group mode: a header per tag, a device under every one of its tags, "No tag" last.
             vm.Grouping = DeviceGrouping.Tag;

@@ -347,7 +347,10 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     private bool HasSelection => SelectedDevices.Count > 0;
 
-    /// <summary>Context menu "Remove": the same flow as the Remove toolbar plugin.</summary>
+    /// <summary>The user's role may remove devices (the menu entry, the Del key).</summary>
+    internal bool MayRemove => Can(HostPermissionKeys.DevicesAddRemove);
+
+    /// <summary>Context menu "Remove" and the Del key: the same flow as the Remove toolbar plugin.</summary>
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private async Task RemoveAsync()
     {
@@ -951,7 +954,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         }
 
         // Remove last, after its own separator: away from the everyday entries.
-        if (Can(HostPermissionKeys.DevicesAddRemove))
+        if (MayRemove)
         {
             ContextMenuEntries.Add(MenuEntryViewModel.Separator());
             ContextMenuEntries.Add(new MenuEntryViewModel { Header = "Remove", IconKey = "remove", Command = RemoveCommand });

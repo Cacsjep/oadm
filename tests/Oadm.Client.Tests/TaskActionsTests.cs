@@ -211,6 +211,18 @@ public sealed class TaskActionsTests
             Click(rows[4], Avalonia.Input.RawInputModifiers.Shift);
             Assert.Equal(4, f.TasksVm.SelectedTasks.Count);
 
+            // Del is the Delete button: it asks for several, and Yes deletes them.
+            f.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(false, true);
+            for (var press = 0; press < 2; press++)
+            {
+                f.Api.DidNotReceiveWithAnyArgs().DeleteTaskAsync(default!, default);
+                window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Delete, null);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            f.Dialogs.ReceivedWithAnyArgs(2).ConfirmAsync(default!, default!, default!);
+            f.Api.ReceivedWithAnyArgs(4).DeleteTaskAsync(default!, default);
+
             grid.SelectAll();
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2_000, f.TasksVm.SelectedTasks.Count);

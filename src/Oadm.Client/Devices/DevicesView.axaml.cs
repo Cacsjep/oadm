@@ -29,6 +29,7 @@ public partial class DevicesView : UserControl
         DeviceGrid.Sorting += OnSorting;
         TagGroupRows.Attach(DeviceGrid);
         DeviceGrid.ContextMenu!.Opening += (_, e) => e.Cancel = _viewModel is not { ContextMenuEntries.Count: > 0 }; // nothing selected: no empty menu
+        DeviceGrid.KeyDown += OnGridKeyDown; // the grid's only: Del in the search box or the task list removes no device
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -504,6 +505,17 @@ public partial class DevicesView : UserControl
         if (e.Key == Key.Escape && _liveView?.IsOpen == true)
         {
             _liveView.CloseCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Del is Remove: the same rights and the same question.</summary>
+    private void OnGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e is { Handled: false, Key: Key.Delete, KeyModifiers: KeyModifiers.None }
+            && _viewModel is { MayRemove: true } vm && vm.RemoveCommand.CanExecute(null))
+        {
+            vm.RemoveCommand.Execute(null);
             e.Handled = true;
         }
     }

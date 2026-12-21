@@ -462,7 +462,7 @@ The Devices page toolbar is made of toolbar plugins. Built in (compiled into the
   no password (the client has none); save picker `IDialogService.SaveFileAsync`, default name
   `oadm-devices-<yyyy-MM-dd>.csv`; nothing to export or a failed save = `ui:MessageWindow`; O(n), tested at the device
   limit.
-- **Remove** (Manage; confirmation, the context menu uses the same flow).
+- **Remove** (Manage; confirmation, the context menu and Del in the device list use the same flow).
 - **Refresh** (Manage, order 5, icon `refresh`, enabled with a selection): `IToolbarContext.RefreshDevicesAsync` = one
   `DeviceService.Refresh` for the whole selection, the server queues a full refresh per device; the context menu entry
   "Refresh" uses the same flow.

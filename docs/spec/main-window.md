@@ -138,7 +138,7 @@ Layout, top to bottom:
    in its footer while the task runs. The list is multi-select (Shift, Ctrl, Ctrl+A). Pane buttons:
    Details (one task), the commands of plugins that fit a selected task
    (`ITaskAction`, SDK 0.15.0: run on the selected tasks they fit, shown only while one fits, the package is on and the role has its permission; Provisioning's
-   **Run again** on a failed "Provision with" task), Cancel (the selected active tasks), Delete (the selected ended ones; several ask first, 8
+   **Run again** on a failed "Provision with" task), Cancel (the selected active tasks), Delete (the selected ended ones, also with Del in the list; several ask first, 8
    server calls at a time, one message for all failures), a separator, **Delete all** (red, with
    confirmation; running tasks are cancelled first; only with "Delete all tasks" and all devices); all work per task.
 

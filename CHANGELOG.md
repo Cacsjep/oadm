@@ -10,9 +10,10 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 ### Added
 
 - Devices and Compliance: Group by is a menu now and also groups by site or by model.
-- Tasks: select several with Shift, Ctrl or Ctrl+A, then cancel or delete them together.
+- Tasks: select several with Shift, Ctrl or Ctrl+A, then cancel or delete them together, also with the Del key.
 - Upgrade AXIS OS: Choose files takes several files, or a folder: each device gets the newest file of its AXIS OS version line, else the newest one.
 - Devices: right-click a column header to hide the column.
+- Devices: the Del key removes the selected devices, after the same question as Remove.
 
 ### Changed
 

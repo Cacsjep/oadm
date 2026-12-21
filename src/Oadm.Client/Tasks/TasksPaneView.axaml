@@ -39,7 +39,7 @@
               <Button Classes="toolbar" Command="{Binding CancelCommand}" ToolTip.Tip="Cancel the selected running tasks" IsVisible="{Binding MayCancel}">
                 <ui:IconLabel Icon="{StaticResource Icon.cancel}" Text="Cancel" Spacing="8" />
               </Button>
-              <Button Classes="toolbar" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete the selected finished tasks" IsVisible="{Binding MayDelete}">
+              <Button Classes="toolbar" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete the selected finished tasks (Del)" IsVisible="{Binding MayDelete}">
                 <ui:IconLabel Icon="{StaticResource Icon.remove}" Text="Delete" Spacing="8" />
               </Button>
               <Border Classes="vseparator" IsVisible="{Binding MayDeleteAll}" />
