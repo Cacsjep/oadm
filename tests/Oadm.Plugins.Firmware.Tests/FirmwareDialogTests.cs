@@ -180,6 +180,43 @@ public sealed class FirmwareDialogViewModelTests
     }
 
     [Fact]
+    public async Task A_folder_never_chooses_a_beta_a_file_it_cannot_read_or_a_major_version_for_an_unknown_one()
+    {
+        var files = new FakeFileSource
+        {
+            Folder =
+            [
+                "C:\\fw\\P3265-V_12_12_10_beta.bin", "C:\\fw\\missing\\P3265-V_12_12_9.bin", "C:\\fw\\P3265-V_12_11_77_signed.bin",
+                "C:\\fw\\P3265-V_11_11_169.bin",
+            ],
+        };
+        Device[] devices = [new("10.0.0.48", "P3265-V", "12.6.94"), new("10.0.0.49", "P3265-V", null!)];
+        using var vm = new DialogViewModel(new FakeDialogContext(), devices, files);
+
+        await vm.ChooseFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal(["P3265-V_12_11_77_signed.bin", null], ChosenNames(vm));
+    }
+
+    [Fact]
+    public async Task Of_several_files_one_that_does_not_tell_its_model_goes_to_no_device()
+    {
+        var files = new FakeFileSource { PickedFiles = ["C:\\fw\\P3265-V_12_11_77.bin", "C:\\fw\\C1410_Mk_II_11_11_238.bin"] };
+        using var vm = Create(files: files);
+
+        await vm.ChooseFilesCommand.ExecuteAsync(null);
+        Assert.Null(vm.Devices[2].ChosenFile);
+        Assert.StartsWith("C1410_Mk_II_11_11_238.bin does not tell its model.", vm.FileError, StringComparison.Ordinal);
+        Assert.False(vm.CanStart());
+
+        // One file at the device settles it.
+        files.PickedFiles = ["C:\\fw\\P3265-V_12_11_77.bin"];
+        await vm.ChooseFileForAsync(vm.Devices[0]);
+        Assert.Null(vm.FileError);
+        Assert.True(vm.CanStart());
+    }
+
+    [Fact]
     public async Task A_folder_without_a_usable_file_says_so_and_keeps_the_choices()
     {
         var files = new FakeFileSource();
@@ -192,12 +229,13 @@ public sealed class FirmwareDialogViewModelTests
 
         files.Folder = ["C:\\fw\\M3086-V_12_11_77.bin", "C:\\fw\\backup.bin"];
         await vm.ChooseFolderCommand.ExecuteAsync(null);
-        Assert.Equal(DialogViewModel.NothingInFolderText, vm.FileError);
+        Assert.Equal(DialogViewModel.NothingInFolderText, vm.Error);
         Assert.Equal(before, ChosenNames(vm));
+        Assert.True(vm.CanStart()); // what was chosen before still starts
 
         files.FolderError = new IOException("The network path was not found.");
         await vm.ChooseFolderCommand.ExecuteAsync(null);
-        Assert.Equal("The folder could not be read: The network path was not found.", vm.FileError);
+        Assert.Equal("The folder could not be read: The network path was not found.", vm.Error);
         Assert.Equal(before, ChosenNames(vm));
         Assert.False(vm.IsBusy);
     }
@@ -414,6 +452,7 @@ public sealed class FirmwareDialogViewModelTests
         Assert.Equal("Two files are for P3265-V. Choose one file per model.", vm.FileError);
         Assert.False(vm.CanStart());
         Assert.Equal(vm.FileError, vm.StartBlockedReason);
+        Assert.All(vm.Devices, d => Assert.Null(d.ChosenFile)); // neither: another choice never starts one of them by chance
     }
 
     [Fact]

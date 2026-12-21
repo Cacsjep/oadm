@@ -516,6 +516,12 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
     private Task ApplyRuleAsync(Func<OnlineModel, int?, string?> rule, bool onlyUnchosen, VersionRule? shown = null)
     {
         ShowRule(shown);
+        if (!onlyUnchosen)
+        {
+            Error = null;
+            _selectError = null; // the rule replaces what the files left open
+        }
+
         if (Devices.Count < BackgroundFrom)
         {
             SetPicks(Picks([.. Devices], rule, onlyUnchosen));
@@ -830,6 +836,9 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
             return;
         }
 
+        Error = null;
+        _selectError = null;
+
         // The file goes to every device of that model (other models untouched); a device changed by hand later keeps its own.
         if (Devices.Count < BackgroundFrom)
         {
@@ -896,8 +905,24 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
             : duplicate is not null ? $"Two files are for {duplicate}. Choose one file per model."
             : null;
 
+        // One file alone goes to every device; of several, one that does not tell its model would end up on the wrong devices.
         var unnamed = chosen.FirstOrDefault(c => c.Image.Product is null);
-        await ApplyFilesAsync((model, _) => chosen.FirstOrDefault(c => c.Image.Product is { } p && FirmwareCompatibility.ProductMatches(p, model)) ?? unnamed).ConfigureAwait(true);
+        if (unnamed is not null && chosen.Count > 1)
+        {
+            _selectError ??= unnamed.Image.FileName + " does not tell its model. Choose it at the device, not together with other files.";
+            unnamed = null;
+        }
+
+        await ApplyFilesAsync((model, _) =>
+        {
+            var own = chosen.Where(c => c.Image.Product is { } p && FirmwareCompatibility.ProductMatches(p, model)).Take(2).ToList();
+            return own.Count switch
+            {
+                0 => unnamed,
+                1 => own[0],
+                _ => null, // two files for the model: neither, the user says which
+            };
+        }).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -967,9 +992,10 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
         List<string> models = [.. Devices.Select(d => d.Model).OfType<string>().Distinct(StringComparer.Ordinal)];
         List<FileChoice> files = [];
         string? problem = null;
+        var ct = _lifetime.Token; // read once: the source is gone when the dialog closes meanwhile
         try
         {
-            await RunBusyAsync(ReadingFolderText, async () => files = await Task.Run(() => NewestPerMajorAsync(folder, models)).ConfigureAwait(true)).ConfigureAwait(true);
+            await RunBusyAsync(ReadingFolderText, async () => files = await Task.Run(() => NewestPerMajorAsync(folder, models, ct)).ConfigureAwait(true)).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -982,7 +1008,7 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
 
         if (files.Count == 0)
         {
-            FileError = problem ?? NothingInFolderText; // the choices stay as they are
+            Error = problem ?? NothingInFolderText; // the choices stay as they are and can still start
             return;
         }
 
@@ -991,7 +1017,9 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
         await ApplyFilesAsync((model, major) =>
         {
             var fitting = files.Where(f => FirmwareCompatibility.ProductMatches(f.Image.Product!, model)).ToList();
-            return fitting.Find(f => f.Image.Version!.Major == major) ?? fitting.FirstOrDefault();
+            return major is null && fitting.DistinctBy(f => f.Image.Version!.Major).Count() > 1
+                ? null // its version is not known yet: the newest could be a jump over major versions
+                : fitting.Find(f => f.Image.Version!.Major == major) ?? fitting.FirstOrDefault();
         }).ConfigureAwait(true);
         ShowRule(null);
     }
@@ -1001,12 +1029,13 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
     /// would go to every device), of these the newest one per product and major version, newest first, only for the models of the
     /// selected devices.
     /// </summary>
-    private async Task<List<FileChoice>> NewestPerMajorAsync(string folder, List<string> models)
+    private async Task<List<FileChoice>> NewestPerMajorAsync(string folder, List<string> models, CancellationToken ct)
     {
         var newest = new Dictionary<(string Product, int Major), FileChoice>();
-        foreach (var path in await _files.ListFolderAsync(folder, _lifetime.Token).ConfigureAwait(false))
+        foreach (var path in await _files.ListFolderAsync(folder, ct).ConfigureAwait(false))
         {
-            if (FirmwareImageInspector.ParseFileName(path) is not ({ } product, { } version)
+            if (PrereleaseName().IsMatch(FirmwareImageInspector.FileNameOf(path))
+                || FirmwareImageInspector.ParseFileName(path) is not ({ } product, { } version)
                 || !models.Exists(m => FirmwareCompatibility.ProductMatches(product, m)))
             {
                 continue;
@@ -1018,7 +1047,16 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
                 continue;
             }
 
-            var image = FirmwareImageInspector.Inspect(path, await _files.GetSizeAsync(path, _lifetime.Token).ConfigureAwait(false));
+            FirmwareImageInfo image;
+            try
+            {
+                image = FirmwareImageInspector.Inspect(path, await _files.GetSizeAsync(path, ct).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue; // one file that went away or cannot be read does not spoil the folder
+            }
+
             if (!image.IsRejected)
             {
                 newest[key] = new FileChoice(path, image);
@@ -1027,6 +1065,10 @@ public sealed partial class FirmwareDialogViewModel : ObservableObject, IDisposa
 
         return [.. newest.Values.OrderByDescending(f => f.Image.Version)];
     }
+
+    /// <summary>A beta or release candidate by its name: a folder never chooses one by itself.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?:^|[^a-z])(?:alpha|beta|rc\d*|preview)(?:[^a-z]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex PrereleaseName();
 
     // ---------------------------------------------------------------- start
 
