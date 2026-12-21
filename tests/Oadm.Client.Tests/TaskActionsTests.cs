@@ -194,7 +194,7 @@ public sealed class TaskActionsTests
     [Fact]
     public async Task The_task_list_selects_several_tasks_and_keeps_them_while_new_ones_arrive()
     {
-        var done = await HeadlessSession.Shared.Dispatch(() =>
+        var done = await HeadlessSession.Shared.Dispatch(async () =>
         {
             using var f = new DevicesFixture();
             f.Tasks.Reset(Enumerable.Range(0, 2_000).Select(i => new TaskInfo { Id = "t" + i, Name = "Upgrade", State = TaskState.Done }));
@@ -215,13 +215,14 @@ public sealed class TaskActionsTests
             f.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(false, true);
             for (var press = 0; press < 2; press++)
             {
-                f.Api.DidNotReceiveWithAnyArgs().DeleteTaskAsync(default!, default);
+                _ = f.Api.DidNotReceiveWithAnyArgs().DeleteTaskAsync(default!, default);
                 window.KeyPress(Avalonia.Input.Key.Delete, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Delete, null);
                 Dispatcher.UIThread.RunJobs();
             }
 
-            f.Dialogs.ReceivedWithAnyArgs(2).ConfirmAsync(default!, default!, default!);
-            f.Api.ReceivedWithAnyArgs(4).DeleteTaskAsync(default!, default);
+            _ = f.Dialogs.ReceivedWithAnyArgs(2).ConfirmAsync(default!, default!, default!);
+            await PumpUntilAsync(() => f.Api.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IOadmApi.DeleteTaskAsync)) == 4);
+            await PumpUntilAsync(() => !f.TasksVm.DeleteCommand.IsRunning);
 
             grid.SelectAll();
             Dispatcher.UIThread.RunJobs();

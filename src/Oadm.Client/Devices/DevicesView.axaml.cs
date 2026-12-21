@@ -99,7 +99,9 @@ public partial class DevicesView : UserControl
     /// </summary>
     /// <param name="exact">The rows themselves even when every row is selected: the rows change before the selection goes
     /// back (a search), so "every row" would select rows that were not selected.</param>
-    private TakenSelection TakeSelectionOff(bool exact = false)
+    /// <param name="regrouped">The rows change with the grouping: the devices selected now stay selected, never those of a
+    /// collapsed group, which "every row" would add.</param>
+    private TakenSelection TakeSelectionOff(bool exact = false, bool regrouped = false)
     {
         int rows = DeviceGrid.ItemsSource switch
         {
@@ -108,29 +110,31 @@ public partial class DevicesView : UserControl
             _ => int.MaxValue,
         };
         bool all = !exact && DeviceGrid.SelectedItems.Count >= rows;
-        var keep = all ? null : DeviceGrid.SelectedItems.Cast<object>().ToHashSet();
+        var keep = !all ? DeviceGrid.SelectedItems.Cast<object>().ToHashSet()
+            : regrouped ? DeviceGrid.ItemsSource!.Cast<object>().ToHashSet() // the same rows, without the grid's look-ups
+            : null;
         var paused = GridSelection.Pause(DeviceGrid);
         DeviceGrid.SelectedItems.Clear();
-        return new TakenSelection(DeviceGrid, keep, paused);
+        return new TakenSelection(DeviceGrid, keep, paused, all);
     }
 
     /// <summary>
     /// A selection taken off the grid (<paramref name="keep"/> null: every row). Putting it back: every row in one step; in
     /// the plain grid each run of rows in one step (<see cref="GridRangeSelect"/>); otherwise row by row (the grid looks up
     /// each row it adds in the whole list), from the smaller side (in a grouped view removing a row makes the grid walk the
-    /// whole selection). Across a switch of group by tag the devices stay selected: every tag row of a selected device,
-    /// every device of a selected tag row.
+    /// whole selection). Across a switch of the grouping the devices stay selected: every row of a selected device in the
+    /// new groups, every device of a selected row.
     /// </summary>
-    private sealed class TakenSelection(DataGrid grid, HashSet<object>? keep, IDisposable paused)
+    private sealed class TakenSelection(DataGrid grid, HashSet<object>? keep, IDisposable paused, bool all)
     {
         private readonly HashSet<DeviceRowViewModel> _devices = keep is null ? [] : [.. DeviceTagGrouping.DistinctDevices(keep)];
-        private readonly bool _fromGroups = keep?.Any(o => o is DeviceTagRow) == true;
+        private readonly DeviceGrouping? _grouping = keep?.OfType<DeviceTagRow>().FirstOrDefault()?.Group.Grouping;
 
         private bool Kept(object row) => row switch
         {
-            DeviceTagRow tagRow => _fromGroups ? keep!.Contains(tagRow) : _devices.Contains(tagRow.Row),
+            DeviceTagRow tagRow => all || tagRow.Group.Grouping != _grouping ? _devices.Contains(tagRow.Row) : keep!.Contains(tagRow),
             DeviceRowViewModel device => _devices.Contains(device),
-            _ => keep!.Contains(row),
+            _ => all || keep!.Contains(row), // a header stands for no device
         };
 
         public void PutBack(System.Collections.IEnumerable? rows)
@@ -272,7 +276,7 @@ public partial class DevicesView : UserControl
             return;
         }
 
-        var selection = TakeSelectionOff();
+        var selection = TakeSelectionOff(regrouped: true);
         ApplyItemsSource();
         _ = RunBusyAsync("Selecting", () => selection.PutBack(GridRows));
     }
@@ -330,7 +334,7 @@ public partial class DevicesView : UserControl
     {
         var paused = GridSelection.Pause(DeviceGrid);
         DeviceGrid.SelectedItems.Clear();
-        var selection = new TakenSelection(DeviceGrid, [.. rows], paused);
+        var selection = new TakenSelection(DeviceGrid, [.. rows], paused, all: false);
         void PutBack()
         {
             selection.PutBack(GridRows);

@@ -235,6 +235,53 @@ public sealed class DeviceGridBusyTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // every row shown is selected, a collapsed group is not
+    public async Task Another_grouping_keeps_the_selected_devices_and_adds_none(bool everyRow)
+    {
+        await HeadlessSession.Shared.Dispatch(() =>
+        {
+            using var f = new DevicesFixture();
+            f.Store.Tags.Reset(TagNames.Select((n, i) => new DeviceTag { Name = n, Color = (TagColor)(i + 1), Defined = true }));
+            f.SeedDevices([.. Tagged(DevicesView.LargeSelection * 2, version: 0)]);
+            var vm = f.Devices;
+            vm.Grouping = DeviceGrouping.Tag;
+            var view = new DevicesView { DataContext = vm };
+            var window = new Window { Width = 1440, Height = 900, Content = view };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var grid = window.GetVisualDescendants().OfType<DataGrid>().First(g => g.Name == "DeviceGrid");
+            if (everyRow)
+            {
+                vm.TagGrouping.Rows.OfType<Oadm.Client.Tags.TagGroupKey>().First().IsExpanded = false;
+                Dispatcher.UIThread.RunJobs();
+                grid.SelectAll();
+            }
+            else
+            {
+                foreach (var row in vm.TagGrouping.Rows.OfType<Oadm.Client.Tags.DeviceTagRow>().Take(DevicesView.LargeSelection + 100).ToList())
+                {
+                    grid.SelectedItems.Add(row);
+                }
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            var expected = vm.SelectedDevices.Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
+            Assert.InRange(expected.Count, DevicesView.LargeSelection, (DevicesView.LargeSelection * 2) - 1);
+
+            foreach (var grouping in new[] { DeviceGrouping.Model, DeviceGrouping.Tag, DeviceGrouping.None })
+            {
+                vm.Grouping = grouping;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(expected, vm.SelectedDevices.Select(r => r.Id).Order(StringComparer.Ordinal));
+            }
+
+            window.Close();
+            return Task.CompletedTask;
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task Group_mode_sorts_within_each_group_and_a_header_click_selects_nothing()
     {
