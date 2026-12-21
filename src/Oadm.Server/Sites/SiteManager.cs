@@ -100,6 +100,9 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
     /// <summary>Large transfers of a site at once: the server setting Parallel tasks per plugin, read live.</summary>
     private int LargeTransferLimit() => _parallelism?.Current ?? ServerSettings.DefaultMaxParallelTasksPerPlugin;
 
+    /// <summary>Large transfers at a site whose node is older than the feature: more slow ones would stall its link.</summary>
+    internal const int OlderNodeLargeTransfers = 2;
+
     /// <summary>A raised limit starts the waiting transfers at once; a lowered one lets the running ones finish.</summary>
     private void OnParallelismChanged(object? sender, EventArgs e)
     {
@@ -1325,9 +1328,15 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
     }
 
     /// <summary>One bound site in memory (under the lock).</summary>
-    internal sealed class SiteEntry(Site row, Func<int> largeTransfers)
+    internal sealed class SiteEntry
     {
-        public Site Row { get; } = row;
+        public SiteEntry(Site row, Func<int> largeTransfers)
+        {
+            Row = row;
+            Large = new(() => Session?.HoldsManyTransfers == true ? largeTransfers() : Math.Min(OlderNodeLargeTransfers, largeTransfers()));
+        }
+
+        public Site Row { get; }
 
         public SiteState State { get; set; }
 
@@ -1363,7 +1372,7 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         public HashSet<int> Requested { get; } = [];
 
         /// <summary>The site's large transfers (<see cref="EnterLargeTransferAsync"/>).</summary>
-        public LiveSlots Large { get; } = new(largeTransfers);
+        public LiveSlots Large { get; }
 
         public int LargeRunning;
 

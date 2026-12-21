@@ -17,6 +17,7 @@ using Oadm.SiteNode.Networks;
 using Oadm.SiteNode.Relays;
 using Oadm.SiteNode.State;
 using Oadm.SiteNode.Feed;
+using Oadm.Sites.Transport;
 
 namespace Oadm.SiteNode.Service;
 
@@ -44,7 +45,7 @@ public sealed class SiteNodeGrpcService(
     public const int ProtocolVersion = 1;
 
     /// <summary>What this node can do (Hello).</summary>
-    public static readonly IReadOnlyList<string> Features = ["dial", "browse", "range-scan", "resolve", "ping", "local-address", "relay.udp", "relay.tcp"];
+    public static readonly IReadOnlyList<string> Features = ["dial", "browse", "range-scan", "resolve", "ping", "local-address", "relay.udp", "relay.tcp", LargeTransfers.Feature];
 
     /// <summary>The Watch stream sends a change of the connection counts alone at most this often.</summary>
     public static readonly TimeSpan CountsInterval = TimeSpan.FromSeconds(1);

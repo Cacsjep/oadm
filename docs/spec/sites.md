@@ -85,7 +85,8 @@ side.
 - `SiteIdentityStore` (`Sites.Identity`, purpose `oadm:site-identity`; dropped with a replaced master key and named in
   the notice), `SiteAdmin` (Remove with or without devices, Replace), `SiteGrpcService`.
 - **Large transfers:** per site at most the server setting Parallel tasks per plugin (default 32), read live, so one setting
-  says how many upgrades run and how many upload (streamed bodies over 1 MB or of unknown size, streamed answers except the Web
+  says how many upgrades run and how many upload; 2 for a node without the feature `large-transfers` (older ones: 4 MB
+  connection window, slow devices would stall the whole link; new ones hold 256 slow uploads) (streamed bodies over 1 MB or of unknown size, streamed answers except the Web
   View relay's, `VapixClient.RelayedOption`, and live streams of plugins, `VapixRequestOptions.LiveStream`: Text
   recognition's MJPEG pictures, which run for hours and are limited per site by the plugin, 4 per site). A task waits as long as it takes, its device timeout starts after the wait
   and the tasks pane says "<step> - Waiting for the site link" (`SiteLinkWait`); anyone else waits inside the request's
