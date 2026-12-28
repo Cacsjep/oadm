@@ -178,7 +178,7 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
         MarkTree();
     }
 
-    partial void OnSelectedPresetChanged(WebPagePreset? oldValue, WebPagePreset newValue)
+    partial void OnSelectedPresetChanged(WebPagePreset oldValue, WebPagePreset newValue)
     {
         if (newValue is null || newValue.IsDivider)
         {

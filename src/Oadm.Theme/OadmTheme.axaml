@@ -1779,7 +1779,7 @@
     <Setter Property="ItemTemplate">
       <DataTemplate>
         <Panel>
-          <Border Classes="selectDivider" IsVisible="{ReflectionBinding IsDivider}" />
+          <Separator Classes="selectDivider" IsVisible="{ReflectionBinding IsDivider}" />
           <Grid ColumnDefinitions="*,Auto" IsVisible="{ReflectionBinding !IsDivider}">
             <TextBlock Text="{ReflectionBinding Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="toolbar iconOnly" ToolTip.Tip="Remove"
@@ -1813,10 +1813,9 @@
   <Style Selector="ComboBox.dividedChoices ComboBoxItem Button.iconOnly">
     <Setter Property="Margin" Value="8,-8,-7,-8" />
   </Style>
-  <Style Selector="Border.selectDivider">
-    <Setter Property="Height" Value="1" />
+  <!-- The line of a menu separator -->
+  <Style Selector="Separator.selectDivider">
     <Setter Property="Margin" Value="0,4" />
-    <Setter Property="Background" Value="{StaticResource Oadm.BorderBrush}" />
   </Style>
 
   <!-- Select field with check boxes (ComboBox.multiSelect with ui:ICheckChoice items: the OADM Site Node app's networks,
