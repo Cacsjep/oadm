@@ -85,6 +85,10 @@ downgrading and removing applications, and importing connection settings. Admini
 The passwords OADM tries when it adds devices, in the order added, at most 20. Administrators can show or copy a stored
 password; every reveal is in the audit log.
 
+AXIS OS 13 takes a new password only with at least 15 characters, or at least 12 with a capital letter, a small letter, a
+number and a special character. A credential that meets neither shows **Too weak for AXIS OS 13**; devices that already
+use it keep working.
+
 ## Audit log
 
 <Image src={audit} alt="Audit tab on the Logs page" class="screen" />
