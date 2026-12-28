@@ -49,6 +49,7 @@ is turned off, nothing runs and the run says why.
 | Certificate | The HTTPS certificate of a PKI policy, or EST enrollment. |
 | 802.1X | Network access with PKI's 802.1X policy. |
 | VAPIX commands | Commands of the VAPIX Commander library. |
+| Save snapshots | A picture of every camera in a folder on the server. |
 
 Each action has **Continue on error** (on by default). With it off, an error ends that device's task; the other devices
 go on. Network settings, users, SD cards and date and time are never part of a schedule.
@@ -57,6 +58,15 @@ go on. Network settings, users, SD cards and date and time are never part of a s
 **Upgrade AXIS OS online** needs your MyAxis sign-in. While it is missing or expired, the schedule shows **Sign in to
 MyAxis.** in **Last run** and the step fails on every device.
 </Aside>
+
+## Save snapshots
+
+Choose a folder on the server for the action. Each run saves one picture of every sensor, named after the serial number
+and the sensor, such as `B8A44F32A078_1.jpg`. A device without video is not changed.
+
+Each run replaces the pictures of the run before. Other files in the folder stay. Use one folder per action.
+
+Only an administrator can create or change a schedule with this action.
 
 ## Roll out in stages
 

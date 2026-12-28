@@ -447,7 +447,7 @@ AuthTokens, AuditEntries) and `Roles`; client `Shell/AppShell`, `LoginViewModel`
   Something loose elsewhere, `plugins/` included, changes nothing for them. Details: `docs/spec/add-ons.md` "Server",
   Loose folders.
 - **Folders a plugin writes to** (SDK 0.17.0): a folder an administrator chooses for a plugin's data (License Plate
-  Center's log) with the client's server folder picker (`ui:ServerFolderPicker`, gRPC `ServerFolderService`,
+  Center's log, Scheduled tasks' Save snapshots) with the client's server folder picker (`ui:ServerFolderPicker`, gRPC `ServerFolderService`,
   Administrator only, `docs/spec/grpc.md`). The client may run on another computer, so it never uses the local folder
   dialog. The service lists folder names and paths only, never files; hidden, system and unreadable folders are left out;
   paths must be full, without "." or ".." parts, control characters or device paths (`\\?\`, `\\.\`), at most 1,024
