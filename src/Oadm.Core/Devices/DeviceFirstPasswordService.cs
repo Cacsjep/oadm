@@ -19,9 +19,10 @@ public sealed record DevicePassphrasePolicy(Guid DeviceId, string? Policy);
 
 /// <summary>
 /// "Set password" (device context menu) for managed devices in factory default (status Password not set): sets the first
-/// root password exactly like the add page (pwdgrp.cgi add, user root, POST body only, HTTPS when the device offers it)
-/// with bounded parallelism. Device safety: right before writing, the device at the stored address must identify itself
-/// anonymously with the record's serial number and report <c>needsetup=yes</c> in systemready; otherwise nothing is sent.
+/// password exactly like the add page (pwdgrp.cgi add, POST body only, HTTPS when the device offers it) with bounded
+/// parallelism, for root or, from AXIS OS 11.5, any user. Device safety: right before writing, the device at the stored
+/// address must identify itself anonymously with the record's serial number, report <c>needsetup=yes</c> in systemready and,
+/// for a user other than root, an AXIS OS from 11.5 (an unknown version is refused); otherwise nothing is sent.
 /// The devices that took the password get it stored as their credential (one transaction), their cached client dropped
 /// and a full refresh queued. The password is never logged.
 /// </summary>
@@ -63,13 +64,14 @@ public sealed partial class DeviceFirstPasswordService
     public int PeakParallelism { get; private set; }
 
     /// <summary>
-    /// Sets <paramref name="password"/> as the first root password on every device of <paramref name="deviceIds"/>
-    /// (duplicates once). Results in the order of the distinct ids.
+    /// Creates the first user <paramref name="userName"/> with <paramref name="password"/> on every device of
+    /// <paramref name="deviceIds"/> (duplicates once). Results in the order of the distinct ids.
     /// </summary>
-    /// <exception cref="ArgumentException">The password is not 1-64 printable ASCII characters.</exception>
-    public async Task<IReadOnlyList<DeviceFirstPasswordResult>> SetAsync(IReadOnlyCollection<Guid> deviceIds, string password, CancellationToken ct)
+    /// <exception cref="ArgumentException">The user name is not 1 to 14 letters or digits, or the password is not 1-64 printable ASCII characters.</exception>
+    public async Task<IReadOnlyList<DeviceFirstPasswordResult>> SetAsync(IReadOnlyCollection<Guid> deviceIds, string userName, string password, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(deviceIds);
+        ValidateUserName(userName);
         VapixClient.ValidatePassword(password);
         var ids = deviceIds.Distinct().ToList();
         if (ids.Count == 0)
@@ -85,7 +87,7 @@ public sealed partial class DeviceFirstPasswordService
             async (id, token) =>
             {
                 results[id] = rows.TryGetValue(id, out var device)
-                    ? await SetOneAsync(device, password, token).ConfigureAwait(false)
+                    ? await SetOneAsync(device, userName, password, token).ConfigureAwait(false)
                     : new DeviceFirstPasswordResult(id, false, DeviceLoginService.NotManagedMessage);
             }).ConfigureAwait(false);
 
@@ -94,7 +96,7 @@ public sealed partial class DeviceFirstPasswordService
         {
             try
             {
-                await _credentials.SetManyAsync(accepted, "root", password, ct).ConfigureAwait(false);
+                await _credentials.SetManyAsync(accepted, userName, password, ct).ConfigureAwait(false);
             }
             catch (KeyNotFoundException)
             {
@@ -102,7 +104,7 @@ public sealed partial class DeviceFirstPasswordService
                 {
                     try
                     {
-                        await _credentials.SetAsync(id, "root", password, ct).ConfigureAwait(false);
+                        await _credentials.SetAsync(id, userName, password, ct).ConfigureAwait(false);
                     }
                     catch (KeyNotFoundException)
                     {
@@ -191,7 +193,15 @@ public sealed partial class DeviceFirstPasswordService
         PinnedCertificateFingerprint = pin,
     });
 
-    private async Task<DeviceFirstPasswordResult> SetOneAsync(Device device, string password, CancellationToken ct)
+    private static void ValidateUserName(string userName)
+    {
+        if (!DeviceFirstUser.IsValidUserName(userName))
+        {
+            throw new ArgumentException(DeviceFirstUser.UserNameRule, nameof(userName));
+        }
+    }
+
+    private async Task<DeviceFirstPasswordResult> SetOneAsync(Device device, string userName, string password, CancellationToken ct)
     {
         if (device.Status == DeviceStatus.CertificateChanged)
         {
@@ -203,25 +213,26 @@ public sealed partial class DeviceFirstPasswordService
             return new DeviceFirstPasswordResult(device.Id, false, Sdk.Sites.SiteTexts.SiteOffline(device.SiteName)); // no request
         }
 
-        return await SetOnAsync(device.Id, device.Serial, device.Address, Schemes(device), (scheme, pin) => Anonymous(device, scheme, pin), password, ct).ConfigureAwait(false);
+        return await SetOnAsync(device.Id, device.Serial, device.Address, Schemes(device), (scheme, pin) => Anonymous(device, scheme, pin), userName, password, ct).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// The first root password of a device OADM does not manage yet (Provisioning's Set password, before Add to OADM), with
+    /// The first password of a device OADM does not manage yet (Provisioning's Set password, before Add to OADM), with
     /// the same checks: the anonymous answer at the address must carry <see cref="DiscoveredDevice.Serial"/> and systemready
     /// must say <c>needsetup=yes</c>, else nothing is sent. HTTPS first, plain HTTP as a fallback. Stores nothing.
     /// </summary>
-    public async Task<DeviceFirstPasswordResult> SetUnmanagedAsync(Discovery.DiscoveredDevice found, string password, CancellationToken ct)
+    public async Task<DeviceFirstPasswordResult> SetUnmanagedAsync(Discovery.DiscoveredDevice found, string userName, string password, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(found);
+        ValidateUserName(userName);
         VapixClient.ValidatePassword(password);
         (string, string?)[] schemes = [(Uri.UriSchemeHttps, null), (Uri.UriSchemeHttp, null)];
         return await SetOnAsync(Guid.Empty, found.Serial, found.ConnectAddress, schemes,
-            (scheme, _) => _connector.Connect(Sites.DeviceConnections.For(found, scheme, Timeout)), password, ct).ConfigureAwait(false);
+            (scheme, _) => _connector.Connect(Sites.DeviceConnections.For(found, scheme, Timeout)), userName, password, ct).ConfigureAwait(false);
     }
 
     private async Task<DeviceFirstPasswordResult> SetOnAsync(
-        Guid deviceId, string expectedSerial, string address, IEnumerable<(string Scheme, string? Pin)> schemes, Func<string, string?, VapixClient> connect, string password, CancellationToken ct)
+        Guid deviceId, string expectedSerial, string address, IEnumerable<(string Scheme, string? Pin)> schemes, Func<string, string?, VapixClient> connect, string userName, string password, CancellationToken ct)
     {
         var now = Interlocked.Increment(ref _inFlight);
         lock (_peakLock)
@@ -236,6 +247,7 @@ public sealed partial class DeviceFirstPasswordService
             {
                 using var client = connect(scheme, pin);
                 SystemReadyInfo ready;
+                string? version;
                 try
                 {
                     // Same device? The anonymous Axis answer must carry the record's serial number.
@@ -246,6 +258,7 @@ public sealed partial class DeviceFirstPasswordService
                         return new DeviceFirstPasswordResult(deviceId, false, DeviceLoginService.OtherDeviceMessage + " Nothing was changed.");
                     }
 
+                    version = properties.GetValueOrDefault("Version"); // read anonymously, before any write
                     ready = await client.GetSystemReadyAsync(ct).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (IsTransport(ex, ct))
@@ -260,9 +273,15 @@ public sealed partial class DeviceFirstPasswordService
                     return new DeviceFirstPasswordResult(deviceId, false, AlreadySetMessage);
                 }
 
+                if (!DeviceFirstUser.IsAllowedOn(userName, version))
+                {
+                    LogNeedsRoot(expectedSerial, address, version ?? "-");
+                    return new DeviceFirstPasswordResult(deviceId, false, DeviceFirstUser.NeedsRoot);
+                }
+
                 try
                 {
-                    await client.SetInitialRootPasswordAsync(password, ct, allowPlainHttp: scheme == Uri.UriSchemeHttp).ConfigureAwait(false);
+                    await client.SetInitialPasswordAsync(userName, password, ct, allowPlainHttp: scheme == Uri.UriSchemeHttp).ConfigureAwait(false);
                 }
                 catch (VapixException ex)
                 {
@@ -272,7 +291,7 @@ public sealed partial class DeviceFirstPasswordService
                 }
                 catch (InvalidOperationException)
                 {
-                    // systemready changed between the two reads: SetInitialRootPasswordAsync checks again and sends nothing.
+                    // systemready changed between the two reads: SetInitialPasswordAsync checks again and sends nothing.
                     return new DeviceFirstPasswordResult(deviceId, false, AlreadySetMessage);
                 }
 
@@ -322,6 +341,9 @@ public sealed partial class DeviceFirstPasswordService
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Set password on {Serial} at {Address} failed: {Reason}")]
     private partial void LogFailed(string serial, string address, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Set password on {Serial} at {Address}: AXIS OS {Version} needs the user root, nothing sent")]
+    private partial void LogNeedsRoot(string serial, string address, string version);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Passphrase policy of {Serial} not read: {Reason}")]
     private partial void LogPolicyFailed(string serial, string reason);

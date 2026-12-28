@@ -4,6 +4,7 @@ using Oadm.Core.Devices;
 using Oadm.Core.Discovery;
 using Oadm.Core.Security;
 using Oadm.Core.Vapix;
+using Oadm.Sdk.Devices;
 using Oadm.Server.Discovery;
 using Oadm.Server.Mapping;
 using Oadm.Sdk.Vapix;
@@ -72,7 +73,8 @@ public sealed partial class DeviceAdder(
         string serverName,
         Oadm.Core.Auth.DeviceScope addedBy,
         CancellationToken ct,
-        VapixProbeResult? probed = null)
+        VapixProbeResult? probed = null,
+        string? initialUserName = null)
     {
         ArgumentNullException.ThrowIfNull(found);
         if (addedBy.IsNone)
@@ -129,7 +131,7 @@ public sealed partial class DeviceAdder(
         {
             (status, info) = initialPassword is null
                 ? (SdkDeviceStatus.PasswordNotSet, null)
-                : await SetInitialPasswordAsync(device, initialPassword, ct).ConfigureAwait(false);
+                : await SetInitialPasswordAsync(device, initialUserName ?? DeviceFirstUser.Root, initialPassword, probed?.FirmwareVersion, ct).ConfigureAwait(false);
         }
         else if (deviceCredentials is not null)
         {
@@ -202,18 +204,26 @@ public sealed partial class DeviceAdder(
         return (useDnsName && dnsName is not null ? dnsName : found.Address.ToString(), dnsName);
     }
 
-    private async Task<(SdkDeviceStatus Status, BasicDeviceInfo? Info)> SetInitialPasswordAsync(Device device, string password, CancellationToken ct)
+    private async Task<(SdkDeviceStatus Status, BasicDeviceInfo? Info)> SetInitialPasswordAsync(Device device, string userName, string password, string? firmwareVersion,
+        CancellationToken ct)
     {
+        // firmwareVersion is what the camera itself answered; unknown refuses a user other than root before any write.
+        if (!DeviceFirstUser.IsAllowedOn(userName, firmwareVersion))
+        {
+            LogInitialPasswordFailed(device.Serial, DeviceFirstUser.NeedsRoot);
+            return (SdkDeviceStatus.PasswordNotSet, null);
+        }
+
         var scheme = Mappers.ToSchemeString(device.Scheme);
         try
         {
             using (var anonymous = connector.Connect(Oadm.Core.Sites.DeviceConnections.For(device)))
             {
                 // HTTPS when the device offers it (the probe tries it first); plain HTTP only as a fallback.
-                await anonymous.SetInitialRootPasswordAsync(password, ct, allowPlainHttp: scheme == Uri.UriSchemeHttp).ConfigureAwait(false);
+                await anonymous.SetInitialPasswordAsync(userName, password, ct, allowPlainHttp: scheme == Uri.UriSchemeHttp).ConfigureAwait(false);
             }
 
-            await credentials.SetAsync(device.Id, "root", password, ct).ConfigureAwait(false);
+            await credentials.SetAsync(device.Id, userName, password, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

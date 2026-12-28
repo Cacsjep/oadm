@@ -95,7 +95,7 @@ public interface IDeviceAutoAdd
         throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
 
     /// <summary>
-    /// SDK 0.15.0: sets the first root password of a factory-new device, exactly like the add page and the context menu's
+    /// SDK 0.15.0: sets the first password of a factory-new device, exactly like the add page and the context menu's
     /// "Set password" (HTTPS when the device offers it, POST body only). Right before writing, the device at the address must
     /// answer with <paramref name="expectedSerial"/> and still need its first password; otherwise nothing is sent. A managed
     /// device keeps the password as its login. The password comes from the credential list (never through the plugin).
@@ -103,7 +103,8 @@ public interface IDeviceAutoAdd
     /// </summary>
     /// <param name="address">The IP address of the device.</param>
     /// <param name="expectedSerial">The serial number (MAC address) the device must report.</param>
-    /// <param name="credentialId">The credential list entry whose password is set (its user must be root).</param>
+    /// <param name="credentialId">The credential list entry whose user is created with its password. Since SDK 0.20.0 any user
+    /// name of 1 to 14 letters or digits (before: root only); a user other than root needs AXIS OS 11.5.</param>
     /// <param name="source">Who sets it, for the log and the audit entry ("Provisioning").</param>
     /// <param name="ct">Cancels the request.</param>
     Task<DeviceFirstPasswordOutcome> SetFirstPasswordAsync(string address, string expectedSerial, Guid credentialId, string source, CancellationToken ct) =>
@@ -224,6 +225,6 @@ public static class DeviceFirstSetupTexts
     /// <summary>The credential list entry is gone.</summary>
     public const string CredentialGone = "The password is no longer in the credential list. Choose another one.";
 
-    /// <summary>The first password is root's.</summary>
+    /// <summary>The first password is root's. No longer answered since SDK 0.20.0 (<see cref="DeviceFirstUser"/>).</summary>
     public const string RootOnly = "The first password is the password of root. Choose a credential of the user root. Nothing was changed.";
 }

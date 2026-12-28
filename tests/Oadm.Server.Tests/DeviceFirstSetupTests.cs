@@ -75,20 +75,20 @@ public sealed class DeviceFirstSetupTests
     }
 
     [Fact]
-    public async Task OnlyACredentialOfRootSetsTheFirstPassword()
+    public async Task OnlyACameraUserNameSetsTheFirstPassword()
     {
         var network = new FakeAxisNetwork();
         network.Add("10.9.2.5", FakeSerials.Make(5), password: null);
         var (host, autoAdd, _) = await StartAsync(network);
         await using var _ = host;
-        var operatorEntry = await autoAdd.AddCredentialAsync("operator", "op-Pass-1", CancellationToken.None);
+        var operatorEntry = await autoAdd.AddCredentialAsync("john.doe", "op-Pass-1", CancellationToken.None);
 
         var refused = await autoAdd.SetFirstPasswordAsync("10.9.2.5", FakeSerials.Make(5), operatorEntry.Id, "Provisioning", CancellationToken.None);
 
         Assert.False(refused.Ok);
-        Assert.Equal(DeviceFirstSetupTexts.RootOnly, refused.Message);
+        Assert.Equal(DeviceFirstUser.UserNameRule, refused.Message);
         Assert.Equal(0, network["10.9.2.5"].PwdgrpCalls);
-        var listed = Assert.Single(await autoAdd.ListCredentialsAsync(CancellationToken.None), c => c.UserName == "operator");
+        var listed = Assert.Single(await autoAdd.ListCredentialsAsync(CancellationToken.None), c => c.UserName == "john.doe");
         Assert.Equal(operatorEntry.Id, listed.Id); // the ids of SettingsService.RevealCredential
         Assert.NotNull(listed.Added); // tells equal user names apart
         Assert.Equal(TimeSpan.Zero, listed.Added.Value.Offset);

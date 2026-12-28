@@ -246,14 +246,14 @@ public class VapixClientTests
     }
 
     [Fact]
-    public async Task SetInitialRootPasswordPostsFormBodyNotUrl()
+    public async Task SetInitialPasswordPostsFormBodyNotUrl()
     {
         var handler = new FakeHttpMessageHandler((req, _) => req.RequestUri!.AbsolutePath.EndsWith("systemready.cgi", StringComparison.Ordinal)
             ? Fixtures.Json(NeedSetupYes)
             : Fixtures.Text("Created account root."));
         using var client = Client(handler);
 
-        await client.SetInitialRootPasswordAsync("S3cret!pass", CancellationToken.None);
+        await client.SetInitialPasswordAsync("root", "S3cret!pass", CancellationToken.None);
 
         Assert.Equal(2, handler.Requests.Count);
         var (method, uri, body) = handler.Requests[1];
@@ -263,34 +263,60 @@ public class VapixClientTests
     }
 
     [Fact]
-    public async Task SetInitialRootPasswordRefusesPlainHttpByDefault()
+    public async Task SetInitialPasswordOfAnotherUserSendsTheSameGroupsAsForRoot()
+    {
+        var handler = new FakeHttpMessageHandler((req, _) => req.RequestUri!.AbsolutePath.EndsWith("systemready.cgi", StringComparison.Ordinal)
+            ? Fixtures.Json(NeedSetupYes)
+            : Fixtures.Text("Created account service."));
+        using var client = Client(handler);
+
+        await client.SetInitialPasswordAsync("service", "S3cret!pass", CancellationToken.None);
+
+        Assert.Equal("action=add&user=service&pwd=S3cret%21pass&grp=root&sgrp=admin%3Aoperator%3Aviewer%3Aptz", handler.Requests[1].Body);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("has space")]
+    [InlineData("fifteen15charss")]
+    public async Task SetInitialPasswordRefusesAUserNameACameraDoesNotTake(string userName)
     {
         var handler = new FakeHttpMessageHandler((_, _) => Fixtures.Json(NeedSetupYes));
-        using var client = Client(handler, new Uri("http://10.0.0.48/"));
+        using var client = Client(handler);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetInitialRootPasswordAsync("pass", CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.SetInitialPasswordAsync(userName, "pass", CancellationToken.None));
         Assert.Empty(handler.Requests);
     }
 
     [Fact]
-    public async Task SetInitialRootPasswordRefusesWhenDeviceAlreadySetUp()
+    public async Task SetInitialPasswordRefusesPlainHttpByDefault()
+    {
+        var handler = new FakeHttpMessageHandler((_, _) => Fixtures.Json(NeedSetupYes));
+        using var client = Client(handler, new Uri("http://10.0.0.48/"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetInitialPasswordAsync("root", "pass", CancellationToken.None));
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task SetInitialPasswordRefusesWhenDeviceAlreadySetUp()
     {
         var handler = new FakeHttpMessageHandler((_, _) => Fixtures.Json(Fixtures.Read("systemready.json")));
         using var client = Client(handler);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetInitialRootPasswordAsync("pass", CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SetInitialPasswordAsync("root", "pass", CancellationToken.None));
         Assert.Single(handler.Requests); // only systemready, never pwdgrp
     }
 
     [Fact]
-    public async Task SetInitialRootPasswordReportsDeviceError()
+    public async Task SetInitialPasswordReportsDeviceError()
     {
         var handler = new FakeHttpMessageHandler((req, _) => req.RequestUri!.AbsolutePath.EndsWith("systemready.cgi", StringComparison.Ordinal)
             ? Fixtures.Json(NeedSetupYes)
             : Fixtures.Text("# Error: bad password"));
         using var client = Client(handler);
 
-        await Assert.ThrowsAsync<VapixException>(() => client.SetInitialRootPasswordAsync("pass", CancellationToken.None));
+        await Assert.ThrowsAsync<VapixException>(() => client.SetInitialPasswordAsync("root", "pass", CancellationToken.None));
     }
 
     [Theory]

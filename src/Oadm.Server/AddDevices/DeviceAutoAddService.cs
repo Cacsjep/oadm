@@ -250,12 +250,12 @@ public sealed partial class DeviceAutoAddService(
         DeviceFirstPasswordResult result;
         if (await devices.FindBySerialAsync(serial, ct).ConfigureAwait(false) is { } managed)
         {
-            result = (await firstPasswords.SetAsync([managed.Id], password, ct).ConfigureAwait(false))[0];
+            result = (await firstPasswords.SetAsync([managed.Id], credential.UserName!, password, ct).ConfigureAwait(false))[0];
         }
         else
         {
             var found = new DiscoveredDevice("first-password", serial, ip, null, null, null, DiscoveredDeviceStatus.PasswordNotSet, null, DiscoverySources.None, time.GetUtcNow());
-            result = await firstPasswords.SetUnmanagedAsync(found, password, ct).ConfigureAwait(false);
+            result = await firstPasswords.SetUnmanagedAsync(found, credential.UserName!, password, ct).ConfigureAwait(false);
         }
 
         var message = result.Ok ? "Password set." : result.Message ?? "The camera did not take the password.";
@@ -263,7 +263,7 @@ public sealed partial class DeviceAutoAddService(
         LogFirstPassword(serial, text, source, result.Ok);
         if (result.Ok)
         {
-            await audit.WriteAsync(AuditActions.FirstPasswordSet, $"{text} ({serial})", $"{source}: {message}", ct).ConfigureAwait(false);
+            await audit.WriteAsync(AuditActions.FirstPasswordSet, $"{text} ({serial})", $"{source}: {message} User {credential.UserName}.", ct).ConfigureAwait(false);
         }
 
         return new DeviceFirstPasswordOutcome(result.Ok, message);
