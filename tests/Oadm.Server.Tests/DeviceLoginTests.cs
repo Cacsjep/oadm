@@ -79,7 +79,7 @@ public sealed class DeviceLoginTests
     public async Task OnAnOkDeviceAnAcceptedLoginReplacesTheStoredOneAndARejectedOneKeepsIt()
     {
         var network = new FakeAxisNetwork();
-        network.Add("10.9.0.1", FakeSerials.Make(1), "Right-pass1");
+        network.Add("10.9.0.1", FakeSerials.Make(1), "Right-pass1").User = "service";
         network.Add("10.9.0.2", FakeSerials.Make(2), "Another-pass");
         await using var host = await TestServerHost.StartAsync(network);
         var accepts = await DeviceServiceTests.AddDeviceAsync(host, "10.9.0.1", 1, "old");

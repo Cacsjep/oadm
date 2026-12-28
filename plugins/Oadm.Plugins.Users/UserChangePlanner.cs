@@ -74,7 +74,7 @@ public static class UserChangePlanner
                 RequireKnownAccount(currentAccount, "change");
                 if (isCurrent && payload.ChangePassword)
                 {
-                    throw new UserManagementException($"{name} is the account OADM uses for this device. Changing its password here would lock OADM out; change it with Change device login instead. Nothing was changed.");
+                    throw new UserManagementException($"{name} is the account OADM uses for this device. Changing its password here would lock OADM out; give OADM another account with Change device login first. Nothing was changed.");
                 }
 
                 var demotes = payload.ChangeRole && existing.Role == UserRole.Administrator && payload.Role != UserRole.Administrator;
