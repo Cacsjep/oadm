@@ -70,7 +70,7 @@ Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change t
   - `param.cgi?action=list&group=Network.BootProto,Network.UPnP.FriendlyName,Network.Interface.I0.dot1x.Enabled,HTTPS.Enabled`
     -> DHCP, UPnP name, 802.1X, HTTPS (`HTTPS.Enabled=yes|no` still exists on 12.x)
   - `pwdgrp.cgi` action add, user root or the chosen credential's, grp root, sgrp admin:operator:viewer:ptz (the same
-    groups for every first user; for a name other than root verified on hardware: pending)
+    groups for every first user; for a name other than root verified 2026-12-28 on an AXIS P3265-LVE with AXIS OS 12.11.147)
     -> first password on a factory-default device. Works over HTTP without credentials, but
     we send it over HTTPS when available and always with arguments in the POST body, never
     in the URL. Since AXIS OS 11.5 the first user does not have to be named root; OADM refuses another name (1 to 14
