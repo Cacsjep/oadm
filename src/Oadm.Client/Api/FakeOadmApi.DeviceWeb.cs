@@ -1,6 +1,7 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 
 using Google.Protobuf;
@@ -42,6 +43,29 @@ public sealed partial class FakeOadmApi
             _ => null,
         };
         return Task.FromResult(refusal is null ? new OpenDeviceWebReply { Ok = true } : new OpenDeviceWebReply { Ok = false, Message = refusal });
+    }
+
+    private readonly List<(string Id, string Path)> _webPaths = [("1", "/local/vmd/index.html"), ("2", "/local/objectanalytics/index.html#/settings")];
+
+    /// <summary>The saved paths of the Web View page select: list, save and remove.</summary>
+    private Task<string?> InvokeWebViewAsync(string method, string? payloadJson)
+    {
+        var request = string.IsNullOrWhiteSpace(payloadJson) ? null : JsonNode.Parse(payloadJson);
+        lock (_gate)
+        {
+            ThrowIfOffline();
+            if (method == "save" && request?["path"]?.GetValue<string>() is { } path && !_webPaths.Exists(p => p.Path == path))
+            {
+                _webPaths.Add((Guid.NewGuid().ToString("N"), path));
+            }
+            else if (method == "remove" && request?["id"]?.GetValue<string>() is { } id)
+            {
+                _webPaths.RemoveAll(p => p.Id == id);
+            }
+
+            var rows = _webPaths.Select(p => (JsonNode)new JsonObject { ["id"] = p.Id, ["path"] = p.Path });
+            return Task.FromResult<string?>(new JsonObject { ["paths"] = new JsonArray([.. rows]), ["full"] = false }.ToJsonString());
+        }
     }
 
     public IDeviceWebCall ExchangeDeviceWeb(CancellationToken ct) => new FakeDeviceWebCall(this);

@@ -14,6 +14,7 @@ and `Oadm.Client/DeviceWeb`.
 | Tree | Left card, below the page select and the search: devices grouped by tag like the grid's Group by tag ("No tag" last; a device with several tags under each; no counts), devices by IPv4 address with the shared `ui:DeviceIcon` (category icon, amber or red by status, the status message on hover) and the address only (no model). Search over address, model, MAC, host name and tags. |
 | Tabs | One tab per device: a click on an open device brings its tab to the front. One row above the page: Close all tabs, Reload, Back (the browser's own history), then the tabs (the height of a select field), scrolling sideways when they do not fit. The page fills the card from edge to edge. |
 | Page select | Above the search: Web interface (`/`), Apps (`/camera/index.html#/apps`), Overlays (`/camera/index.html#/video/overlays`), Privacy masks (`/camera/index.html#/video/privacymasks`), Recordings (`/camera/index.html#/recordings`), Security (`/camera/index.html#/system/security`), Image Health Analytics (`/local/AXISImageHealthAnalytics/index.html`), Object Analytics (`/local/objectanalytics/index.html#/`), License Plate Verifier (`/local/fflprapp/setup.html#/home`), Custom (a path field below the select, opened with Enter or when the field is left; error below the field when it does not start with "/" or leaves the device). The select shows the active tab's page; changing it opens the page in the active tab; new tabs use the page chosen last. |
+| Saved paths | **Save** next to the custom field (`Button.secondary`, hidden without the right, disabled for an invalid, saved or 201+ character path, or when 20 are saved). Saved paths below a divider at the bottom of the select (`ComboBox.dividedChoices`), each with Remove (no question). Removing the chosen one leaves it in the Custom field. The list is read when the page is made and each time the select opens. |
 | Refused | Certificate changed, Credentials required and Password not set are refused with the shared status text (the tab shows it); the device's own login prompt never appears. |
 
 ## How it works
@@ -67,8 +68,19 @@ and `Oadm.Client/DeviceWeb`.
 - **Fake mode** (`FakeOadmApi.DeviceWeb.cs`): every device answers with a small page naming it and the path; WebSockets
   echo.
 
+## Saved paths
+
+- Page methods `list`, `save` (`{path}`), `remove` (`{id}`); each answers `{paths: [{id, path}], full}`. Rules in
+  `Shared/SavedPaths.cs` (`WebViewRules`): `DevicePaths.IsOnDevice`, at most 200 characters, 20 paths on a server. A path
+  the caller already sees is not added again. Removing an unknown or another group's id changes nothing.
+- Stored in the plugin setting `paths`, each with the device scope of the user who saved it (`OwnerScope`): users of a
+  group see and remove their group's paths, users with all devices every path, users without devices none.
+- Tools (`Tools/WebViewTools.cs`): `oadm_web_view_paths`, `oadm_web_view_path_save`, `oadm_web_view_path_remove`
+  (preview, then run).
+
 ## Permissions
 
+`oadm.web-view:paths` "Save paths" (save and remove, audited; Operator on, Viewer off; `list` needs "show").
 `oadm.web-view:show` (the page) and `:open` "Open devices" (`DeviceWebService.Open` and `Exchange`, full device control:
 the relay logs in with the stored login). Both are off for the built-in Operator by default (the plugin declares "show"
 to change its default). Every open is in the audit log ("Opened web interface", the device). Without "open" a click on a device does nothing and the page says "Your role does not allow
@@ -76,7 +88,7 @@ opening devices."
 
 ## Device groups
 
-[Device groups](../../docs/spec/device-scope.md). The plugin has no page methods. The tree shows the user's devices (the host's device list),
+[Device groups](../../docs/spec/device-scope.md). Saved paths are shared objects (above); no method reaches a device. The tree shows the user's devices (the host's device list),
 and `DeviceWebService` takes every device from the user's view: when a device leaves the view, its relay requests end
 with "1 device is no longer available." and its tab closes like the tab of a removed device.
 
@@ -92,6 +104,6 @@ with "1 device is no longer available." and its tab closes like the tab of a rem
   WebSocket both ways, dispose, refusals, the shared address (requests of other pages refused, the own page's pass), a
   call refused before its answer (502), the log without the query.
 - `tests/Oadm.Plugins.WebView.Tests`: tree, tabs, Close all, Back, presets and Custom, refusals, removed devices, addresses
-  that leave the device, missing
-  runtime, the device limit, the shared device icon, the device-group canary (`CanaryTests`); headless `web-view-page.png`, `web-view-custom-error.png`, `web-view-runtime-missing.png`
+  that leave the device, saved paths in the select, Save and Remove, missing
+  runtime, the device limit, the shared device icon, the device-group canary (`CanaryTests`); `SavedPathTests` (server rules, device groups, rights, audit, tools); headless `web-view-page.png`, `web-view-save-path.png`, `web-view-saved-paths.png`, `web-view-custom-error.png`, `web-view-runtime-missing.png`
   (the native browser needs a real window: a stand-in shows where the page goes).

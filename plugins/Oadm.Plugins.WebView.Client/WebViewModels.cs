@@ -1,3 +1,5 @@
+using System.Windows.Input;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -6,14 +8,51 @@ using Oadm.Sdk.Devices;
 
 namespace Oadm.Plugins.WebView.Client;
 
-/// <summary>A page of the device the select opens: the main web interface, an app's page, or a path typed in.</summary>
+/// <summary>What an entry of the page select is.</summary>
+public enum WebPageKind
+{
+    /// <summary>A preset page.</summary>
+    Page,
+
+    /// <summary>A path typed in the field below the select.</summary>
+    Custom,
+
+    /// <summary>The line between the presets and the saved paths; never chosen.</summary>
+    Divider,
+
+    /// <summary>A path saved on the server.</summary>
+    Saved,
+}
+
+/// <summary>
+/// An entry of the page select: the main web interface, an app's page, a path typed in, a saved path or the divider. The
+/// theme draws it (<c>ComboBox.dividedChoices</c>).
+/// </summary>
 public sealed record WebPagePreset(string Name, string Path)
 {
     public const string CustomName = "Custom";
 
-    public bool IsCustom => Name == CustomName;
+    public WebPageKind Kind { get; init; }
+
+    /// <summary>The id of a saved path.</summary>
+    public string? SavedId { get; init; }
+
+    /// <summary>Removes a saved path; null without the right, and for every other entry.</summary>
+    public ICommand? RemoveCommand { get; init; }
+
+    public string Text => Name;
+
+    public bool IsCustom => Kind == WebPageKind.Custom;
+
+    public bool IsSaved => Kind == WebPageKind.Saved;
+
+    public bool IsDivider => Kind == WebPageKind.Divider;
+
+    public bool IsSelectable => !IsDivider;
 
     public override string ToString() => Name;
+
+    internal static WebPagePreset Divider { get; } = new(string.Empty, string.Empty) { Kind = WebPageKind.Divider };
 
     /// <summary>The presets in the order of the select; Custom last.</summary>
     public static IReadOnlyList<WebPagePreset> All { get; } =
@@ -27,7 +66,7 @@ public sealed record WebPagePreset(string Name, string Path)
         new("Image Health Analytics", "/local/AXISImageHealthAnalytics/index.html"),
         new("Object Analytics", "/local/objectanalytics/index.html#/"),
         new("License Plate Verifier", "/local/fflprapp/setup.html#/home"),
-        new(CustomName, string.Empty),
+        new(CustomName, string.Empty) { Kind = WebPageKind.Custom },
     ];
 }
 
@@ -258,7 +297,9 @@ public static class WebViewTexts
 
     public const string CustomPathHint = "A path on the device, for example /local/myapp/index.html";
 
-    public const string CustomPathInvalid = "Start with / and stay on the device.";
+    public const string CustomPathInvalid = WebViewRules.PathInvalid;
+
+    public const string AlreadySaved = "This path is saved already.";
 
     public static string CannotOpen(string reason) => "The web interface could not be opened: " + reason;
 }

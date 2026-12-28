@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
+using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,6 +10,7 @@ using Oadm.Sdk.Client.Collections;
 using Oadm.Sdk.Client.Controls;
 using Oadm.Sdk.Client.Validation;
 using Oadm.Sdk.Devices;
+using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.WebView.Client;
 
@@ -20,14 +23,21 @@ public sealed record WebRuntimeState(bool IsAvailable, string? Problem)
 /// <summary>
 /// The Web View page: the devices grouped by tag on the left (a device with several tags under each; "No tag" last),
 /// browser tabs on the right, one per device. A click on a device opens its tab or brings it to the front. The page select
-/// opens a preset or a custom path in the active tab, and new tabs use the page chosen last.
+/// opens a preset, a custom path or a saved path in the active tab, and new tabs use the page chosen last. Saved paths are
+/// kept on the server, read when the page is made and again each time the select opens.
 /// </summary>
 public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposable
 {
     private readonly ICorePluginClientContext _ctx;
     private readonly HashSet<WebTab> _closed = [];
     private readonly CancellationTokenSource _life = new();
+    private static readonly JsonSerializerOptions Json = PluginJson.CreateOptions();
+
     private bool _applyingTab;
+    private IReadOnlyList<SavedPath> _saved = [];
+    private bool _full;
+    private bool _loaded;
+    private int _changes;
 
     public WebViewPageViewModel(ICorePluginClientContext ctx, WebRuntimeState runtime, TimeProvider? time = null)
     {
@@ -36,8 +46,9 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
         _ctx = ctx;
         Runtime = runtime;
         Time = time ?? TimeProvider.System;
+        Choices = [.. WebPagePreset.All];
         SelectedPreset = WebPagePreset.All[0];
-        Validation.Rule(nameof(CustomPath), () => !SelectedPreset.IsCustom || IsDevicePath(CustomPath.Trim()) ? null : WebViewTexts.CustomPathInvalid);
+        Validation.Rule(nameof(CustomPath), CustomPathProblem);
         _ctx.DevicesChanged += OnDevicesChanged;
         _ctx.OpenDeviceRequested += OnOpenDeviceRequested;
         _ctx.OpenDevicePageRequested += OnOpenDevicePageRequested;
@@ -48,11 +59,15 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
                 CloseAllTabs(); // the role lost "Open devices": open pages close too
             }
 
+            ApplySaved(new SavedPathList(_saved, _full)); // the remove buttons follow the right
+            OnPropertyChanged(nameof(MaySave));
+            OnPropertyChanged(nameof(ShowSave));
             OnPropertyChanged(nameof(MayOpen));
             OnPropertyChanged(nameof(ShowNotAllowed));
             OnPropertyChanged(nameof(ShowNoTabs));
         };
         Rebuild();
+        _ = LoadPathsAsync();
     }
 
     public WebRuntimeState Runtime { get; }
@@ -70,7 +85,21 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
 
     internal IDeviceWebAccess? Access => _ctx.DeviceWeb;
 
-    public static IReadOnlyList<WebPagePreset> Presets => WebPagePreset.All;
+    /// <summary>The page select: the presets, Custom, and below a divider the saved paths.</summary>
+    public ObservableCollection<WebPagePreset> Choices { get; }
+
+    /// <summary>The role may save and remove paths.</summary>
+    public bool MaySave => _ctx.Has(PermissionKeys.Of(WebViewPluginInfo.PluginId, WebViewPluginInfo.PathsPermission));
+
+    /// <summary>Save sits next to the custom path field.</summary>
+    public bool ShowSave => IsCustom && MaySave;
+
+    /// <summary>The saved paths are read for the first time.</summary>
+    [ObservableProperty]
+    public partial bool IsLoadingPaths { get; private set; }
+
+    /// <summary>Why Save is disabled; null when it is not.</summary>
+    public string? SaveTip => FormError ?? (IsSaved(CustomPath.Trim()) ? WebViewTexts.AlreadySaved : null);
 
     /// <summary>The devices grouped by tag (the shared device tree).</summary>
     public DeviceTreeModel Tree { get; } = new();
@@ -89,13 +118,16 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
     public partial WebTab? ActiveTab { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCustom))]
+    [NotifyPropertyChangedFor(nameof(IsCustom), nameof(ShowSave), nameof(SaveTip))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial WebPagePreset SelectedPreset { get; set; }
 
     public bool IsCustom => SelectedPreset.IsCustom;
 
     /// <summary>The path of Custom; used once it is valid (Enter or leaving the field opens it in the active tab).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveTip))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string CustomPath { get; set; } = string.Empty;
 
     public bool HasTabs => ActiveTab is not null;
@@ -146,9 +178,18 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
         MarkTree();
     }
 
-    partial void OnSelectedPresetChanged(WebPagePreset value)
+    partial void OnSelectedPresetChanged(WebPagePreset? oldValue, WebPagePreset newValue)
     {
-        if (_applyingTab || value.IsCustom)
+        if (newValue is null || newValue.IsDivider)
+        {
+            // The divider can be reached with the arrow keys: step over it.
+            SelectedPreset = oldValue is { IsSaved: true }
+                ? WebPagePreset.All.First(p => p.IsCustom)
+                : Choices.FirstOrDefault(p => p.IsSaved) ?? oldValue ?? WebPagePreset.All[0];
+            return;
+        }
+
+        if (_applyingTab || newValue.IsCustom)
         {
             return;
         }
@@ -164,6 +205,163 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
         {
             OpenPathInActiveTab();
         }
+    }
+
+    protected override void OnValidationChanged()
+    {
+        SaveCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(SaveTip));
+    }
+
+    /// <summary>The error below the custom path field: the path, and for Save its length and the limit.</summary>
+    private string? CustomPathProblem()
+    {
+        if (!IsCustom)
+        {
+            return null;
+        }
+
+        var path = CustomPath.Trim();
+        if (!IsDevicePath(path))
+        {
+            return WebViewTexts.CustomPathInvalid;
+        }
+
+        if (!MaySave)
+        {
+            return null;
+        }
+
+        return WebViewRules.PathProblem(path) ?? (_full && !IsSaved(path) ? WebViewRules.Full : null);
+    }
+
+    private bool IsSaved(string path) => _saved.Any(p => p.Path == path);
+
+    private bool CanSave() => ShowSave && IsFormValid && !IsSaved(CustomPath.Trim());
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private Task SaveAsync() => ChangeAsync(WebViewMethods.Save, PluginJson.Serialize(new SavePathRequest(CustomPath.Trim()), Json));
+
+    [RelayCommand]
+    private Task RemoveSavedAsync(WebPagePreset? entry) =>
+        entry?.SavedId is { } id && MaySave
+            ? ChangeAsync(WebViewMethods.Remove, PluginJson.Serialize(new RemovePathRequest(id), Json))
+            : Task.CompletedTask;
+
+    private async Task ChangeAsync(string method, string payload)
+    {
+        var problem = await GuardedRun.RunAsync(
+            async () =>
+            {
+                var json = await _ctx.InvokeAsync(method, payload, _life.Token).ConfigureAwait(true);
+                _changes++;
+                ApplySaved(ListOf(json));
+            },
+            GuardedCancel.Ignore,
+            _life.Token).ConfigureAwait(true);
+        if (problem is not null)
+        {
+            await _ctx.ShowMessageAsync(WebViewPluginInfo.DisplayName, problem).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Reads the saved paths (others save and remove them too). A failed read keeps the list as it is.</summary>
+    internal async Task LoadPathsAsync()
+    {
+        if (IsLoadingPaths)
+        {
+            return;
+        }
+
+        IsLoadingPaths = !_loaded;
+        var changes = _changes;
+        await GuardedRun.RunAsync(
+            async () =>
+            {
+                var json = await _ctx.InvokeAsync(WebViewMethods.List, null, _life.Token).ConfigureAwait(true);
+                if (changes == _changes) // a save or remove meanwhile answered with a newer list
+                {
+                    ApplySaved(ListOf(json));
+                    _loaded = true;
+                }
+            },
+            GuardedCancel.Ignore,
+            _life.Token).ConfigureAwait(true);
+        IsLoadingPaths = false;
+    }
+
+    private static SavedPathList ListOf(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? SavedPathList.Empty : PluginJson.Parse<SavedPathList>(json, Json);
+
+    /// <summary>Changes only the entries below the presets that differ, so the select keeps its choice.</summary>
+    private void ApplySaved(SavedPathList list)
+    {
+        _saved = list.Paths;
+        _full = list.Full;
+        ICommand? remove = MaySave ? RemoveSavedCommand : null;
+        var entries = list.Paths
+            .Select(p => new WebPagePreset(p.Path, p.Path) { Kind = WebPageKind.Saved, SavedId = p.Id, RemoveCommand = remove })
+            .ToList();
+        var custom = WebPagePreset.All.First(p => p.IsCustom);
+        WebPagePreset Follow(WebPagePreset preset) =>
+            preset.IsSaved ? entries.FirstOrDefault(e => e.SavedId == preset.SavedId) ?? custom : preset;
+
+        foreach (var tab in Tabs)
+        {
+            tab.Preset = Follow(tab.Preset);
+        }
+
+        var selected = SelectedPreset;
+        var next = Follow(selected);
+        _applyingTab = true; // the same page as before: nothing to open
+        try
+        {
+            if (!ReferenceEquals(next, selected) && !next.Equals(selected))
+            {
+                if (next.IsCustom)
+                {
+                    CustomPath = selected.Path;
+                }
+
+                SelectedPreset = custom; // a fixed entry while the saved ones change
+            }
+
+            List<WebPagePreset> wanted = entries.Count == 0 ? [] : [WebPagePreset.Divider, .. entries];
+            var first = WebPagePreset.All.Count;
+            for (var i = Choices.Count - 1; i >= first; i--)
+            {
+                if (!wanted.Contains(Choices[i]))
+                {
+                    Choices.RemoveAt(i);
+                }
+            }
+
+            for (var i = 0; i < wanted.Count; i++)
+            {
+                if (first + i >= Choices.Count || !Choices[first + i].Equals(wanted[i]))
+                {
+                    Choices.Insert(first + i, wanted[i]);
+                }
+            }
+
+            while (Choices.Count > first + wanted.Count)
+            {
+                Choices.RemoveAt(Choices.Count - 1);
+            }
+
+            if (next.IsSaved)
+            {
+                SelectedPreset = Choices.First(c => c.Equals(next));
+            }
+        }
+        finally
+        {
+            _applyingTab = false;
+        }
+
+        Validation.Validate();
+        SaveCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(SaveTip));
     }
 
     private void OpenPathInActiveTab()
@@ -230,7 +428,7 @@ public sealed partial class WebViewPageViewModel : ValidatingViewModel, IDisposa
             return;
         }
 
-        var preset = WebPagePreset.All.FirstOrDefault(p => !p.IsCustom && string.Equals(p.Path, request.Path, StringComparison.Ordinal))
+        var preset = Choices.FirstOrDefault(p => !p.IsCustom && !p.IsDivider && string.Equals(p.Path, request.Path, StringComparison.Ordinal))
             ?? WebPagePreset.All.First(p => p.IsCustom);
         if (Tabs.FirstOrDefault(t => t.Device.Id == device.Id) is not { } tab)
         {

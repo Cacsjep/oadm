@@ -1771,6 +1771,54 @@
     <Setter Property="Opacity" Value="1" />
   </Style>
 
+  <!-- Select field with a divider and entries the user can remove (ComboBox.dividedChoices; the page select of Web View).
+       Every item has Text, IsDivider, IsSelectable and RemoveCommand (null: no button; its parameter is the item). The
+       divider is a line that cannot be chosen; a removable entry has a remove button at its right end. -->
+  <Style Selector="ComboBox.dividedChoices">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="ItemTemplate">
+      <DataTemplate>
+        <Panel>
+          <Border Classes="selectDivider" IsVisible="{ReflectionBinding IsDivider}" />
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{ReflectionBinding !IsDivider}">
+            <TextBlock Text="{ReflectionBinding Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="toolbar iconOnly" ToolTip.Tip="Remove"
+                    Command="{ReflectionBinding RemoveCommand}" CommandParameter="{ReflectionBinding .}"
+                    IsVisible="{ReflectionBinding RemoveCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ui:OadmIcon Data="{StaticResource Icon.close}" />
+            </Button>
+          </Grid>
+        </Panel>
+      </DataTemplate>
+    </Setter>
+    <Setter Property="SelectionBoxItemTemplate">
+      <DataTemplate>
+        <TextBlock Text="{ReflectionBinding Text}" TextTrimming="CharacterEllipsis" />
+      </DataTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ComboBox.dividedChoices /template/ Popup#PART_Popup">
+    <Setter Property="Width" Value="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}" />
+  </Style>
+  <Style Selector="ComboBox.dividedChoices ComboBoxItem">
+    <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ComboBox.dividedChoices ComboBoxItem:disabled">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
+  <!-- The remove button keeps the row as tall as the others: the hover area reaches into the row's own space -->
+  <Style Selector="ComboBox.dividedChoices ComboBoxItem Button.iconOnly">
+    <Setter Property="Margin" Value="8,-8,-7,-8" />
+  </Style>
+  <Style Selector="Border.selectDivider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="0,4" />
+    <Setter Property="Background" Value="{StaticResource Oadm.BorderBrush}" />
+  </Style>
+
   <!-- Select field with check boxes (ComboBox.multiSelect with ui:ICheckChoice items: the OADM Site Node app's networks,
        the NTP server's sites): the closed box shows what is ticked through PlaceholderText in the normal text color; each
        entry is a check box over the whole row with an optional grey second line, so a click ticks it and the list stays
