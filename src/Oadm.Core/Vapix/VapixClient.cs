@@ -467,7 +467,7 @@ public sealed partial class VapixClient : IVapixClient, IDisposable
 
     /// <summary>
     /// The form of the first user, the one place for its groups: the same as root's for any name
-    /// (verified on hardware: pending).
+    /// (verified 2026-12-28 on an AXIS P3265-LVE with AXIS OS 12.11.147: the user is administrator with PTZ).
     /// </summary>
     private static KeyValuePair<string, string>[] FirstUserForm(string userName, string password) =>
     [
