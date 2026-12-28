@@ -17,6 +17,8 @@
     <!-- In-process server for the end-to-end hardware test. -->
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.13" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <!-- Reading the produced report. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +39,8 @@
     <!-- Shared dev-cameras.yaml loader of the core hardware tests. -->
     <Compile Include="..\Oadm.Core.Tests\Hardware\DevCameras.cs" Link="Hardware\DevCameras.cs" />
     <Compile Include="..\Oadm.Core.Tests\Hardware\HardwareFactAttribute.cs" Link="Hardware\HardwareFactAttribute.cs" />
+    <!-- The PDF text reader of the Snapshot report's tests. -->
+    <Compile Include="..\Oadm.Plugins.SnapshotReport.Tests\PdfInspector.cs" Link="Report\PdfInspector.cs" />
     <!-- The engine's step end rules for step assertions. -->
     <ProjectReference Include="..\..\src\Oadm.Sdk.Testing\Oadm.Sdk.Testing.csproj" />
   </ItemGroup>

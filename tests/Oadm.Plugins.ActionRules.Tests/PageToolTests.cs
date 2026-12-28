@@ -77,7 +77,7 @@ public sealed class PageToolTests : IAsyncLifetime
     {
         ICorePlugin core = _plugin;
         var set = ActionRulePageTools.Set;
-        Assert.Equal(set.Tools.Count + 1, core.Tools.Count);
+        Assert.Equal(set.Tools.Count + 2, core.Tools.Count);
         foreach (var tool in set.Tools)
         {
             var page = set.PageMethodOf(tool.Method)!;
