@@ -574,7 +574,13 @@ many devices. Every settings form uses the bundled action catalog (`Catalog/acti
   AXIS OS 10 appends; built-in schedules are never changed or deleted, a used schedule is deleted only together with its
   rules.
 - Roles: "show" (Operator, Viewer), "Change action rules" (`manage`, Operator yes), "Delete action rules" (`delete`,
-  Operator yes); every change, copy, delete and undo is audited.
+  Operator yes); every change, copy, delete, undo and report download is audited.
+- PDF report (**Generate PDF report**, Rules tab; "show", audited): the download `report`, made from the last read of the
+  chosen devices (no device is asked; "Read the devices first." without one); every rule that is on once, grouped like
+  "What it does", as boxes When / If / Then, the action's settings and its devices (name, address, serial number), then the
+  recipients and schedules those rules use. Never rules that are off, devices not read, or a password (only "Set" or
+  "Empty"). At most 500 rules and 10,000 device rows; the rest is counted. Same look as the other table PDFs
+  (`plugins/Shared/Pdf`). Tool `oadm_device_rules_report` (a file).
 - Device groups: one table per device scope; every device id of a request in the caller's devices or the whole request
   is refused (NOT_FOUND) before anything is read, saved or started; undo runs per group.
 - MCP ([mcp.md](mcp.md)): the read-only tool `oadm_device_rules_list` (the rules the editor read last for the caller's

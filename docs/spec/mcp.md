@@ -314,6 +314,8 @@ The page reads of the bundled plugins (read only, the page's own rights and devi
   caller's device scope: per rule name the devices that have it and run it (at most 30 names), then one row per device
   and rule (event, conditions, action, the device's recipient and schedule counts). Passwords are empty in the page's
   rows already and never named.
+- `oadm_device_rules_report` (Action Rule Editor, "show"; the device filter): the editor's PDF report of the chosen devices
+  or all, made from the last read, as a file (download `report`).
 - `oadm_device_triggers_list(search, problems)`, `oadm_device_triggers_devices(trigger_id, connection)` (Device triggers,
   "show"): the triggers of the caller's scope with their counts, and one trigger's devices with how OADM receives the
   event from each (the page's Get, so another scope's trigger answers like an unknown one).
@@ -501,7 +503,7 @@ built"; a backup only to an administrator, encrypted with its password, "Adminis
   and `oadm_snapshot_report_report_file(job_id)` (the report PDF of the caller's job, download `downloadReport`),
   `oadm_pki_certificate_file(id, format)` and `oadm_pki_ca_file(previous_id, format)` (PEM or DER of the certificate only,
   downloads `downloadCertificate`, `exportPublic`, `exportPrevious`; Administrator), `oadm_hardening_results_csv` (download
-  `resultsCsv`).
+  `resultsCsv`), `oadm_device_rules_report` (download `report`).
 - Every download over a link is audited "Downloaded file" as the caller ("MCP <key name>", or the user from the
   assistant), once (a source that audits itself, such as `TaskService.DownloadResult`, is not audited twice).
 

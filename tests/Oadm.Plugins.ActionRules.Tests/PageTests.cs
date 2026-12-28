@@ -111,6 +111,21 @@ internal sealed class PageContext(ActionRulesPlugin plugin, PluginEventHub hub, 
         return await plugin.InvokeAsync(method, payloadJson, ct);
     }
 
+    public async Task<PluginDownload> OpenDownloadAsync(string method, string? payloadJson, CancellationToken ct)
+    {
+        lock (Calls)
+        {
+            Calls.Add((method, payloadJson));
+        }
+
+        if (Gates.TryGetValue(method, out var gate))
+        {
+            await gate.Task.WaitAsync(ct);
+        }
+
+        return await plugin.OpenDownloadAsync(method, payloadJson, ct);
+    }
+
     public async IAsyncEnumerable<PluginEvent> WatchEventsAsync([EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var item in hub.WatchAsync(ActionRulesInfo.PluginId, ct))
@@ -163,6 +178,20 @@ internal sealed class AnsweringDialogs : IRuleDialogs
     {
         LastNewRule = form;
         return Task.FromResult(NewRule(form));
+    }
+
+    /// <summary>The save dialog's answer (false = cancelled) and what it was asked for and got.</summary>
+    public bool Save { get; set; } = true;
+
+    public string? SavedName { get; private set; }
+
+    public MemoryStream? Saved { get; private set; }
+
+    public Task<Stream?> SaveFileAsync(string title, string suggestedName)
+    {
+        SavedName = suggestedName;
+        Saved = Save ? new MemoryStream() : null;
+        return Task.FromResult<Stream?>(Saved);
     }
 }
 

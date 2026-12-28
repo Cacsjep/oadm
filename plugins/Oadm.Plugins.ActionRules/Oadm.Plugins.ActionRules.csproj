@@ -19,6 +19,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The PDF report of the rules: PDFsharp + MigraDoc 6 (MIT), the version of the Logs page export and License Plate Center. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" PrivateAssets="all" />
+    <!-- Transitive System.Security.Cryptography.Pkcs pinned to the patched version (as in License Plate Center). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Roboto (Apache-2.0) of the shared LogPdfFonts: the files of the Snapshot report plugin, under the names the resolver reads. -->
+    <EmbeddedResource Include="..\Oadm.Plugins.SnapshotReport\Fonts\*.ttf" Link="Report\Fonts\%(Filename)%(Extension)"
+                      LogicalName="Oadm.Server.Logging.Export.Fonts.%(Filename)%(Extension)" />
+    <!-- The fonts and page look of OADM's table PDFs, shared with License Plate Center. -->
+    <Compile Include="..\Shared\Pdf\*.cs" LinkBase="Common\Pdf" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The action catalog: labels, kinds and defaults of the action and recipient settings. -->
     <EmbeddedResource Include="Catalog\*.json" LogicalName="Oadm.Plugins.ActionRules.Catalog.%(Filename)%(Extension)" />

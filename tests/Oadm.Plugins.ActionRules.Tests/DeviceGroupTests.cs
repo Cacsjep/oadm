@@ -43,6 +43,7 @@ public sealed class DeviceGroupTests
             .Method(ActionRulesMethods.ScheduleDeploy, """{"deviceIds":["{device}"],"new":{"name":"Night","definition":"DTSTART:19700101T220000\nDTEND:19700102T060000\nRRULE:FREQ=DAILY"}}""")
             .Method(ActionRulesMethods.ScheduleDeploy, """{"deviceIds":["{inside}"],"sourceDeviceId":"{device}","sourceId":"1","sourceVersion":"a"}""")
             .Method(ActionRulesMethods.Build, """{"deviceIds":["{inside}","{device}"],"rule":{"name":"Door","enabled":true,"event":{"topic":"tns1:Device/tnsaxis:IO/VirtualInput","values":[]},"whileActive":false,"conditions":[],"timeoutSeconds":0,"template":"com.axis.action.fixed.notification.tcp","parameters":{}}}""")
+            .Download(ActionRulesMethods.Report, """{"deviceIds":["{inside}","{device}"]}""")
             .WithoutDevices(ActionRulesMethods.GetState, "the table of the caller's own group")
             .WithoutDevices(ActionRulesMethods.GetProgress, "the progress of the caller's own group")
             .WithoutDevices(ActionRulesMethods.Templates, "action and recipient templates by content id, no device data", """{"ids":["x"]}""")
