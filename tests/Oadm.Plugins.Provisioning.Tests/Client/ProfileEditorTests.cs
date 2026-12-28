@@ -41,7 +41,7 @@ public sealed class ProfileEditorTests
         Assert.Contains("VAPIX commands", editor.AddableKinds.Select(k => k.Name));
         Assert.DoesNotContain(editor.AddableKinds, k => k.Kind is NodeKind.AddToOadm or NodeKind.WaitForApproval or NodeKind.SetIp or NodeKind.NetworkSettings);
         var password = Assert.IsType<PasswordFieldViewModel>(Assert.Single(editor.Nodes[0].Fields));
-        Assert.Equal("root", Assert.Single(password.Credentials).UserName); // only the root entries
+        Assert.Equal(["root", "operator"], password.Credentials.Select(c => c.UserName));
         Assert.Equal(Samples.RootCredential, password.SelectedCredential?.Id);
         Assert.False(editor.Nodes[0].CanChangeContinueOnError);
         Assert.False(editor.Nodes[0].ContinueOnError);

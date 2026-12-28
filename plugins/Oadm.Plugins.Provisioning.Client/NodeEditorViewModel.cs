@@ -404,7 +404,7 @@ public static class NodeForms
             case NodeKind.SetPassword:
                 var password = node.Fields.OfType<PasswordFieldViewModel>().First();
                 return password.UseCredential
-                    ? password.SelectedCredential is null ? string.Empty : "root, from the credential list"
+                    ? password.SelectedCredential is null ? string.Empty : password.SelectedCredential.UserName + ", from the credential list"
                     : password.Password.Length > 0 ? "root, a new password" : string.Empty;
             case NodeKind.Network:
                 // A half typed pool ("192.168.15." of a new node) has no address line yet.

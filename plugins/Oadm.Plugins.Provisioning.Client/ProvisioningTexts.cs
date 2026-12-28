@@ -162,14 +162,14 @@ public static class ProvisioningTexts
     public const string Optional = "Optional";
 
     // Set password
-    public const string Password = "Root password";
+    public const string Password = "First password";
     public const string FromCredentials = "From the credential list";
     public const string TypePassword = "Type a password";
     public const string Credential = "Credential";
     public const string NewPassword = "New password";
     public const string ConfirmPassword = "Confirm password";
-    public const string ChooseCredential = "Choose a password of the user root.";
-    public const string NoRootCredential = "The credential list has no password of root.";
+    public const string ChooseCredential = "Choose a saved credential.";
+    public const string NoCredential = "The credential list is empty.";
     public const string EnterPassword = "Enter a password.";
     public const string PasswordRule = "1 to 64 printable ASCII characters.";
     public const string PassphraseTooLong = "The passphrase is too long.";
@@ -204,8 +204,8 @@ public static class ProvisioningTexts
 
     // ---- The "?" of every field of the profile editor (at most about 8 words, never the label again) ----
     public const string NameHelp = "Shown in the profile list";
-    public const string PasswordHelp = "Each new camera gets this root password";
-    public const string CredentialHelp = "A saved password of the user root";
+    public const string PasswordHelp = "Each new camera gets this first password";
+    public const string CredentialHelp = "Its user and password; typed is for root";
     public const string NewPasswordHelp = "Up to 64 letters, digits and symbols";
     public const string ConfirmHelp = "Type the same password again";
     public const string FirstAddressHelp = "The pool starts at this address";

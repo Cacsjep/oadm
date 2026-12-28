@@ -66,7 +66,7 @@ public static class NodeLook
     /// <summary>The line below the kind's name in the node list.</summary>
     public static string Description(NodeKind kind) => kind switch
     {
-        NodeKind.SetPassword => "The first root password",
+        NodeKind.SetPassword => "The first user and password",
         NodeKind.UpgradeOnline => "The newest AXIS OS from axis.com",
         NodeKind.UpgradeFiles => "AXIS OS from your files, per model",
         NodeKind.Network => "Address, DNS servers and search domain",

@@ -244,7 +244,7 @@ internal static class Samples
     /// <summary>Three root entries, told apart only by when they were added (the eye's tests and screenshot).</summary>
     public static readonly IReadOnlyList<DeviceCredentialName> ThreeRoots =
     [
-        .. Credentials,
+        .. Credentials.Where(c => c.UserName == "root"),
         new(SecondRoot, "root", new DateTimeOffset(2026, 11, 3, 16, 40, 0, TimeSpan.Zero)),
         new(ThirdRoot, "root", new DateTimeOffset(2026, 11, 18, 8, 5, 0, TimeSpan.Zero)),
     ];

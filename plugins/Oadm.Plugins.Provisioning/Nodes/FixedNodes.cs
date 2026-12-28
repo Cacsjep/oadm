@@ -47,9 +47,9 @@ public sealed class SetPasswordNode : IProvisioningNode
                 return DeviceFirstSetupTexts.CredentialGone;
             }
 
-            if (!string.Equals(user, "root", StringComparison.Ordinal))
+            if (!DeviceFirstUser.IsValidUserName(user))
             {
-                return "Choose a password of the user root.";
+                return DeviceFirstUser.UserNameRule;
             }
         }
 
