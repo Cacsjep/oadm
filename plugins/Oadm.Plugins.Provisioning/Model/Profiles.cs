@@ -59,6 +59,9 @@ public enum NodeKind
 
     /// <summary>Restart: restarts the device and waits until it answers again (Schedules only, never offered in a profile).</summary>
     Restart = 16,
+
+    /// <summary>Save snapshots: a Schedules action only, never offered in a profile (docs/spec/schedules.md "Save snapshots").</summary>
+    Snapshots = 17,
 }
 
 /// <summary>One node of a profile: its kind, its settings (the kind's own record as JSON) and whether the flow goes on after an error.</summary>

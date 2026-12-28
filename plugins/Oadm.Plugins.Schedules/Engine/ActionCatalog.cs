@@ -28,6 +28,7 @@ public sealed class ActionCatalog
             new UpgradeFilesNode(),
             new ConfigurationNode(),
             new RestartNode(),
+            new SnapshotsNode(),
             new CertificateNode(),
             new Dot1xNode(),
             new VapixCommandsNode(commands),
@@ -76,12 +77,16 @@ public sealed class ActionCatalog
             NodeKind.UpgradeOnline or NodeKind.UpgradeFiles => Upgrade,
             NodeKind.Configuration => Configure,
             NodeKind.Restart => Restart,
+            NodeKind.Snapshots => Manage, // no task right: it needs an administrator (NeedsAdministrator)
             NodeKind.Certificate => NodeSettings.Read<CertificateSettings>(action.Settings)?.Mode == CertificateMode.Est ? Est : Https,
             NodeKind.Dot1x => Dot1x,
             NodeKind.VapixCommands => Commands,
             _ => null,
         };
     }
+
+    /// <summary>Whether an action needs an administrator: Save snapshots writes to a folder of the server.</summary>
+    public static bool NeedsAdministrator(IEnumerable<FlowNode> actions) => actions.Any(a => a?.Kind == NodeKind.Snapshots);
 
     /// <summary>The first right of <paramref name="actions"/> (and of the plugin's "manage") <paramref name="caller"/> lacks; null when it has all.</summary>
     public static ActionRight? Missing(ICallContext caller, IEnumerable<FlowNode> actions)

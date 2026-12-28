@@ -108,6 +108,9 @@ public sealed class FakeCallContext : ICallContext
     public IReadOnlySet<string>? Permissions { get; set; }
 
     /// <inheritdoc />
+    /// <summary>The caller has the Administrator role; set it for what only an administrator may do.</summary>
+    public bool IsAdministrator { get; set; }
+
     public bool HasAllDevices => _group is null;
 
     /// <summary>The group names "This server" (<see cref="CoversRoute"/>); false by default.</summary>

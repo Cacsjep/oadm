@@ -38,6 +38,7 @@
     <Compile Include="..\Oadm.Plugins.Pki\Device\DeviceSoap.cs" Link="Readers\Pki\DeviceSoap.cs" />
     <!-- Snapshot report: the short error texts ("Unauthorized - HTTP 401", "Timeout after 15 s") and the refused statuses. -->
     <Compile Include="..\Oadm.Plugins.SnapshotReport\SnapshotRequests.cs" Link="Readers\SnapshotReport\SnapshotRequests.cs" />
+    <Compile Include="..\Shared\CameraPicture.cs" Link="Common\CameraPicture.cs" />
     <Compile Include="..\Oadm.Plugins.SnapshotReport\Shared\SnapshotReportModels.cs" Link="Readers\SnapshotReport\SnapshotReportModels.cs" />
     <Compile Include="..\Shared\CachedApiCheck.cs" Link="Common\CachedApiCheck.cs" />
     <!-- OwnerScope.HasNoDevices: a user without devices gets no shared scan. -->

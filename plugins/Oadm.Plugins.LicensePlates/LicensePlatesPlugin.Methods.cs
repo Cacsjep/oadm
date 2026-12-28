@@ -953,47 +953,12 @@ public sealed partial class LicensePlatesPlugin
             errors["maxGigabytes"] = "Enter 1 to 100,000 GB.";
         }
 
-        if (!string.IsNullOrWhiteSpace(settings.Folder) && FolderProblem(settings.Folder.Trim()) is { } folder)
+        if (!string.IsNullOrWhiteSpace(settings.Folder) && PluginFolder.Problem(settings.Folder.Trim(), _ctx?.DataDirectory) is { } folder)
         {
             errors["folder"] = folder;
         }
 
         return errors;
-    }
-
-    /// <summary>Why a folder cannot hold the log, without touching it; null when it may (the host's checks and the write test follow).</summary>
-    internal string? FolderProblem(string folder)
-    {
-        if (!Path.IsPathFullyQualified(folder))
-        {
-            return "Choose a folder on the server.";
-        }
-
-        var full = Path.GetFullPath(folder);
-        if (_ctx?.DataDirectory is { } data && Path.GetDirectoryName(Path.GetFullPath(data).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) is { } pluginData
-            && (full + Path.DirectorySeparatorChar).StartsWith(pluginData + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            return "Choose a folder outside the plugins' data of OADM: that is part of every backup.";
-        }
-
-        // Save never creates a folder: new folders only through the picker's New folder (decision 2026-11-27).
-        return Directory.Exists(full) ? null : LicensePlateTexts.FolderMissing;
-    }
-
-    /// <summary>Whether OADM can write to a folder that passed every check: a file written and deleted again.</summary>
-    internal static string? WriteProblem(string full)
-    {
-        try
-        {
-            var probe = Path.Combine(full, ".oadm-write-test-" + Guid.NewGuid().ToString("N"));
-            File.WriteAllBytes(probe, [1]);
-            File.Delete(probe);
-            return null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        {
-            return "OADM cannot write to this folder.";
-        }
     }
 
     internal async Task<SaveSettingsReply> SaveSettingsAsync(LicensePlateSettings incoming, CancellationToken ct)
@@ -1010,7 +975,7 @@ public sealed partial class LicensePlatesPlugin
             {
                 errors["folder"] = problem;
             }
-            else if (WriteProblem(full) is { } write)
+            else if (PluginFolder.WriteProblem(full) is { } write)
             {
                 errors["folder"] = write;
             }

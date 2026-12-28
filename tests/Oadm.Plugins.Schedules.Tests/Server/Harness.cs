@@ -57,6 +57,8 @@ internal sealed class TestCall(ICallContext inner, IReadOnlySet<string>? permiss
 
     public bool Has(string permission) => permissions is null || permissions.Contains(permission);
 
+    public bool IsAdministrator => inner.IsAdministrator;
+
     public bool HasAllDevices => inner.HasAllDevices;
 
     public IDeviceRepository Devices => inner.Devices;

@@ -127,6 +127,8 @@ internal sealed class HostCallContext : ICallContext
     /// <summary>Developer Mode with the caller's MyAxis sign-in; null for packages that are not bundled.</summary>
     public IAxisDeveloperMode? AxisDeveloperMode { get; init; }
 
+    public bool IsAdministrator => Caller.Caller.IsAdmin;
+
     public bool Has(string permission) => Caller.Caller.Has(permission);
 
     public Task RequireCurrentDeviceAccessAsync(string permission, Guid deviceId, CancellationToken ct) =>
