@@ -3,8 +3,11 @@ using Avalonia.VisualTree;
 
 using Microsoft.Extensions.Time.Testing;
 
+using Oadm.Plugins.Provisioning.Client;
 using Oadm.Plugins.Provisioning.Model;
+using Oadm.Plugins.Provisioning.Nodes;
 using Oadm.Plugins.Schedules.Client;
+using Oadm.Plugins.Schedules.Engine;
 using Oadm.Sdk.Client.Controls;
 
 namespace Oadm.Plugins.Schedules.Tests.Client;
@@ -140,6 +143,48 @@ public sealed class ScreenshotTests
             var rows = grid.GetVisualDescendants().OfType<DataGridRow>().Count();
             Assert.InRange(rows, 1, 100); // virtualized
             page.Deactivate();
+            window.Close();
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Save_snapshots_renders_its_folder_field_and_its_refusal()
+    {
+        var suffix = Headless.Appearance;
+        await Headless.Session.Dispatch(async () =>
+        {
+            var ctx = Samples.Context(s => Samples.Check(s) with
+            {
+                ActionErrors = s.Actions.Where(a => a.Kind == NodeKind.Snapshots && NodeSettings.Read<SnapshotsSettings>(a.Settings)?.Folder == @"D:\Taken")
+                    .ToDictionary(a => a.Id, _ => SchedulesInfo.SnapshotsFolderTaken),
+            });
+            var editor = new ScheduleEditorViewModel(ctx, null, new FakeTimeProvider(Samples.Now));
+            var window = new ScheduleEditorWindow();
+            Oadm.Client.App.ApplyCrispText(window);
+            window.Attach(editor);
+            window.Show();
+            await editor.LoadAsync();
+            editor.Name = "Morning pictures";
+            await editor.SettleAsync();
+            editor.NextCommand.Execute(null);
+            editor.SetChoice(DeviceChoice.Devices([], ["Site A"]));
+            await editor.SettleAsync();
+            editor.NextCommand.Execute(null);
+            editor.NextCommand.Execute(null);
+            var node = editor.AddAfter(-1, Samples.Kinds.Single(k => k.Kind == NodeKind.Snapshots))!;
+            node.Field<FolderFieldViewModel>("folder").Folder = @"D:\Pictures";
+            await editor.SettleAsync();
+            editor.FitView();
+            Headless.Pump();
+            Assert.Single(VisibleTexts(window, SchedulesTexts.SnapshotsNote));
+            Headless.Capture(window, $"schedules-wizard-4-then-snapshots-{suffix}.png");
+
+            node.Field<FolderFieldViewModel>("folder").Folder = @"D:\Taken";
+            await editor.SettleAsync();
+            Headless.Pump();
+            Assert.NotEmpty(VisibleTexts(window, SchedulesInfo.SnapshotsFolderTaken));
+            Headless.Capture(window, $"schedules-wizard-4-then-snapshots-error-{suffix}.png");
             window.Close();
             return true;
         }, CancellationToken.None);
