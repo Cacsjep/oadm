@@ -204,7 +204,7 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
     }
 
     /// <summary>A saved credential's account: the server starts the Users task with the stored password, the node waits for it.</summary>
-    private async Task<TaskOutcome?> AddSavedAsync(NodeRun run, Guid deviceId, DeviceCredentialName entry, UserAccount account, CancellationToken ct)
+    private static async Task<TaskOutcome?> AddSavedAsync(NodeRun run, Guid deviceId, DeviceCredentialName entry, UserAccount account, CancellationToken ct)
     {
         IReadOnlyList<Guid> ids;
         try
