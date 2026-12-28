@@ -1638,6 +1638,7 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
             Id = Guid.NewGuid().ToString(),
             UserName = userName,
             Created = Timestamp.FromDateTime(DateTime.UtcNow),
+            TooWeakForAxisOs13 = Oadm.Contracts.Devices.PasswordRules.IsTooWeakForAxisOs13(password),
         };
         _credentials.Add(entry);
         _credentialPasswords[entry.Id] = password;
