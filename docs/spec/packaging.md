@@ -275,7 +275,8 @@ Plugin SDK packaging: `docs/spec/plugins.md` "Loading and packaging" and `websit
   exception is the maintainer's decision. NuGet packages are seen only as the projects name them; vulnerable ones,
   also indirect ones, already fail every build (NuGet audit of all packages, warnings are errors).
 - Vulnerable transitive npm packages of the website are pinned with `overrides` entries in `website/package.json`
-  (postcss-selector-parser 7.1.6; katex 0.18.9 under mermaid 11) until their parents update; npm versions are pinned
+  (postcss-selector-parser 7.1.8; css-select 7.0.0 with domutils 4.1.2 under svgo; es-toolkit 1.54.0 and katex 0.18.9
+  under mermaid 11) until their parents update; npm versions are pinned
   exactly.
 - Dependabot alerts and security updates, private vulnerability reporting and secret scanning with push protection are
   on; `SECURITY.md` says how to report.
