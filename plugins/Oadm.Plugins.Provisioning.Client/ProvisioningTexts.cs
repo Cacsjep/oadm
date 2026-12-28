@@ -74,6 +74,11 @@ public static class ProvisioningTexts
     public const string LatestActive = "Newest of the active track";
     public const string OnlyIfOlder = "Only if older than";
     public const string MyAxisHint = "Downloads from axis.com with the MyAxis sign-in of who turned provisioning on.";
+    /// <summary>Save snapshots (Schedules).</summary>
+    public const string Folder = "Folder on the server";
+
+    public const string FolderHeading = "Folder for the snapshots";
+
     public const string OsFiles = "AXIS OS files";
     public const string ChooseOsFiles = "Choose the AXIS OS files.";
     public const string OsFilesHint = "Each camera gets the file for its model. A file older than the camera's AXIS OS is never installed.";

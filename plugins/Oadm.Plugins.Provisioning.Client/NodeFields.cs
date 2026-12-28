@@ -16,6 +16,7 @@ using Oadm.Sdk.Certificates;
 using Oadm.Sdk.Client;
 using Oadm.Sdk.Client.Validation;
 using Oadm.Sdk.Devices;
+using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.Provisioning.Client;
 
@@ -162,6 +163,33 @@ public sealed partial class TextFieldViewModel : NodeFieldViewModel
 }
 
 /// <summary>A list typed with commas ("10.0.0.1, 10.0.0.2"): the value is a JSON array; empty: left out.</summary>
+/// <summary>A folder on the server (Save snapshots), chosen with the server folder picker.</summary>
+public sealed partial class FolderFieldViewModel : NodeFieldViewModel
+{
+    public FolderFieldViewModel(string key, string label, string? folder, IServerFolders? folders, bool readOnly = false)
+        : base(key, label)
+    {
+        Folders = folders;
+        CanChange = !readOnly;
+        Folder = folder ?? string.Empty;
+        Rule(nameof(Folder), () => string.IsNullOrWhiteSpace(Folder) ? ServerFolderTexts.ChooseFolder : null);
+        Ready();
+    }
+
+    [ObservableProperty]
+    public partial string? Folder { get; set; }
+
+    /// <summary>The server's folders for Choose folder.</summary>
+    public IServerFolders? Folders { get; }
+
+    public bool CanChange { get; }
+
+    public override JsonNode? Value => Folder?.Trim() is { Length: > 0 } folder ? JsonValue.Create(folder) : null;
+
+    /// <summary>The server's refusal of the folder, below the field until the folder is changed; null clears it.</summary>
+    public void SetServerError(string? error) => Validation.SetServerError(nameof(Folder), error);
+}
+
 public sealed partial class ListFieldViewModel : NodeFieldViewModel
 {
     private readonly Func<string, string?>? _itemRule;
@@ -547,6 +575,12 @@ public interface INodeFormServices
 
     /// <summary>Lets the user choose files, uploads and keeps them for the profile (<c>storeFile</c>); empty when closed.</summary>
     Task<IReadOnlyList<StoredFile>> ChooseFilesAsync(string title, bool multiple, IReadOnlyList<string> patterns);
+
+    /// <summary>The server's folders for a folder field (Schedules' Save snapshots); null: the folder can only be typed.</summary>
+    IServerFolders? ServerFolders => null;
+
+    /// <summary>A folder field only shows its folder: choosing a folder of the server is an administrator's.</summary>
+    bool FoldersReadOnly => false;
 
     /// <summary>The text of a configuration file kept for a node (<c>readConfigFile</c>), for the file preview.</summary>
     Task<string> ReadConfigFileAsync(Guid fileId, CancellationToken ct) => throw new NotSupportedException("This editor cannot read kept files.");

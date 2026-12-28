@@ -33,6 +33,12 @@
             <TextBox Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" />
           </ui:FormField>
         </DataTemplate>
+        <DataTemplate x:DataType="vm:FolderFieldViewModel">
+          <ui:FormField Classes="wide" LabelAbove="True" Label="{Binding Label}" Help="{Binding Help}" IsVisible="{Binding IsShown}">
+            <ui:ServerFolderPicker Path="{Binding Folder}" Folders="{Binding Folders}" IsEnabled="{Binding CanChange}"
+                                   Heading="{x:Static vm:ProvisioningTexts.FolderHeading}" />
+          </ui:FormField>
+        </DataTemplate>
         <DataTemplate x:DataType="vm:ListFieldViewModel">
           <ui:FormField Classes="wide" LabelAbove="True" Label="{Binding Label}" Hint="{Binding Hint}" Help="{Binding Help}" IsVisible="{Binding IsShown}">
             <TextBox Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" />
