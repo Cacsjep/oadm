@@ -83,6 +83,9 @@ message CredentialEntry {
   string id = 1;
   string user_name = 2;
   google.protobuf.Timestamp created = 3;
+  // The stored password meets neither of the AXIS OS 13 password profiles (PasswordRules.IsTooWeakForAxisOs13),
+  // decided on the server; the password itself stays there.
+  bool too_weak_for_axis_os_13 = 4;
 }
 
 message CredentialList { repeated CredentialEntry entries = 1; }

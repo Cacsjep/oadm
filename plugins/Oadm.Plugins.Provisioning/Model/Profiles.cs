@@ -189,8 +189,11 @@ public enum CameraRole
     Administrator = 2,
 }
 
-/// <summary>One account of Users: name, role, PTZ control and its typed password (<c>secretId</c> in the vault).</summary>
-public sealed record UserAccount(string? Name = null, CameraRole Role = CameraRole.Viewer, bool Ptz = false, Guid? SecretId = null);
+/// <summary>
+/// One account of Users: role, PTZ control and either a typed name and password (<c>secretId</c> in the vault) or a saved
+/// credential (<c>credentialId</c>), which gives both; then name and secretId are not used.
+/// </summary>
+public sealed record UserAccount(string? Name = null, CameraRole Role = CameraRole.Viewer, bool Ptz = false, Guid? SecretId = null, Guid? CredentialId = null);
 
 /// <summary>Settings of Users: the accounts to add.</summary>
 public sealed record UsersSettings(IReadOnlyList<UserAccount>? Accounts = null);

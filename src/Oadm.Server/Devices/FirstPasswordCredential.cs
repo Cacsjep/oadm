@@ -9,10 +9,11 @@ using Oadm.Server.Common;
 namespace Oadm.Server.Devices;
 
 /// <summary>
-/// The first root password from an entry of the credential list (the credential choice of the add page's first password
-/// editor and of the context menu's Set password): the server reads the stored password itself, so it never reaches the
-/// client. The credential list's rule applies (Administrator only); the entry must be root's and its password must fit a
-/// first password.
+/// The first user and password from an entry of the credential list (the credential choice of the add page's first
+/// password editor and of the context menu's Set password): the server reads the stored password itself, so it never
+/// reaches the client. The credential list's rule applies (Administrator only); the entry's user name must be a camera
+/// user name and its password must fit a first password. Whether the camera takes a user other than root is checked at the
+/// camera before the write.
 /// </summary>
 internal static class FirstPasswordCredential
 {
@@ -25,10 +26,10 @@ internal static class FirstPasswordCredential
     /// <summary>A request with a typed password and a credential at once.</summary>
     public const string Both = "Type a password or choose one of the credential list, not both.";
 
-    /// <summary>The stored password of the entry <paramref name="credentialId"/>, checked as a first password.</summary>
-    /// <exception cref="RpcException">PERMISSION_DENIED not an Administrator, NOT_FOUND unknown entry, INVALID_ARGUMENT another
-    /// user than root or a password that does not fit.</exception>
-    public static async Task<string> PasswordAsync(CredentialListStore? list, string credentialId, ServerCallContext context)
+    /// <summary>The user and stored password of the entry <paramref name="credentialId"/>, checked as a first password.</summary>
+    /// <exception cref="RpcException">PERMISSION_DENIED not an Administrator, NOT_FOUND unknown entry, INVALID_ARGUMENT a user
+    /// name or a password that does not fit.</exception>
+    public static async Task<(string UserName, string Password)> PasswordAsync(CredentialListStore? list, string credentialId, ServerCallContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (!AuthInterceptor.CallerOf(context).IsAdmin)
@@ -46,7 +47,7 @@ internal static class FirstPasswordCredential
             : FirstPasswordEntry.Gone;
         return entry.Problem switch
         {
-            FirstPasswordProblem.None => entry.Password!,
+            FirstPasswordProblem.None => (entry.UserName!, entry.Password!),
             FirstPasswordProblem.Gone => throw GrpcGuard.NotFound(entry.Message!),
             _ => throw GrpcGuard.InvalidArgument(entry.Message!),
         };
@@ -54,7 +55,7 @@ internal static class FirstPasswordCredential
 
     /// <summary>
     /// The one check of a first password from the credential list (the gRPC services above and the core plugins'
-    /// <c>IDeviceAutoAdd.SetFirstPasswordAsync</c>): the entry exists, is root's, and its password fits a first password.
+    /// <c>IDeviceAutoAdd.SetFirstPasswordAsync</c>): the entry exists, its user name and password fit a first user.
     /// The caller checks who may use the list.
     /// </summary>
     public static async Task<FirstPasswordEntry> ReadAsync(CredentialListStore list, Guid credentialId, CancellationToken ct)
@@ -65,9 +66,9 @@ internal static class FirstPasswordCredential
             return FirstPasswordEntry.Gone;
         }
 
-        if (!string.Equals(entry.UserName, "root", StringComparison.Ordinal))
+        if (!DeviceFirstUser.IsValidUserName(entry.UserName))
         {
-            return new FirstPasswordEntry(null, FirstPasswordProblem.NotRoot, DeviceFirstSetupTexts.RootOnly);
+            return new FirstPasswordEntry(null, FirstPasswordProblem.BadUserName, DeviceFirstUser.UserNameRule);
         }
 
         try
@@ -79,7 +80,7 @@ internal static class FirstPasswordCredential
             return new FirstPasswordEntry(null, FirstPasswordProblem.DoesNotFit, DoesNotFit);
         }
 
-        return new FirstPasswordEntry(entry.Password, FirstPasswordProblem.None, null);
+        return new FirstPasswordEntry(entry.Password, FirstPasswordProblem.None, null) { UserName = entry.UserName };
     }
 }
 
@@ -91,8 +92,8 @@ internal enum FirstPasswordProblem
     /// <summary>The entry is no longer in the credential list.</summary>
     Gone,
 
-    /// <summary>The entry is another user's than root's.</summary>
-    NotRoot,
+    /// <summary>The entry's user name cannot be a camera account.</summary>
+    BadUserName,
 
     /// <summary>The stored password does not fit a first password.</summary>
     DoesNotFit,
@@ -101,5 +102,8 @@ internal enum FirstPasswordProblem
 /// <summary>The stored password of a credential list entry checked as a first password, or the problem and its text.</summary>
 internal sealed record FirstPasswordEntry(string? Password, FirstPasswordProblem Problem, string? Message)
 {
+    /// <summary>The entry's user; set with the password.</summary>
+    public string? UserName { get; init; }
+
     public static FirstPasswordEntry Gone { get; } = new(null, FirstPasswordProblem.Gone, DeviceFirstSetupTexts.CredentialGone);
 }

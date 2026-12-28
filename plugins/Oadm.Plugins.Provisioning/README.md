@@ -59,12 +59,12 @@ pane (stage 2). The Add devices page's Ready for provisioning is the host's (it 
 
 | Node | How | Results |
 |---|---|---|
-| Set password (fixed, first, always stops) | `IDeviceAutoAdd.SetFirstPasswordAsync` with a credential list entry of root: the add page's and the context menu's path, serial and "no password yet" checked right before writing; the device keeps the password as its login. Then it waits until OADM read the camera (status Ok, API list; 2 minutes) | "Password set.", Warning "Password set. OADM has not read the camera yet; the next steps may fail.", or the camera's refusal |
+| Set password (fixed, first, always stops) | `IDeviceAutoAdd.SetFirstPasswordAsync` with a credential list entry (its user and password): the add page's and the context menu's path, serial and "no password yet" checked right before writing; the device keeps the password as its login. Then it waits until OADM read the camera (status Ok, API list; 2 minutes) | "Password set.", Warning "Password set. OADM has not read the camera yet; the next steps may fail.", or the camera's refusal |
 | Network | DNS servers and search domain first with Network settings (`oadm.network`; none: the camera keeps its domains), then the address with "Assign IP address" (`oadm.network.assign-ip`, static, the same DNS servers, domains kept): the next free address of the pool, taken under a lock (`TakeAddressAsync`); Keep writes no address; never the host name. A failed DNS write writes no address | "192.168.15.12 is in use, 192.168.15.13 assigned. DNS 10.0.0.1, search domain site.local.", "192.168.15.20 assigned." (its current address, written as a fixed one), "No free address left in the pool.", on failure both addresses |
 | Upgrade AXIS OS online | Upgrade AXIS OS (`oadm.firmware`) with `"latest":{"target"}` (own track, latest LTS, latest active; the task picks the version on axis.com for the camera's model), started with the tasks of the administrator who turned provisioning on (`INodeHost.StarterTasks`: their MyAxis sign-in, kept after Off; null after a restart). Only if older than: the device's version first, no task | "AXIS OS from axis.com installed.", "Already 12.6.95.", Error "Sign in to MyAxis." (no or expired sign-in), "Turn provisioning off and on again: ..." |
 | Upgrade AXIS OS from files | Upgrade AXIS OS with every file of the node as an upload (`files`), the task takes the file whose product is the camera's model; never a downgrade (`allowDowngrade` false: the task refuses an older file before any write, the node maps that refusal to Success) | "AXIS OS 12.6.95 installed.", "Already 12.6.95." (same or newer AXIS OS on the camera), Warning "No file for this model.", Error "The file is no longer on the server. Choose it again." |
 | Configuration | Configure devices (`ConfigureIds.Configure`, `oadm.device-config.configure`) with the payload of the kept `.cfg` (Create configuration file or ADM; the only source) for the ticked areas Parameters, Action rules (with their own schedules), Stream profiles: `AdmConfigApply.ForEveryDevice`, the dialog's payload for every setting of the file on several devices without the dangerous right (no address, per-device name, identity or connection parameter, no empty password). A file that is gone, no `.cfg`, not readable or refused by the payload check is an Error before any task. Any AXIS OS with `param.cgi`, any model: the task checks each value against the camera's own parameters | "Parameters, action rules and stream profiles applied.", Warning with the task's list of skipped values, Error with the task's text |
-| Users | One Users task (`oadm.users`, mode add) per account, the password from the vault in the payload; the task protects OADM's account | "Added op1 and view1.", Warning or Error per account ("op1: ...") |
+| Users | One Users task (`oadm.users`, mode add) per account: typed with the password from the vault in the payload, or a saved credential started by the server (`AddUserFromCredentialAsync`); the task protects OADM's account | "Added op1 and view1.", Warning or Error per account ("op1: ...") |
 | Certificate | PKI's "Enable HTTPS" (`oadm.pki.https-enable`) with the chosen HTTPS certificate policy (`IIssuingPolicies` of PKI: chosen, and still in PKI, else an error), or "Set up EST" (`oadm.est.setup`); the clock is never confirmed (a clock that is behind refuses) | "Certificate installed, HTTPS on.", "EST enrollment set up.", Error with the task's reason |
 | 802.1X | PKI's "Enable IEEE 802.1X" (`oadm.pki.dot1x-enable`) with the chosen IEEE 802.1X certificate policy (checked like Certificate's) | "802.1X on." or the task's message |
 | SD card | Edge storage's task (`oadm.edge-storage.task`): `encryptionOn` with the passphrase from the vault (formats too) or `format`, then `retention` with the days | "SD card encrypted and formatted, recordings kept 30 days.", Not needed "no SD card." (the first task's "No SD card"), Error with the task's text |
@@ -73,9 +73,9 @@ pane (stage 2). The Add devices page's Ready for provisioning is the host's (it 
 
 
 **Set password secrets.** The profile never holds a password. A typed password (`saveProfile` with `password`, the tool's
-secret) is added to the credential list as root (`IDeviceAutoAdd.AddCredentialAsync`, encrypted with the master key) and
+secret) is added to the credential list as root (a typed password is root's) (`IDeviceAutoAdd.AddCredentialAsync`, encrypted with the master key) and
 the node keeps the entry's id. It is never logged, audited or sent back. The editor's credential choice shows when
-each root entry was added (`DeviceCredentialName.Added`). Its eye (Administrators only) shows the chosen entry's stored
+each entry was added (`DeviceCredentialName.Added`). Its eye (Administrators only) shows the chosen entry's stored
 password through the host (`ICorePluginClientContext.RevealCredentialAsync`, the Credentials page's call, audited by the
 server); `PasswordFieldViewModel` keeps it only while shown and forgets it on the second click, another choice and when
 the editor closes. It never reaches the server part.
@@ -86,7 +86,12 @@ the editor closes. It never reaches the server part.
 runs, a file goes to its task as a system upload (`ctx.Uploads`, SDK 0.15.0), added again when the server deleted the
 last one after a day. What nothing names is deleted a day after it was stored (`PruneAsync` at start, save and delete):
 neither a stored profile nor the snapshot of a run that did not end well (a queued or running task, a run Run again
-starts; `WithProfilesInUseAsync`, under the snapshot lock). The server part never reads a password of the credential list, so Users and SD card take typed ones only.
+starts; `WithProfilesInUseAsync`, under the snapshot lock). The server part never reads a password of the credential list: a saved credential's user is added by the server itself
+(`IDeviceAutoAdd.AddUserFromCredentialAsync`); SD card takes a typed passphrase only.
+
+**Too weak for AXIS OS 13.** The Set password and Users checks warn once per node (`ProfileCheckContext.WeakCredentials`
+from `DeviceCredentialName.TooWeakForAxisOs13`, `WeakSecrets` for typed Users passwords with the rule of
+`PasswordRules`, whose source is linked into this plugin as an internal class).
 
 **Network addresses.** Under one lock per server: the camera's own reservation when it is in the pool, else its current
 address when that is in the pool, else the first address of the pool that is not reserved for another camera, no other

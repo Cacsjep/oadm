@@ -443,7 +443,7 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
         }
     }
 
-    private sealed class GuardedAutoAdd(PluginCallGuard guard, IDeviceAutoAdd inner, bool mayRemove) : IDeviceAutoAdd
+    private sealed class GuardedAutoAdd(PluginCallGuard guard, IDeviceAutoAdd inner, bool mayRemove /* the package ships with OADM */) : IDeviceAutoAdd
     {
         public Task<DeviceAutoAddOutcome> AddAsync(string address, string expectedSerial, string source, CancellationToken ct)
         {
@@ -473,6 +473,18 @@ internal sealed partial class PluginCallGuard(string pluginId, ILogger logger)
         {
             guard.Check("AutoAdd");
             return inner.AddWithLoginAsync(address, expectedSerial, credentialId, tags, source, ct);
+        }
+
+        public Task<IReadOnlyList<Guid>> AddUserFromCredentialAsync(Guid deviceId, Guid credentialId, string role, bool ptz, string owner, CancellationToken ct)
+        {
+            guard.Check("AutoAdd");
+            if (!mayRemove)
+            {
+                // A stored password leaves the credential list: only for the packages that ship with OADM (Provisioning).
+                throw new NotSupportedException("Only plugins that ship with OADM use saved credentials for users.");
+            }
+
+            return inner.AddUserFromCredentialAsync(deviceId, credentialId, role, ptz, owner, ct);
         }
 
         public Task<IReadOnlyList<DeviceCredentialName>> ListCredentialsAsync(CancellationToken ct)

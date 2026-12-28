@@ -234,8 +234,11 @@ internal static class Samples
         new(Guid.Parse("3c3c3c3c-0003-4c2d-9e8f-0a1b2c3d4e5f"), "Switch ports", IssuingPolicyUse.Dot1x),
     ];
 
+    /// <summary>The saved credential that is too weak for AXIS OS 13.</summary>
+    public static readonly Guid OperatorCredential = Guid.Parse("0d0d0d0d-3333-4c2d-9e8f-0a1b2c3d4e5f");
+
     public static readonly IReadOnlyList<DeviceCredentialName> Credentials =
-        [new(RootCredential, "root", new DateTimeOffset(2026, 10, 2, 9, 15, 0, TimeSpan.Zero)), new(Guid.Parse("0d0d0d0d-3333-4c2d-9e8f-0a1b2c3d4e5f"), "operator")];
+        [new(RootCredential, "root", new DateTimeOffset(2026, 10, 2, 9, 15, 0, TimeSpan.Zero)), new(OperatorCredential, "operator")];
 
     public static readonly Guid SecondRoot = Guid.Parse("0e0e0e0e-4444-4c2d-9e8f-0a1b2c3d4e5f");
 
@@ -244,7 +247,7 @@ internal static class Samples
     /// <summary>Three root entries, told apart only by when they were added (the eye's tests and screenshot).</summary>
     public static readonly IReadOnlyList<DeviceCredentialName> ThreeRoots =
     [
-        .. Credentials,
+        .. Credentials.Where(c => c.UserName == "root"),
         new(SecondRoot, "root", new DateTimeOffset(2026, 11, 3, 16, 40, 0, TimeSpan.Zero)),
         new(ThirdRoot, "root", new DateTimeOffset(2026, 11, 18, 8, 5, 0, TimeSpan.Zero)),
     ];
@@ -391,7 +394,11 @@ internal static class Samples
 
     /// <summary>The server's own check, with the sample credential list and DHCP server.</summary>
     public static ProfileCheckResult Check(Profile profile) =>
-        ProfileCheck.Check(profile, Registry, new ProfileCheckContext(Credentials.ToDictionary(c => c.Id, c => c.UserName), Dhcp()) { Policies = Policies });
+        ProfileCheck.Check(profile, Registry, new ProfileCheckContext(Credentials.ToDictionary(c => c.Id, c => c.UserName), Dhcp())
+        {
+            Policies = Policies,
+            WeakCredentials = new HashSet<Guid> { OperatorCredential },
+        });
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Json);
 }

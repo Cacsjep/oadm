@@ -75,24 +75,42 @@ public sealed class DeviceFirstSetupTests
     }
 
     [Fact]
-    public async Task OnlyACredentialOfRootSetsTheFirstPassword()
+    public async Task OnlyACameraUserNameSetsTheFirstPassword()
     {
         var network = new FakeAxisNetwork();
         network.Add("10.9.2.5", FakeSerials.Make(5), password: null);
         var (host, autoAdd, _) = await StartAsync(network);
         await using var _ = host;
-        var operatorEntry = await autoAdd.AddCredentialAsync("operator", "op-Pass-1", CancellationToken.None);
+        var operatorEntry = await autoAdd.AddCredentialAsync("john.doe", "op-Pass-1", CancellationToken.None);
 
         var refused = await autoAdd.SetFirstPasswordAsync("10.9.2.5", FakeSerials.Make(5), operatorEntry.Id, "Provisioning", CancellationToken.None);
 
         Assert.False(refused.Ok);
-        Assert.Equal(DeviceFirstSetupTexts.RootOnly, refused.Message);
+        Assert.Equal(DeviceFirstUser.UserNameRule, refused.Message);
         Assert.Equal(0, network["10.9.2.5"].PwdgrpCalls);
-        var listed = Assert.Single(await autoAdd.ListCredentialsAsync(CancellationToken.None), c => c.UserName == "operator");
+        var listed = Assert.Single(await autoAdd.ListCredentialsAsync(CancellationToken.None), c => c.UserName == "john.doe");
         Assert.Equal(operatorEntry.Id, listed.Id); // the ids of SettingsService.RevealCredential
         Assert.NotNull(listed.Added); // tells equal user names apart
         Assert.Equal(TimeSpan.Zero, listed.Added.Value.Offset);
         Assert.Equal(operatorEntry.Added, listed.Added);
+    }
+
+    [Fact]
+    public async Task ASavedCredentialBecomesAUserOnlyWithACameraUserNameAndTheListSaysWhichPasswordsAreWeak()
+    {
+        var (host, autoAdd, root) = await StartAsync(new FakeAxisNetwork());
+        await using var _ = host;
+        var dotted = await autoAdd.AddCredentialAsync("john.doe", "a-long-enough-password", CancellationToken.None);
+
+        Task Add(Guid credential) => autoAdd.AddUserFromCredentialAsync(Guid.NewGuid(), credential, "viewer", false, "Provisioning", CancellationToken.None);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Add(Guid.NewGuid()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Add(root));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Add(dotted.Id));
+
+        Assert.False(dotted.TooWeakForAxisOs13);
+        var listed = await autoAdd.ListCredentialsAsync(CancellationToken.None);
+        Assert.True(listed.Single(c => c.Id == root).TooWeakForAxisOs13); // "s3cret-Pass": 11 characters
+        Assert.False(listed.Single(c => c.Id == dotted.Id).TooWeakForAxisOs13);
     }
 
     [Fact]

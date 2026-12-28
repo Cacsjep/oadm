@@ -14,7 +14,10 @@ Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change t
   credential choice (the Add devices page's Set password editor and the context menu's Set password), with the same rules
   in every place: Admin only, every reveal in the audit log, refused while no user exists. Using an entry as a first
   password (`SetFirstPassword.credential_id`, `Commit.initial_credential_ids`) is Admin only as well; the server reads the
-  password, it never travels to the client. A server plugin never reads a stored password. Credentials typed for a login (RetryAuth,
+  password, it never travels to the client. A server plugin never reads a stored password: for a camera user from a
+  saved credential the server itself starts the Users task (`IDeviceAutoAdd.AddUserFromCredentialAsync`, bundled plugins
+  only), and whether a password is too weak for AXIS OS 13 is a flag the server computes
+  (`CredentialEntry.too_weak_for_axis_os_13`, `DeviceCredentialName.TooWeakForAxisOs13`). Credentials typed for a login (RetryAuth,
   the context menu's "Log in") or a first password travel only client -> server.
 - MyAxis sign-ins ([myaxis.md](myaxis.md)): the session cookie of each user, AES-256-GCM like device passwords with the user
   id as associated data (table MyAxisSessions); never in a gRPC answer, a backup or the log; sent only to www.axis.com.

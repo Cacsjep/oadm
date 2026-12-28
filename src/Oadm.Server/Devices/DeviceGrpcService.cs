@@ -408,7 +408,7 @@ public sealed class DeviceGrpcService(
     }
 
     /// <summary>
-    /// "Set password" (device context menu) for devices in factory default: the first root password on every device
+    /// "Set password" (device context menu) for devices in factory default: the first user and password on every device
     /// (bounded parallelism, needsetup re-checked right before writing), stored for those that took it. Never logged. With
     /// <c>credential_id</c> the password is an entry of the credential list, read here (<see cref="FirstPasswordCredential"/>).
     /// </summary>
@@ -427,14 +427,15 @@ public sealed class DeviceGrpcService(
             throw GrpcGuard.InvalidArgument(FirstPasswordCredential.Both);
         }
 
-        var password = fromList
+        // A typed password is root's; an entry of the credential list brings its own user.
+        var (userName, password) = fromList
             ? await FirstPasswordCredential.PasswordAsync(credentialList, request.CredentialId, context).ConfigureAwait(false)
-            : request.Password ?? string.Empty;
+            : (DeviceFirstUser.Root, request.Password ?? string.Empty);
         var viewed = await (await views.ForAsync(context).ConfigureAwait(false)).GetAsync(ids, ct).ConfigureAwait(false);
         IReadOnlyList<DeviceFirstPasswordResult> results;
         try
         {
-            results = await actions.SetFirstPasswordAsync(viewed, password, ct).ConfigureAwait(false);
+            results = await actions.SetFirstPasswordAsync(viewed, userName, password, ct).ConfigureAwait(false);
         }
         catch (ArgumentException ex)
         {
@@ -450,7 +451,7 @@ public sealed class DeviceGrpcService(
         var okCount = results.Count(r => r.Ok);
         var devicesText = results.Count == 1 ? "1 device" : $"{results.Count} devices";
         var source = fromList ? ", from the credential list" : string.Empty;
-        await audit.WriteAsync(AuditActions.FirstPasswordSet, "root", $"{devicesText}, {okCount} set{source}", ct).ConfigureAwait(false);
+        await audit.WriteAsync(AuditActions.FirstPasswordSet, userName, $"{devicesText}, {okCount} set{source}", ct).ConfigureAwait(false);
         return reply;
     }
 

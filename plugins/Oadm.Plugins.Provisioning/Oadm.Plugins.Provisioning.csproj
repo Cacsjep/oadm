@@ -59,6 +59,15 @@
     <Compile Include="..\Shared\LensFocus.cs" Link="Common\LensFocus.cs" />
   </ItemGroup>
 
+  <!-- The one rule "too weak for AXIS OS 13" for the typed passwords of Users (internal here: a plugin never references
+       Contracts). -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);OADM_LINKED_PASSWORD_RULES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Oadm.Contracts\Devices\PasswordRules.cs" Link="Common\PasswordRules.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

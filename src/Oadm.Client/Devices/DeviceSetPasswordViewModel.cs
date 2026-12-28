@@ -15,8 +15,8 @@ namespace Oadm.Client.Devices;
 
 /// <summary>
 /// "Set password" dialog (device context menu) for managed devices in factory default (status Password not set): the
-/// first root password like the add page's editor (new + confirm, user root fixed, hint with the devices' passphrase
-/// policy, the strictest when they differ; checked here, the device checks again). One server call for all devices; the
+/// first password like the add page's editor (new + confirm, user root for a typed password or the chosen saved
+/// credential's user, hint with the devices' passphrase policy, the strictest when they differ; checked here, the device checks again). One server call for all devices; the
 /// devices that took it are done, the others stay in the dialog with the reason directly below the password field.
 /// </summary>
 public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
@@ -27,7 +27,7 @@ public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
 
     /// <param name="api">The server.</param>
     /// <param name="devices">The devices in Password not set.</param>
-    /// <param name="isAdministrator">An Administrator also chooses a password of root from the credential list.</param>
+    /// <param name="isAdministrator">An Administrator also chooses a saved credential (user and password).</param>
     public DeviceSetPasswordViewModel(IOadmApi api, IReadOnlyList<DeviceRowViewModel> devices, bool isAdministrator = false)
     {
         ArgumentNullException.ThrowIfNull(devices);
@@ -35,6 +35,7 @@ public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
         _devices = [.. devices];
         PasswordChoice = new FirstPasswordChoice(api, isAdministrator);
         Validation
+            .Rule(ChosenUser, () => PasswordChoice.UserNameError) // shown below the choice; here it blocks the button
             .Rule(nameof(Password), () => TypesPassword ? PasswordRules.PasswordError(Password, _policies) : null)
             .Rule(nameof(ConfirmPassword), () => TypesPassword ? PasswordRules.ConfirmError(Password, ConfirmPassword) : null);
         Validation.Validate();
@@ -49,6 +50,7 @@ public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
             {
                 OnPropertyChanged(nameof(TypesPassword));
                 OnPropertyChanged(nameof(CanType));
+                OnPropertyChanged(nameof(UserName));
             },
             nameof(Password),
             nameof(ConfirmPassword));
@@ -71,8 +73,10 @@ public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
         ? $"{Label(_devices[0])} has no password yet (factory default)."
         : string.Create(CultureInfo.CurrentCulture, $"{_devices.Count:N0} devices have no password yet (factory default).");
 
-    /// <summary>The user is always root (pwdgrp.cgi).</summary>
-    public string UserName { get; } = "root";
+    private const string ChosenUser = "ChosenUserName";
+
+    /// <summary>The user the devices get: root, or the chosen saved credential's.</summary>
+    public string UserName => PasswordChoice.UserName;
 
     [ObservableProperty]
     public partial string Password { get; set; } = "";
@@ -103,7 +107,7 @@ public sealed partial class DeviceSetPasswordViewModel : ValidatingViewModel
 
     /// <summary>
     /// Reads the devices' passphrase policies for the hint and the checks (never fails: the device checks anyway), and for an
-    /// Administrator the credential list's passwords of root.
+    /// Administrator the credential list.
     /// </summary>
     public async Task LoadAsync(CancellationToken ct)
     {

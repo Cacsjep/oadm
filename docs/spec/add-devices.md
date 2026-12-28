@@ -177,16 +177,19 @@ Every password field (login editor, first password + confirm) is `ui:PasswordBox
   password is wrong.". After a successful Retry the server tries the same credential on every other
   device of the page whose login failed; the page watches the sessions whose stream already ended
   again to receive those results.
-- **Factory default**: "Set password" opens the inline password editor (new + confirm, user root,
-  hint with the systemready passphrase policy: none = 1-64 printable ASCII, length = at least 15,
+- **Factory default**: "Set password" opens the inline password editor (new + confirm, user root or the chosen saved
+  credential's user, named at the start of the hint; hint with the systemready passphrase policy: none = 1-64 printable ASCII, length = at least 15,
   complex = at least 12 with upper, lower, digit and special character; checked client side, the
   device checks again), "Use for all factory-default devices". The password stays in client memory
   until Add; the server sets it (pwdgrp.cgi, HTTPS when offered, POST body only) and
   stores it as the device credential. The row shows "Password ready · Change".
   Right of the fields the credential choice (shared `c:FirstPasswordChoiceBox` over `Devices/FirstPasswordChoice`, also in
-  the context menu's Set password; Administrators only, the credential list is theirs, hidden while it has no entry of
-  root): "Credential" with "Type a new password" first, then the entries of root, oldest first, each with
-  `CredentialTexts.Added`; the list is read each time the editor opens. A chosen entry clears and turns off the typed
+  the context menu's Set password; Administrators only, the credential list is theirs, hidden while it is empty):
+  "Credential" with "Type a new password" (user `root`) first, then every entry by user name, oldest first, each with
+  `CredentialTexts.Added`. An entry whose user name is not 1 to 14 letters or digits shows "The user name must be 1 to 14
+  letters or digits." below the choice and Apply is off. A user other than `root` needs AXIS OS 11.5: Commit reads the
+  version from each such factory-default camera first and refuses the whole add before anything is stored or written
+  ("AXIS OS before 11.5 needs the user root. Nothing was changed.", also for an unknown version); the list is read each time the editor opens. A chosen entry clears and turns off the typed
   fields (no client check: the server and the device check it); Apply and "Use for all factory-default devices" work the
   same. The eye next to the choice shows the stored password with the Credentials page's rules ([security.md](security.md)
   "Secrets"), forgotten on the next click, another choice or when the editor or page closes. The row keeps only the entry's

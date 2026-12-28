@@ -95,7 +95,7 @@ public interface IDeviceAutoAdd
         throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
 
     /// <summary>
-    /// SDK 0.15.0: sets the first root password of a factory-new device, exactly like the add page and the context menu's
+    /// SDK 0.15.0: sets the first password of a factory-new device, exactly like the add page and the context menu's
     /// "Set password" (HTTPS when the device offers it, POST body only). Right before writing, the device at the address must
     /// answer with <paramref name="expectedSerial"/> and still need its first password; otherwise nothing is sent. A managed
     /// device keeps the password as its login. The password comes from the credential list (never through the plugin).
@@ -103,7 +103,8 @@ public interface IDeviceAutoAdd
     /// </summary>
     /// <param name="address">The IP address of the device.</param>
     /// <param name="expectedSerial">The serial number (MAC address) the device must report.</param>
-    /// <param name="credentialId">The credential list entry whose password is set (its user must be root).</param>
+    /// <param name="credentialId">The credential list entry whose user is created with its password. Since SDK 0.20.0 any user
+    /// name of 1 to 14 letters or digits (before: root only); a user other than root needs AXIS OS 11.5.</param>
     /// <param name="source">Who sets it, for the log and the audit entry ("Provisioning").</param>
     /// <param name="ct">Cancels the request.</param>
     Task<DeviceFirstPasswordOutcome> SetFirstPasswordAsync(string address, string expectedSerial, Guid credentialId, string source, CancellationToken ct) =>
@@ -141,6 +142,22 @@ public interface IDeviceAutoAdd
     /// Only for plugins that ship with OADM; every other plugin and older hosts: <see cref="NotSupportedException"/>.
     /// </summary>
     Task<bool> RemoveAsync(Guid deviceId, string source, CancellationToken ct) =>
+        throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
+
+    /// <summary>
+    /// SDK 0.20.0: adds the user of a saved credential to a managed camera. The server reads the entry's user name and stored
+    /// password and starts the Users task (<c>oadm.users</c>, mode Add) with them, so the password never reaches the plugin.
+    /// Returns the task ids (follow them with <c>ITaskRunner</c>). <see cref="KeyNotFoundException"/> when the entry is gone,
+    /// <see cref="InvalidOperationException"/> when its user name is not 1 to 14 letters or digits or is root,
+    /// <see cref="ArgumentException"/> for an unknown role. Only for plugins that ship with OADM; every other plugin and older hosts: <see cref="NotSupportedException"/>.
+    /// </summary>
+    /// <param name="deviceId">The managed camera.</param>
+    /// <param name="credentialId">The credential list entry whose user is added.</param>
+    /// <param name="role">"viewer", "operator" or "administrator".</param>
+    /// <param name="ptz">The user may steer PTZ.</param>
+    /// <param name="owner">The owner of the task, as in <c>ITaskRunner.RunAsync</c>.</param>
+    /// <param name="ct">Cancels the start.</param>
+    Task<IReadOnlyList<Guid>> AddUserFromCredentialAsync(Guid deviceId, Guid credentialId, string role, bool ptz, string owner, CancellationToken ct) =>
         throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
 
     /// <summary>SDK 0.15.0: the entries of the credential list, without passwords, in the order they are tried.</summary>
@@ -213,7 +230,11 @@ public sealed record DeviceFirstPasswordOutcome(bool Ok, string Message);
 /// <param name="Id">The entry's id.</param>
 /// <param name="UserName">Its user name.</param>
 /// <param name="Added">When it was added to the list (UTC); null when the host cannot tell. Tells equal user names apart.</param>
-public sealed record DeviceCredentialName(Guid Id, string UserName, DateTimeOffset? Added = null);
+public sealed record DeviceCredentialName(Guid Id, string UserName, DateTimeOffset? Added = null)
+{
+    /// <summary>SDK 0.20.0: the stored password is too weak for AXIS OS 13; the server decides, the password stays there.</summary>
+    public bool TooWeakForAxisOs13 { get; init; }
+}
 
 /// <summary>The texts of the first set up of a device (SDK 0.15.0).</summary>
 public static class DeviceFirstSetupTexts
@@ -221,9 +242,12 @@ public static class DeviceFirstSetupTexts
     /// <summary>A host without the first set up of devices.</summary>
     public const string NotSupported = "This OADM server cannot set up new devices.";
 
+    /// <summary>A node or field without a saved credential, or with one that is gone (SDK 0.20.0).</summary>
+    public const string ChooseCredential = "Choose a saved credential.";
+
     /// <summary>The credential list entry is gone.</summary>
     public const string CredentialGone = "The password is no longer in the credential list. Choose another one.";
 
-    /// <summary>The first password is root's.</summary>
+    /// <summary>The first password is root's. No longer answered since SDK 0.20.0 (<see cref="DeviceFirstUser"/>).</summary>
     public const string RootOnly = "The first password is the password of root. Choose a credential of the user root. Nothing was changed.";
 }

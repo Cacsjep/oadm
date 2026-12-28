@@ -56,6 +56,56 @@ public sealed class FirstPasswordCredentialTests
     }
 
     [Fact]
+    public async Task TheAddAndSetPasswordCreateTheUserOfTheChosenEntry()
+    {
+        var network = Network();
+        await using var host = await TestServerHost.StartAsync(network);
+        var id = await AddEntryAsync(host, "service");
+        var (session, _) = await TestHelpers.ScanAsync(host, "10.9.4.1", "10.9.4.2");
+
+        await host.AddDevices.CommitAsync(new Proto.CommitRequest
+        {
+            SessionId = session,
+            DiscoveredIds = { FakeSerials.Make(41) },
+            InitialCredentialIds = { [FakeSerials.Make(41)] = id },
+        });
+        var second = await host.AddDevices.CommitAsync(new Proto.CommitRequest { SessionId = session, DiscoveredIds = { FakeSerials.Make(42) } });
+        var reply = await host.Devices.SetFirstPasswordAsync(new Proto.SetFirstPasswordRequest { DeviceIds = { second.DeviceIds }, CredentialId = id });
+
+        Assert.All(reply.Results, r => Assert.True(r.Ok, r.Message));
+        Assert.Equal(("service", ListPassword), (network["10.9.4.1"].User, network["10.9.4.1"].Password));
+        Assert.Equal(("service", ListPassword), (network["10.9.4.2"].User, network["10.9.4.2"].Password));
+        var audit = Assert.Single((await host.Audit.ListAsync(new Proto.ListAuditRequest())).Entries, e => e.Action == AuditActions.FirstPasswordSet);
+        Assert.Equal("service", audit.Target);
+    }
+
+    [Theory]
+    [InlineData("11.4.60")]
+    [InlineData("10.12.200")]
+    public async Task AnotherUserThanRootIsRefusedBeforeAnyWriteOnAnOlderAxisOs(string firmware)
+    {
+        var network = Network();
+        network["10.9.4.1"].Firmware = firmware;
+        await using var host = await TestServerHost.StartAsync(network);
+        var id = await AddEntryAsync(host, "service");
+        var (session, _) = await TestHelpers.ScanAsync(host, "10.9.4.1", "10.9.4.1");
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() => host.AddDevices.CommitAsync(new Proto.CommitRequest
+        {
+            SessionId = session,
+            DiscoveredIds = { FakeSerials.Make(41) },
+            InitialCredentialIds = { [FakeSerials.Make(41)] = id },
+        }).ResponseAsync);
+        Assert.Equal((StatusCode.FailedPrecondition, DeviceFirstUser.NeedsRoot), (ex.StatusCode, ex.Status.Detail));
+        Assert.Empty((await host.Devices.ListAsync(new Proto.Empty())).Devices);
+
+        var added = await host.AddDevices.CommitAsync(new Proto.CommitRequest { SessionId = session, DiscoveredIds = { FakeSerials.Make(41) } });
+        var reply = await host.Devices.SetFirstPasswordAsync(new Proto.SetFirstPasswordRequest { DeviceIds = { added.DeviceIds }, CredentialId = id });
+        Assert.Equal((false, DeviceFirstUser.NeedsRoot), (reply.Results[0].Ok, reply.Results[0].Message));
+        Assert.Equal(0, network["10.9.4.1"].PwdgrpCalls);
+    }
+
+    [Fact]
     public async Task TheAddRefusesAnUnknownEntryAndChangesNothing()
     {
         var network = Network();
@@ -76,22 +126,22 @@ public sealed class FirstPasswordCredentialTests
     }
 
     [Fact]
-    public async Task TheAddRefusesAnEntryOfAnotherUserAndATypedPasswordWithIt()
+    public async Task TheAddRefusesAnEntryThatIsNoCameraUserNameAndATypedPasswordWithAnEntry()
     {
         var network = Network();
         await using var host = await TestServerHost.StartAsync(network);
-        var other = await AddEntryAsync(host, "operator", "op-Pass-1");
+        var other = await AddEntryAsync(host, "john.doe", "op-Pass-1");
         var root = await AddEntryAsync(host);
         var (session, _) = await TestHelpers.ScanAsync(host, "10.9.4.1", "10.9.4.1");
 
-        var notRoot = await Assert.ThrowsAsync<RpcException>(() => host.AddDevices.CommitAsync(new Proto.CommitRequest
+        var badName = await Assert.ThrowsAsync<RpcException>(() => host.AddDevices.CommitAsync(new Proto.CommitRequest
         {
             SessionId = session,
             DiscoveredIds = { FakeSerials.Make(41) },
             InitialCredentialIds = { [FakeSerials.Make(41)] = other },
         }).ResponseAsync);
-        Assert.Equal(StatusCode.InvalidArgument, notRoot.StatusCode);
-        Assert.Equal(DeviceFirstSetupTexts.RootOnly, notRoot.Status.Detail);
+        Assert.Equal(StatusCode.InvalidArgument, badName.StatusCode);
+        Assert.Equal(DeviceFirstUser.UserNameRule, badName.Status.Detail);
 
         var both = await Assert.ThrowsAsync<RpcException>(() => host.AddDevices.CommitAsync(new Proto.CommitRequest
         {
