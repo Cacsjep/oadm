@@ -3,15 +3,17 @@ using System.Text.RegularExpressions;
 
 using Oadm.Plugins.Provisioning.Engine;
 using Oadm.Plugins.Provisioning.Model;
+using Oadm.Sdk.Devices;
 using Oadm.Sdk.Tasks;
 
 namespace Oadm.Plugins.Provisioning.Nodes;
 
 /// <summary>
 /// Users (spec node 8): more accounts on the camera, one Users task (<c>oadm.users</c>, mode Add) per account with its
-/// checks: OADM's own account is never removed, demoted or given another password (the task refuses it). The password is
-/// typed once and kept in the vault (encrypted with the master key); it reaches only the task's payload in memory, never a
-/// profile, a log or the page. Several Users nodes are allowed.
+/// checks: OADM's own account is never removed, demoted or given another password (the task refuses it). An account is
+/// typed (name, and a password typed once and kept in the vault, encrypted with the master key) or a saved credential: then
+/// the server reads its user name and password and starts the task itself, so this plugin never reads a stored password.
+/// A password reaches only the task's payload in memory, never a profile, a log or the page. Several Users nodes are allowed.
 /// </summary>
 public sealed partial class UsersNode : DeviceNode<UsersSettings>
 {
@@ -50,10 +52,43 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var account in accounts)
         {
-            var name = account?.Name?.Trim() ?? string.Empty;
-            if (!UserName().IsMatch(name))
+            if (account is null)
             {
-                return name.Length == 0 ? "Enter a name for every account." : $"{name}: use 1 to 14 letters and digits.";
+                return "Enter a name for every account.";
+            }
+
+            string name;
+            if (account.CredentialId is { } credential)
+            {
+                if (credential == Guid.Empty)
+                {
+                    return DeviceFirstSetupTexts.ChooseCredential;
+                }
+
+                if (context.Credentials is not { } saved)
+                {
+                    continue; // nothing known about the list here: the server checks again when it starts the task
+                }
+
+                if (!saved.TryGetValue(credential, out var user))
+                {
+                    return DeviceFirstSetupTexts.ChooseCredential;
+                }
+
+                if (!DeviceFirstUser.IsValidUserName(user))
+                {
+                    return DeviceFirstUser.UserNameRule;
+                }
+
+                name = user;
+            }
+            else
+            {
+                name = account.Name?.Trim() ?? string.Empty;
+                if (!UserName().IsMatch(name))
+                {
+                    return name.Length == 0 ? "Enter a name for every account." : $"{name}: use 1 to 14 letters and digits.";
+                }
             }
 
             if (string.Equals(name, "root", StringComparison.OrdinalIgnoreCase))
@@ -66,9 +101,14 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
                 return $"The account {name} is there twice.";
             }
 
-            if (!Enum.IsDefined(account!.Role))
+            if (!Enum.IsDefined(account.Role))
             {
                 return $"Choose the role of {name}.";
+            }
+
+            if (account.CredentialId is not null)
+            {
+                continue;
             }
 
             if (account.SecretId is not { } secret)
@@ -92,16 +132,44 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
         var added = new List<string>();
         var warnings = new List<string>();
         var errors = new List<string>();
+        IReadOnlyList<DeviceCredentialName>? saved = null;
         foreach (var account in settings.Accounts ?? [])
         {
-            var name = account.Name!.Trim();
-            if (run.Host.Vault.ReadSecret(account.SecretId!.Value) is not { } password)
+            string name;
+            TaskOutcome? outcome;
+            if (account.CredentialId is { } credential)
             {
-                errors.Add($"{name}: {NodeVault.SecretGone}");
-                continue;
+                try
+                {
+                    saved ??= await run.Host.AutoAdd.ListCredentialsAsync(ct).ConfigureAwait(false);
+                }
+                catch (NotSupportedException)
+                {
+                    errors.Add(DeviceFirstSetupTexts.NotSupported);
+                    continue;
+                }
+
+                if (saved.FirstOrDefault(c => c.Id == credential) is not { } entry)
+                {
+                    errors.Add(DeviceFirstSetupTexts.ChooseCredential);
+                    continue;
+                }
+
+                name = entry.UserName;
+                outcome = await AddSavedAsync(run, deviceId, entry, account, ct).ConfigureAwait(false);
+            }
+            else
+            {
+                name = account.Name!.Trim();
+                if (run.Host.Vault.ReadSecret(account.SecretId!.Value) is not { } password)
+                {
+                    errors.Add($"{name}: {NodeVault.SecretGone}");
+                    continue;
+                }
+
+                outcome = await TaskRuns.RunTaskAsync(run.Host, UsersTaskId, deviceId, Payload(name, account, password), ct).ConfigureAwait(false);
             }
 
-            var outcome = await TaskRuns.RunTaskAsync(run.Host, UsersTaskId, deviceId, Payload(name, account, password), ct).ConfigureAwait(false);
             switch (outcome?.State)
             {
                 case TaskEndState.Done:
@@ -124,18 +192,37 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
         return errors.Count > 0 ? NodeResult.Error(text) : warnings.Count > 0 ? NodeResult.Warning(text) : NodeResult.Success(text);
     }
 
+    /// <summary>A saved credential's account: the server starts the Users task with the stored password, the node waits for it.</summary>
+    private async Task<TaskOutcome?> AddSavedAsync(NodeRun run, Guid deviceId, DeviceCredentialName entry, UserAccount account, CancellationToken ct)
+    {
+        IReadOnlyList<Guid> ids;
+        try
+        {
+            ids = await run.Host.AutoAdd.AddUserFromCredentialAsync(deviceId, entry.Id, RoleName(account.Role), account.Ptz, run.Host.Owner, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException or UnauthorizedAccessException
+            or NotSupportedException or DevicesNotAvailableException)
+        {
+            return new TaskOutcome(deviceId, TaskEndState.Failed, ex.Message);
+        }
+
+        return await TaskRuns.WaitAsync(run.Host, run.Host.Tasks, deviceId, ids, ct).ConfigureAwait(false);
+    }
+
+    private static string RoleName(CameraRole role) => role switch
+    {
+        CameraRole.Administrator => "administrator",
+        CameraRole.Operator => "operator",
+        _ => "viewer",
+    };
+
     /// <summary>The Users task's payload for one account: mode Add, the role, PTZ and the password (in memory only).</summary>
     internal static string Payload(string name, UserAccount account, string password) => new JsonObject
     {
         ["mode"] = "add",
         ["userName"] = name,
         ["password"] = password,
-        ["role"] = account.Role switch
-        {
-            CameraRole.Administrator => "administrator",
-            CameraRole.Operator => "operator",
-            _ => "viewer",
-        },
+        ["role"] = RoleName(account.Role),
         ["ptz"] = account.Ptz,
     }.ToJsonString();
 }

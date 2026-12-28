@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json.Nodes;
 
+using Oadm.Contracts.Devices;
 using Oadm.Core.Auth;
 using Oadm.Core.Devices;
 using Oadm.Core.Discovery;
@@ -485,7 +487,49 @@ public sealed partial class DeviceAutoAddService(
         return true;
     }
 
-    /// <summary>The credential list without passwords.</summary>
+    /// <summary>
+    /// The user of a saved credential on a managed camera: one Users task with the entry's user name and stored password,
+    /// which stay in the server (the task's payload is kept in memory only, never logged).
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> AddUserFromCredentialAsync(Guid deviceId, Guid credentialId, string role, bool ptz, string owner, CancellationToken ct)
+    {
+        if (credentialList is null || taskEngine is null)
+        {
+            throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
+        }
+
+        if (role is not ("viewer" or "operator" or "administrator"))
+        {
+            throw new ArgumentException("Choose a role.", nameof(role));
+        }
+
+        var entry = (await credentialList.GetAllAsync(ct).ConfigureAwait(false)).FirstOrDefault(c => c.Id == credentialId)
+            ?? throw new KeyNotFoundException(DeviceFirstSetupTexts.ChooseCredential);
+        if (!DeviceFirstUser.IsValidUserName(entry.UserName))
+        {
+            throw new InvalidOperationException(DeviceFirstUser.UserNameRule);
+        }
+
+        if (string.Equals(entry.UserName, DeviceFirstUser.Root, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("root is the account of Set password.");
+        }
+
+        var payload = new JsonObject
+        {
+            ["mode"] = "add",
+            ["userName"] = entry.UserName,
+            ["password"] = entry.Password,
+            ["role"] = role,
+            ["ptz"] = ptz,
+        }.ToJsonString();
+        return await taskEngine.RunAsync(UsersTaskId, [deviceId], payload, owner, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>The task plugin that adds camera users.</summary>
+    private const string UsersTaskId = "oadm.users";
+
+    /// <summary>The credential list without passwords; each says whether its password is too weak for AXIS OS 13.</summary>
     public async Task<IReadOnlyList<DeviceCredentialName>> ListCredentialsAsync(CancellationToken ct)
     {
         if (credentialList is null)
@@ -493,7 +537,9 @@ public sealed partial class DeviceAutoAddService(
             throw new NotSupportedException(DeviceFirstSetupTexts.NotSupported);
         }
 
-        return [.. (await credentialList.ListAsync(ct).ConfigureAwait(false)).Select(c => new DeviceCredentialName(c.Id, c.UserName, AddedOf(c.CreatedUtc)))];
+        var entries = await credentialList.ListAsync(ct).ConfigureAwait(false);
+        var weak = await Settings.SettingsGrpcService.WeakIdsAsync(credentialList, ct).ConfigureAwait(false);
+        return [.. entries.Select(c => new DeviceCredentialName(c.Id, c.UserName, AddedOf(c.CreatedUtc)) { TooWeakForAxisOs13 = weak.Contains(c.Id) })];
     }
 
     /// <summary>Adds an entry to the credential list (an equal one is reused).</summary>
@@ -506,7 +552,7 @@ public sealed partial class DeviceAutoAddService(
 
         var item = await credentialList.AddAsync(userName, password, ct).ConfigureAwait(false);
         await audit.WriteAsync(AuditActions.CredentialAdded, item.UserName, "a core plugin added it", ct).ConfigureAwait(false);
-        return new DeviceCredentialName(item.Id, item.UserName, AddedOf(item.CreatedUtc));
+        return new DeviceCredentialName(item.Id, item.UserName, AddedOf(item.CreatedUtc)) { TooWeakForAxisOs13 = PasswordRules.IsTooWeakForAxisOs13(password) };
     }
 
     /// <summary>The stored creation time (UTC, read back without its kind) as an offset.</summary>

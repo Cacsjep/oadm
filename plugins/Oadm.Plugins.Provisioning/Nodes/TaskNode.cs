@@ -144,6 +144,15 @@ public static class TaskRuns
             return new TaskOutcome(deviceId, TaskEndState.Failed, ex.Message);
         }
 
+        return await WaitAsync(host, runner, deviceId, ids, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Waits for the end of a task that was started for <paramref name="deviceId"/> (its ids, the first one counts).</summary>
+    public static async Task<TaskOutcome?> WaitAsync(INodeHost host, ITaskRunner runner, Guid deviceId, IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(runner);
+        ArgumentNullException.ThrowIfNull(ids);
         if (ids.Count == 0)
         {
             return null;
