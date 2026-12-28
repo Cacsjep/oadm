@@ -125,7 +125,7 @@ public sealed partial class PluginActivation(
     public const string DefaultsKeptKey = "Plugins.DefaultsKept";
 
     /// <summary>On by default up to 5.5.2, off on a new server since.</summary>
-    private static readonly string[] EarlierOnByDefault = ["oadm.dhcp-server", "oadm.ntp-server", "oadm.overlays"];
+    private static readonly string[] EarlierOnByDefault = ["oadm.dhcp-server", "oadm.ntp-server"];
 
     /// <summary>
     /// Once per server, before <see cref="LoadAsync"/>: a server from before a default changed to off keeps those plugins as

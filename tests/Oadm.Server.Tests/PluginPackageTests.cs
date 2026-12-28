@@ -216,11 +216,11 @@ public sealed class PluginPackageTests
             .Select(PluginLoader.ReadManifest)
             .ToList();
         Assert.NotEmpty(manifests);
-        Assert.Equal(["oadm.action-rules", "oadm.app-management", "oadm.dashboards", "oadm.device-triggers", "oadm.dhcp-server", "oadm.edge-recording-export", "oadm.edge-storage", "oadm.hardening-scan", "oadm.image-health", "oadm.io-monitor", "oadm.license-plates", "oadm.live-view", "oadm.load-test", "oadm.metadata-monitor", "oadm.ntp-server", "oadm.ocr", "oadm.overlays", "oadm.snapshot-report", "oadm.vision", "oadm.vpn-fleet"], manifests.Where(m => !m.EnabledByDefault).Select(m => m.Id).Order());
+        Assert.Equal(["oadm.action-rules", "oadm.app-management", "oadm.dashboards", "oadm.device-triggers", "oadm.dhcp-server", "oadm.edge-recording-export", "oadm.edge-storage", "oadm.hardening-scan", "oadm.image-health", "oadm.io-monitor", "oadm.license-plates", "oadm.live-view", "oadm.load-test", "oadm.metadata-monitor", "oadm.ntp-server", "oadm.ocr", "oadm.snapshot-report", "oadm.vision", "oadm.vpn-fleet"], manifests.Where(m => !m.EnabledByDefault).Select(m => m.Id).Order());
 
         // Core functionality is always on; every bundled plugin has a description.
         Assert.Equal(
-            ["oadm.acap", "oadm.autofocus", "oadm.datetime", "oadm.device-config", "oadm.firmware", "oadm.modbus", "oadm.mqtt", "oadm.network", "oadm.notifications", "oadm.opcua", "oadm.outputs", "oadm.pki", "oadm.provisioning", "oadm.restart", "oadm.schedules", "oadm.system-report", "oadm.users"],
+            ["oadm.acap", "oadm.autofocus", "oadm.datetime", "oadm.device-config", "oadm.firmware", "oadm.modbus", "oadm.mqtt", "oadm.network", "oadm.notifications", "oadm.opcua", "oadm.outputs", "oadm.overlays", "oadm.pki", "oadm.provisioning", "oadm.restart", "oadm.schedules", "oadm.system-report", "oadm.users"],
             manifests.Where(m => m.AlwaysOn).Select(m => m.Id).Order());
         Assert.All(manifests, m => Assert.False(string.IsNullOrWhiteSpace(m.Description), m.Id));
 
