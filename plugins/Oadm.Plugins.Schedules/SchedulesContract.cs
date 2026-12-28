@@ -26,6 +26,12 @@ public static class SchedulesInfo
     /// <summary>The longest schedule name.</summary>
     public const int MaxNameLength = 100;
 
+    /// <summary>Save snapshots writes to a folder of the server: only an administrator saves such a schedule or owns its runs.</summary>
+    public const string SnapshotsNeedAdministrator = "Only an administrator can save snapshots to a folder.";
+
+    /// <summary>Each run deletes the pictures of the run before, so one folder belongs to one Save snapshots action.</summary>
+    public const string SnapshotsFolderTaken = "Another schedule saves to this folder.";
+
     /// <summary>Run rows kept per schedule.</summary>
     public const int KeptRuns = 50;
 
@@ -199,6 +205,7 @@ public static class ActionKinds
         NodeKind.UpgradeFiles,
         NodeKind.Configuration,
         NodeKind.Restart,
+        NodeKind.Snapshots,
         NodeKind.Certificate,
         NodeKind.Dot1x,
         NodeKind.VapixCommands,

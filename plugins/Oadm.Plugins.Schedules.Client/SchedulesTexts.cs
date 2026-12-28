@@ -126,6 +126,7 @@ public static class SchedulesTexts
     public const string AddAfterTip = "Add an action after this one";
     public const string MyAxisNote = "Downloads from axis.com with the owner's MyAxis sign-in.";
     public const string RestartNote = "Restarts the device and waits until it answers again.";
+    public const string SnapshotsNote = "Each run replaces the pictures of the run before.";
 
     public static string TooManyActions => string.Create(CultureInfo.InvariantCulture, $"At most {SchedulesInfo.MaxActions} actions.");
 
@@ -139,6 +140,7 @@ public static class SchedulesTexts
         NodeKind.UpgradeFiles => "Upgrade AXIS OS from files",
         NodeKind.Configuration => "Configuration",
         NodeKind.Restart => "Restart",
+        NodeKind.Snapshots => "Save snapshots",
         NodeKind.Certificate => "Certificate",
         NodeKind.Dot1x => "802.1X",
         NodeKind.VapixCommands => "VAPIX commands",

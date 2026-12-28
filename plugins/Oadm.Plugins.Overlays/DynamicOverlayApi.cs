@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Oadm.Plugins.Shared;
 using Oadm.Sdk.Devices;
 using Oadm.Sdk.Vapix;
 
@@ -104,7 +105,7 @@ public static class DynamicOverlayApi
     public static IReadOnlyList<int> SensorViewAreas(IEnumerable<VideoSource> sources)
     {
         ArgumentNullException.ThrowIfNull(sources);
-        var areas = sources.GroupBy(s => s.Sensor).OrderBy(g => g.Key).Select(g => g.Min(s => s.Camera)).Where(c => c > 0).Distinct().ToList();
+        var areas = SensorViews.FirstViewAreas(sources).Select(s => s.Camera).Distinct().ToList();
         return areas.Count == 0 ? [ViewArea] : areas;
     }
 

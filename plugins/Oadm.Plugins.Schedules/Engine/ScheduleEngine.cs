@@ -201,8 +201,13 @@ internal sealed partial class ScheduleEngine : IAsyncDisposable
             return (null, OwnerGone);
         }
 
-        return ActionCatalog.Missing(call, stored.Schedule.Actions ?? []) is { } missing
-            ? (call, $"The owner no longer has the right {missing.Name}.")
+        if (ActionCatalog.Missing(call, stored.Schedule.Actions ?? []) is { } missing)
+        {
+            return (call, $"The owner no longer has the right {missing.Name}.");
+        }
+
+        return !call.IsAdministrator && ActionCatalog.NeedsAdministrator(stored.Schedule.Actions ?? [])
+            ? (call, SchedulesInfo.SnapshotsNeedAdministrator)
             : (call, null);
     }
 
@@ -486,6 +491,25 @@ internal sealed partial class ScheduleEngine : IAsyncDisposable
         return running.Count;
     }
 
+    /// <summary>
+    /// Every run starts fresh (docs/spec/schedules.md "Save snapshots"): the pictures of the run before are deleted before the first
+    /// device starts. A folder that cannot be read does not stop the run: its devices' steps say why.
+    /// </summary>
+    private async Task DeleteLastPicturesAsync(Schedule schedule, CancellationToken ct)
+    {
+        foreach (var folder in (schedule.Actions ?? []).Select(SnapshotsNode.FolderOf).OfType<string>().Distinct(SnapshotsNode.FolderComparer))
+        {
+            try
+            {
+                await Task.Run(() => SnapshotsNode.DeletePictures(folder, ct), ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogPicturesKept(ex, schedule.Name);
+            }
+        }
+    }
+
     /// <summary>"Scheduled tasks stopped during the run. 2 devices were still running; they are counted as not started."</summary>
     public static string StillRunning(int running) =>
         running == 0 ? PluginStopped : $"{PluginStopped.TrimEnd('.')}. {Devices(running)} {(running == 1 ? "was" : "were")} still running; counted as not started.";
@@ -534,6 +558,7 @@ internal sealed partial class ScheduleEngine : IAsyncDisposable
             }
         }
 
+        await DeleteLastPicturesAsync(schedule, ct).ConfigureAwait(false);
         var devices = Ordered(resolved.Devices, schedule.Stages);
         IReadOnlyList<int> stages = schedule.Stages ? Rollout.StageSizes(devices.Count) : devices.Count > 0 ? [devices.Count] : [];
         state.Update(r => r with { Devices = devices.Count, StageCount = schedule.Stages ? stages.Count : null });
@@ -1154,6 +1179,9 @@ internal sealed partial class ScheduleEngine : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Schedule action {Action} failed on {Serial}")]
     private partial void LogActionFailed(Exception ex, string action, string serial);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Schedule {Name}: the pictures of the run before could not be deleted")]
+    private partial void LogPicturesKept(Exception ex, string name);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The look for due schedules failed")]
     private partial void LogTickFailed(Exception ex);

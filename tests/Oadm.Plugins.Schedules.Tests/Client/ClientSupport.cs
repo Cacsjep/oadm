@@ -116,6 +116,18 @@ internal sealed record FakeDevice(Guid Id, string Address, string? Model, string
     public IReadOnlyList<DeviceApi> Apis => [];
 }
 
+/// <summary>The server's folders in tests: one folder below D:\.</summary>
+internal sealed class FakeServerFolders : IServerFolders
+{
+    public Task<ServerFolderListing> ListAsync(string? path, CancellationToken ct) =>
+        Task.FromResult(new ServerFolderListing(path ?? string.Empty, null, [new ServerFolder("Pictures", @"D:\Pictures")], false, null));
+
+    public Task<ServerFolder> CreateAsync(string parentPath, string name, CancellationToken ct) =>
+        Task.FromResult(new ServerFolder(name, Path.Combine(parentPath, name)));
+
+    public Task<string?> CheckAsync(string path, CancellationToken ct) => Task.FromResult<string?>(null);
+}
+
 /// <summary>The page context with canned answers per method, the confirmation's answer and a channel of pushed events.</summary>
 internal sealed class FakePageContext : ICorePluginClientContext
 {
@@ -139,6 +151,10 @@ internal sealed class FakePageContext : ICorePluginClientContext
     public Dictionary<string, Task> MethodGates { get; } = new(StringComparer.Ordinal);
 
     public bool Has(string permission) => !Denied.Contains(permission);
+
+    public bool IsAdministrator { get; set; } = true;
+
+    public IServerFolders? ServerFolders { get; set; } = new FakeServerFolders();
 
     public Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
@@ -215,6 +231,7 @@ internal static class Samples
         Kind(NodeKind.UpgradeFiles, "Upgrade AXIS OS from files", "Upgrade AXIS OS from a file", new UpgradeFilesSettings(), 10),
         Kind(NodeKind.Configuration, "Configuration", "Apply the configuration", new ConfigurationSettings(), 1),
         Kind(NodeKind.Restart, "Restart", "Restart the device", new { }, 3),
+        Kind(NodeKind.Snapshots, "Save snapshots", "Save the snapshots", new { }, 1),
         Kind(NodeKind.Certificate, "Certificate", "Install the certificate", new CertificateSettings(), 1),
         Kind(NodeKind.Dot1x, "802.1X", "Turn on 802.1X", new Dot1xSettings(), 1),
         Kind(NodeKind.VapixCommands, "VAPIX commands", "Run the VAPIX commands", new VapixCommandsSettings(), 1),

@@ -248,7 +248,7 @@ internal sealed record WhenArg(
 
 internal sealed record ActionArg(
     [property: Description("The action's id in the schedule: letters, digits and hyphens."), MaxLength(32)] string Id,
-    [property: Description("upgrade_online, upgrade_files, configuration, restart, certificate, dot1x or vapix_commands.")] NodeKind Kind,
+    [property: Description("upgrade_online, upgrade_files, configuration, restart, snapshots, certificate, dot1x or vapix_commands.")] NodeKind Kind,
     [property: Description(ActionArg.SettingsHelp), MaxLength(ActionArg.MaxSettingsLength)] string? Settings = null,
     [property: Description("Go on with the next action after an error.")] bool ContinueOnError = true)
 {
@@ -259,6 +259,7 @@ internal sealed record ActionArg(
         + "upgrade_online: target (ownTrack, latestLts, latestActive), only_if_older_than (e.g. 12.6.95). "
         + "upgrade_files: files [{file_id, name}] (one AXIS OS file per model; never a downgrade). "
         + "configuration: file_id (a .cfg), parameters, action_rules, stream_profiles. restart: none. "
+        + "snapshots: folder (a full path on the server; administrators only). "
         + "certificate: mode (policy, est), policy_id. dot1x: policy_id. "
         + "vapix_commands: commands [{command_id, values}] of the VAPIX Commander library.";
 }

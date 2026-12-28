@@ -402,15 +402,16 @@ toolbar button, Provisioning management, the Add devices page's "Provisioning" a
 
 `plugins/Oadm.Plugins.Schedules` (+ `.Client`), id `oadm.schedules`, rail page Scheduled tasks (with the built-in entries,
 above Sites), icon `calendarClock`, **free, always on**. Built 2026-11-23: [schedules.md](schedules.md). A schedule has devices, a time and
-actions (the nodes of Provisioning plus Restart); each run gives every device one task "Run <schedule>" with one named
-step per action.
+actions (the nodes of Provisioning plus Restart and Save snapshots); each run gives every device one task "Run <schedule>"
+with one named step per action.
 
 - Rules that must hold: runs as its owner with the owner's current rights and view (`IUserCalls`, SDK 0.16.0), nothing
   runs when one is missing; never two runs of one schedule; Roll out in stages stops at the first failure, devices that
   are not Ok are counted, never tried, never stopping it; parallel tasks follow the server setting; the actions start the
   tasks of their areas with their checks; never Network, Users, SD card; files and secrets in the vault like
-  Provisioning's; one event "Schedule run ended" per run.
-- Rights: "show" and "manage"; saving also needs the right of every action.
+  Provisioning's; one event "Schedule run ended" per run. Save snapshots only reads devices, saves every sensor's first view
+  area into a server folder of its own, and each run deletes only the pictures OADM named there.
+- Rights: "show" and "manage"; saving also needs the right of every action; Save snapshots needs an Administrator.
 - MCP: `oadm_schedules_list`, `_get`, `_runs`, `_actions`, changes with preview and run.
 
 ## VPN Fleet (core plugin)

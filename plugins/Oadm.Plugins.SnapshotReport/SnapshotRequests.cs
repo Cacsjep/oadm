@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 
+using Oadm.Plugins.Shared;
 using Oadm.Sdk.Devices;
 using Oadm.Sdk.Vapix;
 
@@ -16,11 +17,10 @@ namespace Oadm.Plugins.SnapshotReport;
 /// </summary>
 public static partial class SnapshotRequests
 {
-    public const string ImagePath = "axis-cgi/jpg/image.cgi";
+    public const string ImagePath = CameraPicture.ImagePath;
 
     /// <summary>Relative request URI: camera (1-based) and resolution, e.g. <c>axis-cgi/jpg/image.cgi?camera=2&amp;resolution=1280x720</c>.</summary>
-    public static string BuildUri(int camera, VideoResolution resolution) =>
-        string.Create(CultureInfo.InvariantCulture, $"{ImagePath}?camera={Math.Max(1, camera)}&resolution={resolution.Width}x{resolution.Height}");
+    public static string BuildUri(int camera, VideoResolution resolution) => CameraPicture.Uri(camera, resolution);
 
     /// <summary>The snapshot request with its own timeout (overrides the default VAPIX timeout of 15 s).</summary>
     public static HttpRequestMessage Build(int camera, VideoResolution resolution, TimeSpan timeout)
@@ -40,7 +40,7 @@ public static partial class SnapshotRequests
     }
 
     /// <summary>A JPEG starts with the SOI marker FF D8.</summary>
-    public static bool IsJpeg(ReadOnlySpan<byte> data) => data.Length > 3 && data[0] == 0xFF && data[1] == 0xD8;
+    public static bool IsJpeg(ReadOnlySpan<byte> data) => CameraPicture.IsJpeg(data);
 
     /// <summary>Width and height from the first SOF marker of a JPEG; false when not found.</summary>
     public static bool TryGetJpegSize(ReadOnlySpan<byte> data, out int width, out int height)

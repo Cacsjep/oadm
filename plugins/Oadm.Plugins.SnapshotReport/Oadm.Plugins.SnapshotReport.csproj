@@ -28,6 +28,11 @@
     <EmbeddedResource Include="Fonts\*.ttf" LogicalName="Oadm.Plugins.SnapshotReport.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The still picture request, shared with Hardening scan and Scheduled tasks' Save snapshots. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\CameraPicture.cs" Link="Common\CameraPicture.cs" />
+  </ItemGroup>
+
   <!-- Development deployment: copy the output to artifacts/plugins/oadm.snapshot-report/.
        The client part (Oadm.Plugins.SnapshotReport.Client) deploys into the same folder. -->
   <Target Name="OadmDeployPlugin" AfterTargets="Build" Condition="'$(OadmSkipPluginDeploy)' != 'true'">

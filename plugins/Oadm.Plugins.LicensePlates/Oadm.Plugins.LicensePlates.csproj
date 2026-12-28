@@ -43,6 +43,8 @@
   <ItemGroup>
     <!-- The call without a user (the host itself, tests). -->
     <Compile Include="..\Shared\ContextCall.cs" Link="Common\ContextCall.cs" />
+    <!-- The checks of a server folder the plugin writes to, shared with Scheduled tasks. -->
+    <Compile Include="..\Shared\PluginFolder.cs" Link="Common\PluginFolder.cs" />
     <!-- The permanent event connection, shared with Device triggers. -->
     <Compile Include="..\Shared\EventStream\*.cs" LinkBase="Common\EventStream" />
     <!-- The application list of the Applications tasks: installed, version, running, license. -->

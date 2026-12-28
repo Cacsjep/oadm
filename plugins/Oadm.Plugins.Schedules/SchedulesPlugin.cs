@@ -3,6 +3,7 @@ using Oadm.Plugins.Provisioning.Model;
 using Oadm.Plugins.Provisioning.Nodes;
 using Oadm.Plugins.Schedules.Engine;
 using Oadm.Plugins.Schedules.Tools;
+using Oadm.Plugins.Shared;
 using Oadm.Sdk.Certificates;
 using Oadm.Sdk.Events;
 using Oadm.Sdk.Plugins;
@@ -336,7 +337,10 @@ public sealed class SchedulesPlugin : ICorePlugin, IEventSource, IAsyncDisposabl
             schedule.Id == Guid.Empty ? null : RunningStore.LastEnded(schedule.Id)?.DeviceTime,
             CheckPast: strict,
             StrictDevices: strict,
-            KnownDeviceCount: knownDeviceCount);
+            KnownDeviceCount: knownDeviceCount)
+        {
+            FolderProblem = (folder, token) => PluginFolder.CheckAsync(folder, _ctx?.DataDirectory, _ctx?.FolderCheck, token),
+        };
         return await ScheduleChecks.CheckAsync(schedule, caller, inputs, ct).ConfigureAwait(false);
     }
 

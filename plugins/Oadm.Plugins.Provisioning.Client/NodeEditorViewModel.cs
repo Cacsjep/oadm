@@ -194,6 +194,7 @@ public static class NodeForms
             NodeKind.Certificate => Certificate(settings, services),
             NodeKind.SdCard => SdCard(settings),
             NodeKind.VapixCommands => [new VapixCommandsFieldViewModel(settings["commands"] as JsonArray, services.Commands)],
+            NodeKind.Snapshots => [new FolderFieldViewModel("folder", ProvisioningTexts.Folder, Text(settings["folder"]), services.ServerFolders, services.FoldersReadOnly)],
             _ => [],
         };
     }
@@ -205,7 +206,7 @@ public static class NodeForms
         NodeKind.UpgradeOnline => ProvisioningTexts.MyAxisHint,
         NodeKind.UpgradeFiles => ProvisioningTexts.OsFilesHint,
         NodeKind.SetPassword or NodeKind.Network or NodeKind.DateTime or NodeKind.Configuration or NodeKind.Dot1x
-            or NodeKind.Users or NodeKind.Certificate or NodeKind.SdCard or NodeKind.VapixCommands => null,
+            or NodeKind.Users or NodeKind.Certificate or NodeKind.SdCard or NodeKind.VapixCommands or NodeKind.Snapshots => null,
         _ => ProvisioningTexts.UnknownNode,
     };
 
@@ -447,6 +448,8 @@ public static class NodeForms
             case NodeKind.VapixCommands:
                 var commands = node.Field<VapixCommandsFieldViewModel>("commands").Rows.Select(r => r.Command?.Name).OfType<string>().ToList();
                 return commands.Count == 0 ? string.Empty : string.Join(", ", commands);
+            case NodeKind.Snapshots:
+                return node.Field<FolderFieldViewModel>("folder").Folder?.Trim() ?? string.Empty;
             default:
                 return string.Empty;
         }
