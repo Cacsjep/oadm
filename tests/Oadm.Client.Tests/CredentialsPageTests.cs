@@ -136,12 +136,12 @@ public sealed class CredentialsPageTests
         using var f = new DevicesFixture(api);
         using var connection = new ServerConnection(f.Api, f.Store, f.Tasks, f.Ui, NullLogger<ServerConnection>.Instance);
         CredentialsViewModel vm = Create(f, connection);
-        await api.AddCredentialAsync("service", "Weak-pass1", CancellationToken.None);
-        await api.AddCredentialAsync("installer", "a-long-enough-password", CancellationToken.None);
+        await api.AddCredentialAsync("tooweak", "Weak-pass1", CancellationToken.None);
+        await api.AddCredentialAsync("longenough", "a-long-enough-password", CancellationToken.None);
         await vm.LoadAsync();
 
-        Assert.True(vm.Credentials.Single(c => c.UserName == "service").IsTooWeakForAxisOs13);
-        Assert.False(vm.Credentials.Single(c => c.UserName == "installer").IsTooWeakForAxisOs13);
+        Assert.True(vm.Credentials.Single(c => c.UserName == "tooweak").IsTooWeakForAxisOs13);
+        Assert.False(vm.Credentials.Single(c => c.UserName == "longenough").IsTooWeakForAxisOs13);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class CredentialsPageTests
             using var f = new DevicesFixture(api);
             using var connection = new ServerConnection(f.Api, f.Store, f.Tasks, f.Ui, NullLogger<ServerConnection>.Instance);
             CredentialsViewModel vm = Create(f, connection);
-            await api.AddCredentialAsync("service", "Weak-pass1", CancellationToken.None);
+            await api.AddCredentialAsync("tooweak", "Weak-pass1", CancellationToken.None);
             await vm.LoadAsync();
 
             var window = new Window { Width = 1000, Height = 700, Content = new CredentialsView { DataContext = vm } };
