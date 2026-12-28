@@ -326,6 +326,35 @@ public sealed class ProfileEditorTests
         Assert.False(closed);
     }
 
+    [Fact]
+    public async Task A_user_from_a_saved_credential_keeps_only_its_id_and_its_weak_password_warns()
+    {
+        var (editor, ctx) = await OpenAsync(Samples.FullProfileId);
+        var node = editor.Nodes.Single(n => n.Kind == NodeKind.Users);
+        var users = node.Field<UsersFieldViewModel>("accounts");
+        users.AddAccountCommand.Execute(null);
+        var row = users.Rows[^1];
+        Assert.True(row.ShowsChoice);
+        Assert.True(row.TypesAccount);
+
+        row.UseCredential = true;
+        Assert.Equal("Choose a saved credential.", node.FirstError);
+        row.SelectedCredential = row.Credentials.Single(c => c.Id == Samples.OperatorCredential);
+        Assert.Equal("operator", row.UserName);
+        Assert.Null(node.FirstError);
+        await editor.CheckTask;
+        Assert.Equal("The password is too weak for AXIS OS 13.", node.CheckWarning);
+
+        await editor.SaveCommand.ExecuteAsync(null);
+        var saved = JsonSerializer.Deserialize<SaveProfileRequest>(ctx.LastPayloadOf(ProvisioningMethods.SaveProfile)!, Samples.Json)!;
+        var settings = saved.Profile.Nodes.Single(n => n.Kind == NodeKind.Users).Settings!.Value;
+        var account = settings.GetProperty("accounts").EnumerateArray().Last();
+        Assert.Equal(Samples.OperatorCredential.ToString(), account.GetProperty("credentialId").GetString());
+        Assert.False(account.TryGetProperty("name", out _));
+        Assert.False(account.TryGetProperty("secretId", out _));
+        Assert.Equal(0, ctx.CallsOf(ProvisioningMethods.StoreSecret));
+    }
+
     private static async Task<(ProfileEditorViewModel Editor, FakePageContext Ctx, PasswordFieldViewModel Field)> OpenThreeRootsAsync(bool admin = true)
     {
         var ctx = Samples.Context();
