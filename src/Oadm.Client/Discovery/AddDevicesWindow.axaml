@@ -178,7 +178,7 @@
                               Command="{Binding $parent[Window].((disc:AddDevicesViewModel)DataContext).OpenEditorCommand}" CommandParameter="{Binding}">
                         <TextBlock Text="Log in" />
                       </Button>
-                      <Button Classes="link" IsVisible="{Binding ShowSetPassword}" ToolTip.Tip="Set the first password (user root); it is applied when the device is added"
+                      <Button Classes="link" IsVisible="{Binding ShowSetPassword}" ToolTip.Tip="Set the first password; applied on add"
                               Command="{Binding $parent[Window].((disc:AddDevicesViewModel)DataContext).OpenEditorCommand}" CommandParameter="{Binding}">
                         <TextBlock Text="Set password" />
                       </Button>
