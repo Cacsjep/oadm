@@ -791,7 +791,7 @@ zone from the 313 IANA zones of AXIS OS, daylight saving, time mode: server time
 
 ## Text overlays
 
-`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, off by default, context menu group **Overlays**
+`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, always on, context menu group **Overlays**
 (icon `text`): **Add overlays** (`oadm.overlays.add`), **Replace overlays** (`oadm.overlays.replace`), **Remove matching
 overlays** (`oadm.overlays.remove-matching`; one dialog each; Read from a camera copies one camera's text overlays into
 it) and, last after a separator (`IsDestructive`), **Remove all overlays** (`oadm.overlays.remove-all`, a confirmation
