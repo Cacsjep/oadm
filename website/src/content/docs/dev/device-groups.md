@@ -23,6 +23,7 @@ leaves its pages out. See [SDK versions](../compatibility/).
   `DevicesNotAvailableException` (NOT_FOUND "1 device is no longer available."). Nothing is sent and a task batch is
   refused whole. Throw `DevicesNotAvailableException` yourself for an id `FindAsync` did not find, before any request.
 - "Empty means all" means `caller.Devices.ListAsync`, never every device.
+- `caller.IsAdministrator` (SDK 0.20.0): for what only an administrator may do, such as choosing a folder of the server.
 - `caller.UserName`, `caller.Has(permission)`, `caller.HasAllDevices`, `caller.Contains(device)` (a few hash lookups, no
   request), `caller.SessionId` (opaque, for events and jobs), `caller.DeviceScopeKey` ("all" or the group's id).
 - **Fail closed.** In the call of a user with a group, `ctx.Devices`, `ctx.Vapix`, `ctx.Tasks`, `ctx.EventStreams`,
