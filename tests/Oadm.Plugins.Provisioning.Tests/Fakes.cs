@@ -86,6 +86,12 @@ internal sealed class FakeAutoAdd : IDeviceAutoAdd
 
     public ConcurrentDictionary<Guid, string> Credentials { get; } = new();
 
+    /// <summary>The saved credentials the server calls too weak for AXIS OS 13.</summary>
+    public ConcurrentDictionary<Guid, bool> Weak { get; } = new();
+
+    /// <summary>Where the server starts the Users task of a saved credential (the harness's context).</summary>
+    public ITaskRunner? Tasks { get; set; }
+
     public ConcurrentDictionary<string, FakeCam> Cams { get; } = new(StringComparer.Ordinal);
 
     public ConcurrentQueue<string> Calls { get; } = new();
@@ -214,7 +220,18 @@ internal sealed class FakeAutoAdd : IDeviceAutoAdd
     }
 
     public Task<IReadOnlyList<DeviceCredentialName>> ListCredentialsAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<DeviceCredentialName>>([.. Credentials.Select(c => new DeviceCredentialName(c.Key, c.Value))]);
+        Task.FromResult<IReadOnlyList<DeviceCredentialName>>([.. Credentials.Select(c => new DeviceCredentialName(c.Key, c.Value) { TooWeakForAxisOs13 = Weak.ContainsKey(c.Key) })]);
+
+    public Task<IReadOnlyList<Guid>> AddUserFromCredentialAsync(Guid deviceId, Guid credentialId, string role, bool ptz, string owner, CancellationToken ct)
+    {
+        if (!Credentials.TryGetValue(credentialId, out var user))
+        {
+            throw new KeyNotFoundException(DeviceFirstSetupTexts.ChooseCredential);
+        }
+
+        Calls.Enqueue($"user {user} {role} {ptz}");
+        return Tasks!.RunAsync("oadm.users", [deviceId], "{\"saved\":true}", owner, ct);
+    }
 
     public Task<DeviceCredentialName> AddCredentialAsync(string userName, string password, CancellationToken ct)
     {
@@ -436,7 +453,7 @@ internal sealed class Harness : IAsyncDisposable
 
     public Harness(ProvisioningOptions? options = null)
     {
-        AutoAdd = new FakeAutoAdd(Devices);
+        AutoAdd = new FakeAutoAdd(Devices) { Tasks = Ctx };
         Options = options ?? new ProvisioningOptions();
         Vault = new NodeVault(Ctx.PluginSettings, new FakeSecrets(), DataFolder, Ctx.FakeUploads, Time);
         Engine = NewEngine();

@@ -96,6 +96,24 @@ public sealed class DeviceFirstSetupTests
     }
 
     [Fact]
+    public async Task ASavedCredentialBecomesAUserOnlyWithACameraUserNameAndTheListSaysWhichPasswordsAreWeak()
+    {
+        var (host, autoAdd, root) = await StartAsync(new FakeAxisNetwork());
+        await using var _ = host;
+        var dotted = await autoAdd.AddCredentialAsync("john.doe", "a-long-enough-password", CancellationToken.None);
+
+        Task Add(Guid credential) => autoAdd.AddUserFromCredentialAsync(Guid.NewGuid(), credential, "viewer", false, "Provisioning", CancellationToken.None);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Add(Guid.NewGuid()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Add(root));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Add(dotted.Id));
+
+        Assert.False(dotted.TooWeakForAxisOs13);
+        var listed = await autoAdd.ListCredentialsAsync(CancellationToken.None);
+        Assert.True(listed.Single(c => c.Id == root).TooWeakForAxisOs13); // "s3cret-Pass": 11 characters
+        Assert.False(listed.Single(c => c.Id == dotted.Id).TooWeakForAxisOs13);
+    }
+
+    [Fact]
     public async Task TheAddWithOneEntryLogsInWithItAndSetsTheTags()
     {
         var network = new FakeAxisNetwork();

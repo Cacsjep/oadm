@@ -147,6 +147,10 @@ public sealed class NodeTests
         Assert.Equal(DeviceFirstUser.UserNameRule, node.Check(Harness.Json(new SetPasswordSettings(bad)), context));
         Assert.Equal(DeviceFirstSetupTexts.CredentialGone, node.Check(Harness.Json(new SetPasswordSettings(Guid.NewGuid())), context));
         Assert.True(node.AlwaysStops);
+
+        var weak = context with { WeakCredentials = new HashSet<Guid> { op } };
+        Assert.Equal("The password is too weak for AXIS OS 13.", node.Warning(Harness.Json(new SetPasswordSettings(op)), weak));
+        Assert.Null(node.Warning(Harness.Json(new SetPasswordSettings(root)), weak));
     }
 
     [Fact]
