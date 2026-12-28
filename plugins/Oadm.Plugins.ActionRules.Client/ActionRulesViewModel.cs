@@ -31,6 +31,9 @@ public interface IRuleDialogs
 
     /// <summary>Shows the rule builder; the new rule, or null when cancelled.</summary>
     Task<NewRule?> NewRuleAsync(NewRuleViewModel form);
+
+    /// <summary>The save dialog; the chosen file's stream, or null when cancelled.</summary>
+    Task<Stream?> SaveFileAsync(string title, string suggestedName);
 }
 
 /// <summary>
@@ -217,16 +220,101 @@ public sealed partial class ActionRulesViewModel : ObservableObject, IDisposable
     /// <summary>The progress text while a form is prepared.</summary>
     public const string PreparingText = "Reading the settings of the devices";
 
+    /// <summary>The progress text while the report is made.</summary>
+    public const string ExportingText = "Making the report";
+
+    /// <summary>The button and the title of its save dialog.</summary>
+    public const string ReportText = "Generate PDF report";
+
+    /// <summary>Why the report is disabled before a read.</summary>
+    public const string ReportBlockedText = "Read the devices first.";
+
+    /// <summary>The clock of the report's file name and date (tests).</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>True while the report is made and saved.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ReportCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowProgress), nameof(ProgressRowText), nameof(ReportBlockedReason))]
+    public partial bool IsExporting { get; private set; }
+
+    /// <summary>Why the report button is disabled (tooltip), or null.</summary>
+    public string? ReportBlockedReason => IsReading || IsExporting || HasReadRows ? null : ReportBlockedText;
+
+    private bool HasReadRows
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _rows.Values.Any(r => r.State == RowStates.Ok);
+            }
+        }
+    }
+
+    private bool CanReport => !IsReading && !IsExporting && HasReadRows;
+
+    /// <summary>
+    /// The PDF report of the rules that are on, their recipients and schedules, of the chosen devices as the server read them
+    /// last (no device is asked); saved where the user chooses.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanReport))]
+    private async Task ReportAsync()
+    {
+        if (Dialogs is not { } dialogs)
+        {
+            return;
+        }
+
+        List<Guid> devices;
+        lock (_gate)
+        {
+            devices = [.. _rows.Values.Where(r => r.State == RowStates.Ok).Select(r => r.DeviceId)];
+        }
+
+        var now = Time.GetUtcNow();
+        var offset = Time.LocalTimeZone.GetUtcOffset(now);
+        var name = "action-rules-" + now.ToOffset(offset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".pdf";
+        if (await dialogs.SaveFileAsync(ReportText, name).ConfigureAwait(true) is not { } target)
+        {
+            return;
+        }
+
+        ProgressValue = 0;
+        IsExporting = true;
+        ErrorText = null;
+        try
+        {
+            ErrorText = await GuardedRun.RunAsync(async () =>
+            {
+                await using (target.ConfigureAwait(true))
+                {
+                    var ct = _active?.Token ?? CancellationToken.None;
+                    var request = ActionRulesJson.Serialize(new ReportRequest(devices, (int)offset.TotalMinutes));
+                    var download = await _ctx.OpenDownloadAsync(ActionRulesMethods.Report, request, ct).ConfigureAwait(true);
+                    await using (download.ConfigureAwait(true))
+                    {
+                        await download.Content.CopyToAsync(target, ct).ConfigureAwait(true);
+                    }
+                }
+            }, GuardedCancel.Ignore).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
     /// <summary>True while a form's data is read (New rule, Edit, Copy to devices, New recipient).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowProgress), nameof(ProgressRowText))]
     public partial bool IsPreparing { get; private set; }
 
-    /// <summary>The progress row shows: a read of the rules runs or a form is prepared.</summary>
-    public bool ShowProgress => IsReading || IsPreparing;
+    /// <summary>The progress row shows: a read of the rules runs, a form is prepared or the report is made.</summary>
+    public bool ShowProgress => IsReading || IsPreparing || IsExporting;
 
     /// <summary>The text of the progress row.</summary>
-    public string ProgressRowText => IsReading ? ProgressText : PreparingText;
+    public string ProgressRowText => IsReading ? ProgressText : IsExporting ? ExportingText : PreparingText;
 
     /// <summary>
     /// What a form needs before it opens: the template sets and the events the devices offered, merged by the server (can
@@ -400,8 +488,8 @@ public sealed partial class ActionRulesViewModel : ObservableObject, IDisposable
     public bool HasError => !string.IsNullOrEmpty(ErrorText);
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ChooseDevicesCommand))]
-    [NotifyPropertyChangedFor(nameof(ShowProgress), nameof(ProgressRowText))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ChooseDevicesCommand), nameof(ReportCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowProgress), nameof(ProgressRowText), nameof(ReportBlockedReason))]
     public partial bool IsReading { get; private set; }
 
     [ObservableProperty] public partial double ProgressValue { get; private set; }
@@ -876,6 +964,8 @@ public sealed partial class ActionRulesViewModel : ObservableObject, IDisposable
             : _rows.Count == 0 ? "No devices yet."
             : _allGroups.Count == 0 ? "The devices have no action rules."
             : "No rule matches the search.";
+        ReportCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ReportBlockedReason));
     }
 
     /// <summary>"1 rule on 1 device", "3 rules on 2 devices".</summary>

@@ -11,8 +11,8 @@
   <Grid ColumnDefinitions="3*,Auto,2*">
     <Border Grid.Column="0" Classes="card" Padding="{StaticResource Oadm.GridCardPadding}" MinWidth="620">
       <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
-          <Border Classes="segmented" VerticalAlignment="Center">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+          <Border Grid.Column="0" Classes="segmented" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="2">
               <Button Classes="segment" Classes.selected="{Binding IsRulesTab}" Content="Rules" Command="{Binding ShowTabCommand}" CommandParameter="0" />
               <Button Classes="segment" Classes.selected="{Binding IsRecipientsTab}" Content="Recipients" Command="{Binding ShowTabCommand}" CommandParameter="1" />
@@ -20,14 +20,16 @@
             </StackPanel>
           </Border>
 
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
             <ui:ToolbarButton IconKey="devices" Text="{Binding DeviceChoice.ButtonText}" Command="{Binding ChooseDevicesCommand}" Margin="0,0,6,0" ToolTip.Tip="Devices by address or tag" />
             <ui:ToolbarButton IconKey="refresh" Text="Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="Read the selected devices again" />
             <ui:ToolbarButton IconKey="undo" Text="Undo" Command="{Binding UndoCommand}" IsVisible="{Binding MayManage}" />
           </StackPanel>
 
-          <!-- Rules -->
-          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsRulesTab}">
+          <!-- Rules (tools that do not fit move into the More menu, on every tab) -->
+          <ui:ToolbarOverflowPanel Grid.Column="2" Spacing="4" IsVisible="{Binding IsRulesTab}">
+            <ui:ToolbarButton IconKey="export" Text="Generate PDF report" Command="{Binding ReportCommand}"
+                              ToolTip.Tip="{Binding ReportBlockedReason}" ToolTip.ShowOnDisabled="True" />
             <ui:ToolbarSeparator IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="add" Text="New rule" Command="{Binding NewRuleCommand}" IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="edit" Text="Edit" Command="{Binding EditCommand}" IsVisible="{Binding MayManage}"
@@ -43,10 +45,10 @@
                     ToolTip.Tip="{Binding ToolsBlockedReason}" ToolTip.ShowOnDisabled="True">
               <ui:IconLabel Icon="{StaticResource Icon.remove}" Text="Delete" Spacing="8" />
             </Button>
-          </StackPanel>
+          </ui:ToolbarOverflowPanel>
 
           <!-- Recipients -->
-          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsRecipientsTab}">
+          <ui:ToolbarOverflowPanel Grid.Column="2" Spacing="4" IsVisible="{Binding IsRecipientsTab}">
             <ui:ToolbarSeparator IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="add" Text="New recipient" Command="{Binding Recipients.NewCommand}" IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="edit" Text="Edit" Command="{Binding Recipients.EditCommand}" IsVisible="{Binding MayManage}"
@@ -58,10 +60,10 @@
                     ToolTip.Tip="{Binding Recipients.ChangeBlockedReason}" ToolTip.ShowOnDisabled="True">
               <ui:IconLabel Icon="{StaticResource Icon.remove}" Text="Delete" Spacing="8" />
             </Button>
-          </StackPanel>
+          </ui:ToolbarOverflowPanel>
 
           <!-- Schedules -->
-          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsSchedulesTab}">
+          <ui:ToolbarOverflowPanel Grid.Column="2" Spacing="4" IsVisible="{Binding IsSchedulesTab}">
             <ui:ToolbarSeparator IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="add" Text="New schedule" Command="{Binding Schedules.NewCommand}" IsVisible="{Binding MayManage}" />
             <ui:ToolbarButton IconKey="edit" Text="Edit" Command="{Binding Schedules.EditCommand}" IsVisible="{Binding MayManage}"
@@ -73,8 +75,8 @@
                     ToolTip.Tip="{Binding Schedules.ChangeBlockedReason}" ToolTip.ShowOnDisabled="True">
               <ui:IconLabel Icon="{StaticResource Icon.remove}" Text="Delete" Spacing="8" />
             </Button>
-          </StackPanel>
-        </StackPanel>
+          </ui:ToolbarOverflowPanel>
+        </Grid>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,10,0,8">
           <TextBlock Grid.Column="0" Classes="secondary" Text="{Binding SummaryText}" VerticalAlignment="Center" Margin="2,0,0,0" />
