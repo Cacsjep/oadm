@@ -61,8 +61,8 @@ public sealed class DeviceSetPasswordTests
         Assert.DoesNotContain("Set password", f.Devices.ContextMenuEntries.Select(e => e.Header));
 
         f.Select("1", "2", "3", "4");
-        Assert.Equal(["Open web interface", "Refresh", "Log in", "Set password", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header).Take(5).ToArray());
-        MenuEntryViewModel entry = f.Devices.ContextMenuEntries[3];
+        Assert.Equal(["Open web interface", "Copy address", "Copy MAC address", "Refresh", "Log in", "Change device login", "Set password", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header).Take(8).ToArray());
+        MenuEntryViewModel entry = f.Devices.ContextMenuEntries[6];
         Assert.Equal("lock", entry.IconKey);
         Assert.Same(f.Devices.SetPasswordCommand, entry.Command);
         Assert.Equal(["1", "4"], f.Devices.SetPasswordTargets().Select(d => d.Id));

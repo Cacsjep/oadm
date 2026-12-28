@@ -16,7 +16,7 @@ namespace Oadm.Core.Devices;
 public sealed record DeviceLoginResult(Guid DeviceId, bool Ok, bool Rejected = false, string? Message = null);
 
 /// <summary>
-/// "Log in" for managed devices whose stored credentials are rejected (status Credentials required): tries one
+/// "Log in" (devices with status Credentials required) and "Change device login" (any managed device): tries one
 /// credential the technician typed on every given device (stored address, scheme and pinned certificate,
 /// authenticated basicdeviceinfo; the serial number must be the record's), with bounded parallelism. The devices that
 /// accept it get it stored (one transaction), their cached client is dropped and a full refresh is queued, which sets

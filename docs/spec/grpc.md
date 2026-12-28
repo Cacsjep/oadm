@@ -93,7 +93,7 @@ used again.
     filter's devices in the caller's view in address order and the first `shown` rows, so a run takes a fixed list.
   - `SetStoredCredentials(device_ids, credential_id)` (Administrator, the rule of `SettingsService.ListCredentials`;
     audited "Set device credentials"): the login of an entry of the credential list, so no password is sent or answered.
-  - `LogIn(device_ids, user_name, password, save_to_credential_list)` (context menu "Log in", `docs/spec/main-window.md`;
+  - `LogIn(device_ids, user_name, password, save_to_credential_list)` (context menu "Log in" and "Change device login", `docs/spec/main-window.md`;
     Operator): per device (`Oadm.Core.Devices.DeviceLoginService`, 8 at a time, 15 s each) the stored address, scheme
     and pinned certificate with the new credential, authenticated `basicdeviceinfo`, the serial must be the record's;
     Certificate changed devices are refused without a request. The accepting devices get the credential in one
