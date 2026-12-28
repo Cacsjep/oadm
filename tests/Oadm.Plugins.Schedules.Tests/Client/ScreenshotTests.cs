@@ -10,6 +10,8 @@ using Oadm.Plugins.Schedules.Client;
 using Oadm.Plugins.Schedules.Engine;
 using Oadm.Sdk.Client.Controls;
 
+using DeviceChoice = Oadm.Sdk.Client.Controls.DeviceChoice;
+
 namespace Oadm.Plugins.Schedules.Tests.Client;
 
 /// <summary>

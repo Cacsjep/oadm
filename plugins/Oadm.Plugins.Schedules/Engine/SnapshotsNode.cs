@@ -68,6 +68,10 @@ public sealed partial class SnapshotsNode : DeviceNode<SnapshotsSettings>
     [GeneratedRegex(@"^[0-9A-Fa-f]{12}\z")]
     private static partial Regex Serial();
 
+    /// <summary>A picture on its way (a server that stopped mid-write leaves one): ".oadm-", 32 hex characters, ".tmp".</summary>
+    [GeneratedRegex(@"^\.oadm-[0-9a-f]{32}\.tmp\z")]
+    private static partial Regex TemporaryName();
+
     /// <summary>A file name OADM gives a picture: 12 hex characters, "_", digits, ".jpg".</summary>
     public static bool IsPictureName(string? name) => name is not null && PictureName().IsMatch(name);
 
@@ -77,7 +81,8 @@ public sealed partial class SnapshotsNode : DeviceNode<SnapshotsSettings>
         : null;
 
     /// <summary>
-    /// Deletes the pictures of the run before: one pass over the folder's file names, only files OADM names. A file that cannot
+    /// Deletes the pictures of the run before: one pass over the folder's file names, only files OADM names (and its own
+    /// leftover temporary files). A file that cannot
     /// be deleted stays; a folder that cannot be read throws.
     /// </summary>
     public static void DeletePictures(string folder, CancellationToken ct)
@@ -86,7 +91,8 @@ public sealed partial class SnapshotsNode : DeviceNode<SnapshotsSettings>
         foreach (var path in Directory.EnumerateFiles(folder))
         {
             ct.ThrowIfCancellationRequested();
-            if (!IsPictureName(Path.GetFileName(path)))
+            var name = Path.GetFileName(path);
+            if (!IsPictureName(name) && !TemporaryName().IsMatch(name))
             {
                 continue;
             }
