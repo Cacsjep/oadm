@@ -6,10 +6,11 @@ using Grpc.Core;
 using Oadm.Client.Api;
 using Oadm.Sdk.Client;
 using Oadm.Sdk.Client.Validation;
+using Oadm.Sdk.Devices;
 
 namespace Oadm.Client.Devices;
 
-/// <summary>One entry of the first password's credential choice: a typed password (no id) or an entry of root.</summary>
+/// <summary>One entry of the first password's credential choice: a typed password (no id) or a saved credential.</summary>
 /// <param name="CredentialId">The credential list entry; null for "Type a new password".</param>
 /// <param name="Label">"Type a new password" or the entry's user name.</param>
 /// <param name="AddedText">"Added 2026-11-18 14:02"; empty for the typed password.</param>
@@ -18,8 +19,8 @@ public sealed record FirstPasswordOption(string? CredentialId, string Label, str
 /// <summary>
 /// The credential choice right of a first password's fields (the add page's first password editor, the context menu's
 /// Set password; shared control <c>FirstPasswordChoiceBox</c>): "Type a new password" first, then the credential list's
-/// entries of root with the time they were added. A chosen entry's password is set by the server and never reaches the
-/// client; the eye shows it with the Credentials page's rules (SettingsService.RevealCredential: Administrators only,
+/// entries with their user name and the time they were added. A chosen entry's user and password are set by the server and
+/// the password never reaches the client; the eye shows it with the Credentials page's rules (SettingsService.RevealCredential: Administrators only,
 /// audited). The credential list is Administrator only, so other users never see the choice.
 /// </summary>
 public sealed partial class FirstPasswordChoice : ObservableObject
@@ -30,8 +31,8 @@ public sealed partial class FirstPasswordChoice : ObservableObject
     /// <summary>The label of the choice.</summary>
     public const string Label = "Credential";
 
-    /// <summary>The user of every first password.</summary>
-    public const string Root = "root";
+    /// <summary>The user of a typed first password.</summary>
+    public const string Root = DeviceFirstUser.Root;
 
     private static readonly FirstPasswordOption Typed = new(null, TypeNew, string.Empty);
 
@@ -51,17 +52,17 @@ public sealed partial class FirstPasswordChoice : ObservableObject
     /// <summary>The signed-in user is an Administrator: the choice and its eye can show.</summary>
     public bool IsAdministrator { get; }
 
-    /// <summary>"Type a new password", then the entries of root, oldest first.</summary>
+    /// <summary>"Type a new password", then the saved credentials, oldest first.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAvailable))]
     public partial IReadOnlyList<FirstPasswordOption> Options { get; private set; }
 
-    /// <summary>The choice shows: an Administrator and the credential list has a password of root.</summary>
+    /// <summary>The choice shows: an Administrator and the credential list is not empty.</summary>
     public bool IsAvailable => IsAdministrator && Options.Count > 1;
 
     /// <summary>The chosen entry; "Type a new password" when nothing else is.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsesCredential), nameof(CredentialId), nameof(ShowsStoredPassword))]
+    [NotifyPropertyChangedFor(nameof(UsesCredential), nameof(CredentialId), nameof(ShowsStoredPassword), nameof(UserName), nameof(UserNameError), nameof(FieldError))]
     public partial FirstPasswordOption? SelectedOption { get; set; }
 
     /// <summary>An entry of the credential list is chosen: the typed fields are off.</summary>
@@ -69,6 +70,12 @@ public sealed partial class FirstPasswordChoice : ObservableObject
 
     /// <summary>The chosen entry's id, or null for a typed password.</summary>
     public string? CredentialId => SelectedOption?.CredentialId;
+
+    /// <summary>The user the camera gets: the chosen entry's, root for a typed password.</summary>
+    public string UserName => UsesCredential ? SelectedOption!.Label : Root;
+
+    /// <summary>Why the chosen entry's user cannot be a camera account, or null.</summary>
+    public string? UserNameError => DeviceFirstUser.IsValidUserName(UserName) ? null : DeviceFirstUser.UserNameRule;
 
     /// <summary>The eye shows (Administrators only; the server refuses everyone else anyway).</summary>
     public bool CanReveal => IsAdministrator;
@@ -98,11 +105,11 @@ public sealed partial class FirstPasswordChoice : ObservableObject
     [NotifyPropertyChangedFor(nameof(FieldError))]
     public partial string? ServerError { get; set; }
 
-    /// <summary>The error directly below the choice: the server's refusal, else why the eye failed.</summary>
-    public string? FieldError => ServerError ?? RevealError;
+    /// <summary>The error directly below the choice: the server's refusal, the user name's, else why the eye failed.</summary>
+    public string? FieldError => ServerError ?? UserNameError ?? RevealError;
 
     /// <summary>
-    /// Reads the credential list's entries of root (Administrators only; others keep the typed password). Keeps the chosen
+    /// Reads the credential list (Administrators only; others keep the typed password). Keeps the chosen
     /// entry when it is still there. Never fails: without the list the typed password stays.
     /// </summary>
     public async Task LoadAsync(CancellationToken ct)
@@ -119,8 +126,7 @@ public sealed partial class FirstPasswordChoice : ObservableObject
             Options =
             [
                 Typed,
-                .. entries.Where(e => string.Equals(e.UserName, Root, StringComparison.Ordinal))
-                    .OrderBy(e => e.Created?.ToDateTimeOffset() ?? DateTimeOffset.MinValue)
+                .. entries.OrderBy(e => e.Created?.ToDateTimeOffset() ?? DateTimeOffset.MinValue)
                     .Select(e => new FirstPasswordOption(e.Id, e.UserName, e.Created is null ? string.Empty : CredentialTexts.Added(e.Created.ToDateTimeOffset()))),
             ];
             Select(chosen);

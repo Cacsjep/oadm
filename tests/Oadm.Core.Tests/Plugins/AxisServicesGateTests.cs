@@ -106,11 +106,25 @@ public sealed class AxisServicesGateTests : DeviceGroupTestBase
         Assert.True(await ((CallPlugin)loans!.Plugin).Context!.AutoAdd!.RemoveAsync(device, "Virtual Loan", Ct));
         await Assert.ThrowsAsync<NotSupportedException>(() => ((CallPlugin)foreign!.Plugin).Context!.AutoAdd!.RemoveAsync(device, "x", Ct));
         Assert.Equal([device], adder.Removed);
+
+        // A saved credential as a camera user: the same gate.
+        var credential = Guid.NewGuid();
+        await ((CallPlugin)loans.Plugin).Context!.AutoAdd!.AddUserFromCredentialAsync(device, credential, "viewer", false, "Provisioning", Ct);
+        await Assert.ThrowsAsync<NotSupportedException>(() => ((CallPlugin)foreign.Plugin).Context!.AutoAdd!.AddUserFromCredentialAsync(device, credential, "viewer", false, "x", Ct));
+        Assert.Equal([credential], adder.Users);
     }
 
     private sealed class RemovingAutoAdd : Oadm.Sdk.Devices.IDeviceAutoAdd
     {
         public List<Guid> Removed { get; } = [];
+
+        public List<Guid> Users { get; } = [];
+
+        public Task<IReadOnlyList<Guid>> AddUserFromCredentialAsync(Guid deviceId, Guid credentialId, string role, bool ptz, string owner, CancellationToken ct)
+        {
+            Users.Add(credentialId);
+            return Task.FromResult<IReadOnlyList<Guid>>([]);
+        }
 
         public Task<Oadm.Sdk.Devices.DeviceAutoAddOutcome> AddAsync(string address, string expectedSerial, string source, CancellationToken ct) =>
             throw new NotSupportedException();

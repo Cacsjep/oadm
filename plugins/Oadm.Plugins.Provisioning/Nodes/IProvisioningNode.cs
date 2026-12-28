@@ -58,6 +58,12 @@ public sealed record ProfileCheckContext(IReadOnlyDictionary<Guid, string>? Cred
     /// <summary>The secrets the vault keeps; null when the host cannot tell.</summary>
     public IReadOnlySet<Guid>? Secrets { get; init; }
 
+    /// <summary>The saved credentials whose password is too weak for AXIS OS 13 (the server says so); null when unknown.</summary>
+    public IReadOnlySet<Guid>? WeakCredentials { get; init; }
+
+    /// <summary>The kept secrets that are too weak for AXIS OS 13 as a password; null when unknown.</summary>
+    public IReadOnlySet<Guid>? WeakSecrets { get; init; }
+
     /// <summary>PKI's HTTPS and IEEE 802.1X certificate policies; null when PKI does not run (PKI's task then checks the policy).</summary>
     public IReadOnlyList<IssuingPolicyInfo>? Policies { get; init; }
 }

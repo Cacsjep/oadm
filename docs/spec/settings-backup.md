@@ -118,7 +118,9 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
   `Settings/CredentialsViewModel` + `CredentialsView`, one card without title): entries (key icon, user name, password
   masked as 8 bullets, eye icon button "Show password" / "Hide password" that loads it with `RevealCredential` and masks
   and forgets it on the second click (the shared `ui:PasswordRevealButton`; Provisioning's Set password has the same eye), copy icon button "Copy password" (clipboard of the window, loaded on demand, not
-  shown), added time, Remove as a red icon button), a separator, then the add form under the heading "Add credential"
+  shown), added time, a warning chip "Too weak for AXIS OS 13" on an entry whose password meets neither of its two profiles (at
+  least 15 characters, or at least 12 with a capital letter, a small letter, a number and a special character; the one
+  rule `PasswordRules.IsTooWeakForAxisOs13`, decided on the server), Remove as a red icon button), a separator, then the add form under the heading "Add credential"
   (user name, password, "Add credential"). Stored encrypted on the server (`CredentialListStore`, table
   `CredentialListEntries`), tried on every discovered device (`docs/spec/add-devices.md`).
 - Rail page **Plugins** (Admin only) turns plugin packages on and off (`docs/spec/plugins.md` "Plugins on and off").

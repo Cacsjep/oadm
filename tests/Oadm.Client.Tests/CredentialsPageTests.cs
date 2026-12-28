@@ -130,6 +130,57 @@ public sealed class CredentialsPageTests
     }
 
     [Fact]
+    public async Task Only_a_credential_that_is_too_weak_for_AXIS_OS_13_carries_the_warning()
+    {
+        var api = new FakeOadmApi(TimeSpan.FromMilliseconds(5));
+        using var f = new DevicesFixture(api);
+        using var connection = new ServerConnection(f.Api, f.Store, f.Tasks, f.Ui, NullLogger<ServerConnection>.Instance);
+        CredentialsViewModel vm = Create(f, connection);
+        await api.AddCredentialAsync("tooweak", "Weak-pass1", CancellationToken.None);
+        await api.AddCredentialAsync("longenough", "a-long-enough-password", CancellationToken.None);
+        await vm.LoadAsync();
+
+        Assert.True(vm.Credentials.Single(c => c.UserName == "tooweak").IsTooWeakForAxisOs13);
+        Assert.False(vm.Credentials.Single(c => c.UserName == "longenough").IsTooWeakForAxisOs13);
+    }
+
+    [Fact]
+    public async Task Credentials_card_shows_the_warning_of_a_weak_password()
+    {
+        string? outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
+        HeadlessUnitTestSession session = HeadlessSession.Shared;
+        bool done = await session.Dispatch(async () =>
+        {
+            var api = new FakeOadmApi(TimeSpan.FromMilliseconds(5));
+            using var f = new DevicesFixture(api);
+            using var connection = new ServerConnection(f.Api, f.Store, f.Tasks, f.Ui, NullLogger<ServerConnection>.Instance);
+            CredentialsViewModel vm = Create(f, connection);
+            await api.AddCredentialAsync("tooweak", "Weak-pass1", CancellationToken.None);
+            await vm.LoadAsync();
+
+            var window = new Window { Width = 1000, Height = 700, Content = new CredentialsView { DataContext = vm } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var chips = window.GetVisualDescendants().OfType<Oadm.Sdk.Client.Controls.StatusChip>().Where(c => c.IsEffectivelyVisible).ToList();
+            Assert.Equal(Oadm.Sdk.Devices.PasswordTexts.TooWeakChip, Assert.Single(chips).Text);
+            Assert.True(chips[0].IsWarning);
+
+            WriteableBitmap? frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            if (!string.IsNullOrEmpty(outDir))
+            {
+                Directory.CreateDirectory(outDir);
+                frame.Save(Path.Combine(outDir, "client-credentials-too-weak.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            }
+
+            window.Close();
+            return true;
+        }, CancellationToken.None);
+        Assert.True(done);
+    }
+
+    [Fact]
     public async Task Credentials_page_shows_its_header_and_a_revealed_password()
     {
         string? outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");

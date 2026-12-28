@@ -323,7 +323,7 @@ public sealed record CredentialChoice(Guid Id, string UserName, DateTimeOffset? 
 }
 
 /// <summary>
-/// The root password of Set password: an entry of the credential list, or a password typed here (twice). A typed password
+/// The first user and password of Set password: an entry of the credential list, or a password of root typed here (twice). A typed password
 /// goes to the server once, with Save (<see cref="SaveProfileRequest.Password"/>), lands in the credential list and is never
 /// shown again: the node keeps only the entry's id. An administrator's eye button shows the chosen entry's stored password
 /// through the host (<see cref="INodeFormServices.RevealCredentialAsync"/>, the Credentials page's call with its audit entry);
@@ -346,15 +346,16 @@ public sealed partial class PasswordFieldViewModel : NodeFieldViewModel
         SelectedCredential = credentials.FirstOrDefault(c => c.Id == credentialId)
             ?? (credentialId is null ? credentials.FirstOrDefault(c => string.Equals(c.UserName, "root", StringComparison.Ordinal)) : null);
         UseCredential = credentials.Count > 0 || credentialId is not null;
-        Rule(nameof(SelectedCredential), () => UseCredential && SelectedCredential is null
-            ? (Credentials.Count == 0 ? ProvisioningTexts.NoRootCredential : ProvisioningTexts.ChooseCredential)
-            : null);
+        Rule(nameof(SelectedCredential), () => !UseCredential ? null
+            : SelectedCredential is null ? (Credentials.Count == 0 ? ProvisioningTexts.NoCredential : ProvisioningTexts.ChooseCredential)
+            : DeviceFirstUser.IsValidUserName(SelectedCredential.UserName) ? null
+            : DeviceFirstUser.UserNameRule);
         Rule(nameof(Password), () => UseCredential ? null : FieldRules.Password(Password));
         Rule(nameof(Confirm), () => UseCredential || Confirm == Password ? null : ProvisioningTexts.PasswordsDiffer);
         Ready();
     }
 
-    /// <summary>The credential list's entries of root.</summary>
+    /// <summary>Every saved credential.</summary>
     public IReadOnlyList<CredentialChoice> Credentials { get; }
 
     /// <summary>True: an entry of the credential list; false: a password typed here.</summary>
@@ -529,7 +530,7 @@ public sealed partial class SecretFieldViewModel : NodeFieldViewModel
 /// <summary>What the editor does for the fields: the file picker with the upload, the camera choice, the commands.</summary>
 public interface INodeFormServices
 {
-    /// <summary>The credential list's root entries.</summary>
+    /// <summary>The saved credentials.</summary>
     IReadOnlyList<CredentialChoice> Credentials { get; }
 
     /// <summary>Whether the eye of the credential choice shows (administrators only, like the Credentials page).</summary>
@@ -818,9 +819,9 @@ public static class FieldRules
         : int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= min && n <= max ? null
         : error;
 
-    /// <summary>The root entries of the credential list.</summary>
-    public static IReadOnlyList<CredentialChoice> RootEntries(IEnumerable<DeviceCredentialName> credentials) =>
-        [.. credentials.Where(c => string.Equals(c.UserName, "root", StringComparison.Ordinal)).Select(c => new CredentialChoice(c.Id, c.UserName, c.Added))];
+    /// <summary>The entries of the credential list.</summary>
+    public static IReadOnlyList<CredentialChoice> Entries(IEnumerable<DeviceCredentialName> credentials) =>
+        [.. credentials.Select(c => new CredentialChoice(c.Id, c.UserName, c.Added))];
 
     /// <summary>A JSON value as a Guid, or null.</summary>
     public static Guid? ToGuid(JsonNode? node) =>

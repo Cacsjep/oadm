@@ -168,7 +168,7 @@ public sealed partial class ProfileEditorViewModel : ValidatingViewModel, INodeF
             var kinds = PluginJson.Parse<List<NodeKindInfo>>(await _ctx.InvokeAsync(ProvisioningMethods.NodeKinds, null, ct).ConfigureAwait(true), json);
             var credentials = PluginJson.Parse<List<DeviceCredentialName>>(await _ctx.InvokeAsync(ProvisioningMethods.Credentials, null, ct).ConfigureAwait(true), json);
             _kinds = kinds.ToDictionary(k => k.Kind);
-            _credentials = FieldRules.RootEntries(credentials);
+            _credentials = FieldRules.Entries(credentials);
             _policies = PluginJson.Parse<List<IssuingPolicyInfo>>(await _ctx.InvokeAsync(ProvisioningMethods.Policies, null, ct).ConfigureAwait(true), json);
             _commands = PluginJson.Parse<List<ProfileCommand>>(await _ctx.InvokeAsync(ProvisioningMethods.VapixCommands, null, ct).ConfigureAwait(true), json);
             AddableKinds.Clear();

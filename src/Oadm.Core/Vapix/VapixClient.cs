@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 
 using Oadm.Core.Sites;
+using Oadm.Sdk.Devices;
 using Oadm.Sdk.Vapix;
 
 namespace Oadm.Core.Vapix;
@@ -427,13 +428,18 @@ public sealed partial class VapixClient : IVapixClient, IDisposable
     }
 
     /// <summary>
-    /// Sets the first root password on a factory-default device via pwdgrp.cgi (anonymous, form
-    /// body so the password never appears in a URL). Refuses to run over plain HTTP unless
-    /// <paramref name="allowPlainHttp"/> is set, and refuses when systemready reports the device
-    /// already has an admin user.
+    /// Creates the first user of a factory-default device via pwdgrp.cgi (anonymous, form body so the password never appears
+    /// in a URL). <paramref name="userName"/> is root or, from AXIS OS 11.5, any name of 1 to 14 letters or digits (the
+    /// caller checks the version). Refuses to run over plain HTTP unless <paramref name="allowPlainHttp"/> is set, and
+    /// refuses when systemready reports the device already has an admin user.
     /// </summary>
-    public async Task SetInitialRootPasswordAsync(string password, CancellationToken ct, bool allowPlainHttp = false)
+    public async Task SetInitialPasswordAsync(string userName, string password, CancellationToken ct, bool allowPlainHttp = false)
     {
+        if (!DeviceFirstUser.IsValidUserName(userName))
+        {
+            throw new ArgumentException(DeviceFirstUser.UserNameRule, nameof(userName));
+        }
+
         ValidatePassword(password);
         if (BaseAddress.Scheme != Uri.UriSchemeHttps && !allowPlainHttp)
         {
@@ -448,14 +454,7 @@ public sealed partial class VapixClient : IVapixClient, IDisposable
 
         using var request = new HttpRequestMessage(HttpMethod.Post, PwdgrpPath)
         {
-            Content = new FormUrlEncodedContent(
-            [
-                new("action", "add"),
-                new("user", "root"),
-                new("pwd", password),
-                new("grp", "root"),
-                new("sgrp", "admin:operator:viewer:ptz"),
-            ]),
+            Content = new FormUrlEncodedContent(FirstUserForm(userName, password)),
         };
 
         var body = await SendForStringAsync(request, ct).ConfigureAwait(false);
@@ -465,6 +464,19 @@ public sealed partial class VapixClient : IVapixClient, IDisposable
             throw new VapixException("pwdgrp.cgi refused the initial password: " + FirstLine(body));
         }
     }
+
+    /// <summary>
+    /// The form of the first user, the one place for its groups: the same as root's for any name
+    /// (verified on hardware: pending).
+    /// </summary>
+    private static KeyValuePair<string, string>[] FirstUserForm(string userName, string password) =>
+    [
+        new("action", "add"),
+        new("user", userName),
+        new("pwd", password),
+        new("grp", "root"),
+        new("sgrp", "admin:operator:viewer:ptz"),
+    ];
 
     /// <summary>Password rule from the spec: 1-64 printable ASCII characters.</summary>
     public static void ValidatePassword(string password)

@@ -1,5 +1,6 @@
 using Grpc.Core;
 
+using Oadm.Contracts.Devices;
 using Oadm.Core.Auth;
 using Oadm.Core.Security;
 using Oadm.Core.Settings;
@@ -72,9 +73,24 @@ public sealed partial class SettingsGrpcService(
     public override async Task<Proto.CredentialList> ListCredentials(Proto.Empty request, ServerCallContext context)
     {
         var reply = new Proto.CredentialList();
-        reply.Entries.AddRange((await credentials.ListAsync(context.CancellationToken).ConfigureAwait(false)).Select(Mappers.ToProto));
+        var entries = await credentials.ListAsync(context.CancellationToken).ConfigureAwait(false);
+        var weak = await WeakIdsAsync(credentials, context.CancellationToken).ConfigureAwait(false);
+        foreach (var item in entries)
+        {
+            var entry = Mappers.ToProto(item);
+            entry.TooWeakForAxisOs13 = weak.Contains(item.Id);
+            reply.Entries.Add(entry);
+        }
+
         return reply;
     }
+
+    /// <summary>The entries whose stored password AXIS OS 13 no longer takes. The passwords never leave this method.</summary>
+    internal static async Task<IReadOnlySet<Guid>> WeakIdsAsync(CredentialListStore list, CancellationToken ct) =>
+        (await list.GetAllAsync(ct).ConfigureAwait(false))
+            .Where(c => PasswordRules.IsTooWeakForAxisOs13(c.Password))
+            .Select(c => c.Id)
+            .ToHashSet();
 
     public override async Task<Proto.CredentialEntry> AddCredential(Proto.AddCredentialRequest request, ServerCallContext context)
     {
@@ -82,7 +98,9 @@ public sealed partial class SettingsGrpcService(
         {
             var added = await credentials.AddAsync(request.UserName, request.Password, context.CancellationToken).ConfigureAwait(false);
             await audit.WriteAsync(AuditActions.CredentialAdded, added.UserName, null, context.CancellationToken).ConfigureAwait(false);
-            return Mappers.ToProto(added);
+            var entry = Mappers.ToProto(added);
+            entry.TooWeakForAxisOs13 = PasswordRules.IsTooWeakForAxisOs13(request.Password);
+            return entry;
         }
         catch (ArgumentException ex)
         {

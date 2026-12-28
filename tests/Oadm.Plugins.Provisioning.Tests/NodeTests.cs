@@ -133,18 +133,24 @@ public sealed class NodeTests
     }
 
     [Fact]
-    public void Set_password_needs_a_credential_of_root_that_exists()
+    public void Set_password_needs_a_credential_that_exists_with_a_camera_user_name()
     {
         var node = new SetPasswordNode();
         var root = Guid.NewGuid();
         var op = Guid.NewGuid();
-        var context = new ProfileCheckContext(new Dictionary<Guid, string> { [root] = "root", [op] = "operator" }, null);
+        var bad = Guid.NewGuid();
+        var context = new ProfileCheckContext(new Dictionary<Guid, string> { [root] = "root", [op] = "operator", [bad] = "john.doe" }, null);
 
         Assert.Equal(SetPasswordNode.ChoosePassword, node.Check(Harness.Json(new SetPasswordSettings()), context));
         Assert.Null(node.Check(Harness.Json(new SetPasswordSettings(root)), context));
-        Assert.Equal("Choose a password of the user root.", node.Check(Harness.Json(new SetPasswordSettings(op)), context));
+        Assert.Null(node.Check(Harness.Json(new SetPasswordSettings(op)), context));
+        Assert.Equal(DeviceFirstUser.UserNameRule, node.Check(Harness.Json(new SetPasswordSettings(bad)), context));
         Assert.Equal(DeviceFirstSetupTexts.CredentialGone, node.Check(Harness.Json(new SetPasswordSettings(Guid.NewGuid())), context));
         Assert.True(node.AlwaysStops);
+
+        var weak = context with { WeakCredentials = new HashSet<Guid> { op } };
+        Assert.Equal("The password is too weak for AXIS OS 13.", node.Warning(Harness.Json(new SetPasswordSettings(op)), weak));
+        Assert.Null(node.Warning(Harness.Json(new SetPasswordSettings(root)), weak));
     }
 
     [Fact]

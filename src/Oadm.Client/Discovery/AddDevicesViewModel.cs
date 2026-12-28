@@ -105,6 +105,7 @@ public sealed partial class AddDevicesViewModel : ValidatingViewModel, IAsyncDis
             .Rule(nameof(ManualAddress), () => IsManualMode && ManualAddress.Trim().Length == 0 ? "Enter an IP address or host name." : null)
             .Rule(nameof(EditorUserName), () => IsLoginEditorOpen && EditorUserName.Trim().Length == 0 ? "Enter a user name." : null)
             .Rule(nameof(EditorPassword), () => IsLoginEditorOpen && EditorPassword.Length == 0 ? "Enter the password." : null)
+            .Rule(ChosenUser, () => IsPasswordEditorOpen ? _passwordChoice?.UserNameError : null)
             .Rule(nameof(NewPassword), () => IsPasswordEditorOpen && TypesPassword ? NewPasswordError() : null)
             .Rule(nameof(ConfirmPassword), () => IsPasswordEditorOpen && TypesPassword ? PasswordRules.ConfirmError(NewPassword, ConfirmPassword) : null);
         Validation.Validate();
@@ -112,7 +113,9 @@ public sealed partial class AddDevicesViewModel : ValidatingViewModel, IAsyncDis
 
     private static readonly string[] RangeFields = [nameof(RangeFrom), nameof(RangeTo)];
     private static readonly string[] LoginFields = [nameof(EditorUserName), nameof(EditorPassword)];
-    private static readonly string[] PasswordFields = [nameof(NewPassword), nameof(ConfirmPassword)];
+    private const string ChosenUser = "ChosenUserName"; // shown below the credential choice; here it blocks Apply
+
+    private static readonly string[] PasswordFields = [ChosenUser, nameof(NewPassword), nameof(ConfirmPassword)];
     private static readonly string[] EditorFields = [.. LoginFields, .. PasswordFields];
 
     /// <summary>Why Scan is disabled (tooltip), null when the range is valid.</summary>
@@ -413,7 +416,7 @@ public sealed partial class AddDevicesViewModel : ValidatingViewModel, IAsyncDis
     private Oadm.Client.Devices.FirstPasswordChoice? _passwordChoice;
 
     /// <summary>
-    /// Password editor: the credential choice right of the fields (Administrators: a password of root from the credential
+    /// Password editor: the credential choice right of the fields (Administrators: a saved credential from the credential
     /// list, set by the server on add; it never reaches the client unless the eye shows it).
     /// </summary>
     public Oadm.Client.Devices.FirstPasswordChoice PasswordChoice
@@ -430,11 +433,24 @@ public sealed partial class AddDevicesViewModel : ValidatingViewModel, IAsyncDis
                         NewPassword = "";
                         ConfirmPassword = "";
                     },
-                    () => OnPropertyChanged(nameof(TypesPassword)),
+                    () =>
+                    {
+                        OnPropertyChanged(nameof(TypesPassword));
+                        ShowPasswordHint();
+                    },
                     PasswordFields);
             }
 
             return _passwordChoice;
+        }
+    }
+
+    /// <summary>The user the camera gets (root, or the chosen saved credential's) and the camera's password rules.</summary>
+    private void ShowPasswordHint()
+    {
+        if (EditorRow is { } row)
+        {
+            PolicyHint = $"User {PasswordChoice.UserName}. " + PasswordRules.Hint(row.PassphrasePolicy);
         }
     }
 
@@ -1135,9 +1151,9 @@ public sealed partial class AddDevicesViewModel : ValidatingViewModel, IAsyncDis
             EditorTitle = $"Set the first password of {row.Address} ({row.Serial})";
             NewPassword = row.PendingPassword ?? "";
             ConfirmPassword = row.PendingPassword ?? "";
-            PolicyHint = "User root. " + PasswordRules.Hint(row.PassphrasePolicy);
             Editor = AddEditor.Password;
             PasswordChoice.Select(row.PendingCredentialId);
+            ShowPasswordHint();
             PasswordChoiceLoad = PasswordChoice.LoadAsync(_cts.Token); // keeps the chosen entry; new entries show
         }
 

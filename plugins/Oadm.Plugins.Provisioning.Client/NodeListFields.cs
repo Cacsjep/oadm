@@ -10,15 +10,19 @@ using CommunityToolkit.Mvvm.Input;
 using Oadm.Plugins.Provisioning.Nodes;
 using Oadm.Plugins.VapixCommander;
 using Oadm.Sdk.Client.Validation;
+using Oadm.Sdk.Devices;
 
 namespace Oadm.Plugins.Provisioning.Client;
 
-/// <summary>One account of Users: name, role, PTZ control and its password (typed once, kept on the server).</summary>
+/// <summary>
+/// One account of Users: role, PTZ control and either a typed name and password (the password typed once, kept on the
+/// server) or a saved credential, which gives both.
+/// </summary>
 public sealed partial class UserRowViewModel : ValidatingViewModel
 {
     private readonly UsersFieldViewModel _owner;
 
-    public UserRowViewModel(UsersFieldViewModel owner, string? name, string? role, bool ptz, Guid? secretId)
+    public UserRowViewModel(UsersFieldViewModel owner, string? name, string? role, bool ptz, Guid? secretId, Guid? credentialId = null)
     {
         _owner = owner ?? throw new ArgumentNullException(nameof(owner));
         Name = name ?? string.Empty;
@@ -26,7 +30,13 @@ public sealed partial class UserRowViewModel : ValidatingViewModel
         Ptz = ptz;
         Password = new SecretFieldViewModel(ProvisioningTexts.AccountPassword, secretId) { Help = ProvisioningTexts.SecretHelp };
         Password.Changed += (_, _) => _owner.RowChanged();
-        Validation.Rule(nameof(Name), () => _owner.NameError(this));
+        SelectedCredential = _owner.Credentials.FirstOrDefault(c => c.Id == credentialId);
+        UseCredential = credentialId is not null;
+        ShowsChoice = _owner.Credentials.Count > 0 || credentialId is not null;
+        Validation.Rule(nameof(Name), () => UseCredential ? null : _owner.NameError(this));
+        Validation.Rule(nameof(SelectedCredential), () => !UseCredential ? null
+            : SelectedCredential is null ? DeviceFirstSetupTexts.ChooseCredential
+            : _owner.NameError(this));
         Validation.Reset();
         Validation.Validate();
     }
@@ -42,33 +52,67 @@ public sealed partial class UserRowViewModel : ValidatingViewModel
 
     public SecretFieldViewModel Password { get; }
 
+    /// <summary>The row offers the choice: there is a saved credential (or the row has one).</summary>
+    public bool ShowsChoice { get; }
+
+    /// <summary>The saved credentials.</summary>
+    public IReadOnlyList<CredentialChoice> Credentials => _owner.Credentials;
+
+    /// <summary>True: the user name and password of a saved credential; false: typed here.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TypesAccount))]
+    public partial bool UseCredential { get; set; }
+
+    public bool TypesAccount
+    {
+        get => !UseCredential;
+        set => UseCredential = !value;
+    }
+
+    [ObservableProperty]
+    public partial CredentialChoice? SelectedCredential { get; set; }
+
+    /// <summary>The user name the row adds: typed, or the chosen credential's.</summary>
+    public string UserName => UseCredential ? SelectedCredential?.UserName ?? string.Empty : Name.Trim();
 
 
-    public bool IsValid => Validation.IsValid && Password.IsValid;
 
-    public string? FirstError => Validation.FirstError is { } e ? e : Password.FirstError is { } p ? $"{Name.Trim()}: {p}" : null;
+    public bool IsValid => Validation.IsValid && (UseCredential || Password.IsValid);
+
+    public string? FirstError => Validation.FirstError is { } e ? e : !UseCredential && Password.FirstError is { } p ? $"{Name.Trim()}: {p}" : null;
 
     public void ShowErrors()
     {
         Validation.ShowAll();
-        Password.ShowErrors();
+        if (!UseCredential)
+        {
+            Password.ShowErrors();
+        }
     }
 
     public void Revalidate() => Validation.Validate();
 
-    public JsonObject ToJson() => new()
-    {
-        ["name"] = Name.Trim(),
-        ["role"] = Role.Value,
-        ["ptz"] = Ptz,
-        ["secretId"] = Password.StoredId?.ToString(),
-    };
+    /// <summary>A saved credential's row keeps only its id (empty: none chosen yet, or it is gone).</summary>
+    public JsonObject ToJson() => UseCredential
+        ? new JsonObject
+        {
+            ["role"] = Role.Value,
+            ["ptz"] = Ptz,
+            ["credentialId"] = (SelectedCredential?.Id ?? Guid.Empty).ToString(),
+        }
+        : new JsonObject
+        {
+            ["name"] = Name.Trim(),
+            ["role"] = Role.Value,
+            ["ptz"] = Ptz,
+            ["secretId"] = Password.StoredId?.ToString(),
+        };
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(Name) or nameof(Role) or nameof(Ptz))
+        if (e.PropertyName is nameof(Name) or nameof(Role) or nameof(Ptz) or nameof(UseCredential) or nameof(SelectedCredential))
         {
             _owner.RowChanged();
         }
@@ -85,13 +129,14 @@ public sealed partial class UsersFieldViewModel : NodeFieldViewModel
         new("administrator", "Administrator"),
     ];
 
-    public UsersFieldViewModel(JsonArray? accounts)
+    public UsersFieldViewModel(JsonArray? accounts, IReadOnlyList<CredentialChoice>? credentials = null)
         : base("accounts", ProvisioningTexts.Accounts)
     {
+        Credentials = credentials ?? [];
         foreach (var account in accounts?.OfType<JsonObject>() ?? [])
         {
             Rows.Add(new UserRowViewModel(this, (string?)account["name"], (string?)account["role"], account["ptz"]?.GetValueKind() == JsonValueKind.True,
-                FieldRules.ToGuid(account["secretId"])));
+                FieldRules.ToGuid(account["secretId"]), FieldRules.ToGuid(account["credentialId"])));
         }
 
         Rows.CollectionChanged += (_, _) => RowChanged();
@@ -102,6 +147,9 @@ public sealed partial class UsersFieldViewModel : NodeFieldViewModel
 
     public ObservableCollection<UserRowViewModel> Rows { get; } = [];
 
+    /// <summary>The saved credentials a row can take its user from.</summary>
+    public IReadOnlyList<CredentialChoice> Credentials { get; }
+
     public int Count => Rows.Count;
 
     public string? Error => ErrorOf(nameof(Count));
@@ -110,7 +158,7 @@ public sealed partial class UsersFieldViewModel : NodeFieldViewModel
 
     public override string? FirstError => base.FirstError ?? Rows.Select(r => r.FirstError).FirstOrDefault(e => e is not null);
 
-    public override IEnumerable<SecretFieldViewModel> Secrets => Rows.Select(r => r.Password);
+    public override IEnumerable<SecretFieldViewModel> Secrets => Rows.Where(r => !r.UseCredential).Select(r => r.Password);
 
     public override JsonNode? Value => new JsonArray([.. Rows.Select(r => (JsonNode?)r.ToJson())]);
 
@@ -139,18 +187,18 @@ public sealed partial class UsersFieldViewModel : NodeFieldViewModel
         }
     }
 
-    /// <summary>The error of a row's name (the rules of the server: 1 to 14 letters and digits, never root, each once).</summary>
+    /// <summary>The error of a row's user name (the rules of the server: 1 to 14 letters and digits, never root, each once).</summary>
     internal string? NameError(UserRowViewModel row)
     {
-        var name = row.Name.Trim();
+        var name = row.UserName;
         if (name.Length == 0)
         {
             return ProvisioningTexts.EnterAccountName;
         }
 
-        if (name.Length > 14 || !name.All(char.IsAsciiLetterOrDigit))
+        if (!DeviceFirstUser.IsValidUserName(name))
         {
-            return ProvisioningTexts.AccountNameRule;
+            return row.UseCredential ? DeviceFirstUser.UserNameRule : ProvisioningTexts.AccountNameRule;
         }
 
         if (string.Equals(name, "root", StringComparison.OrdinalIgnoreCase))
@@ -158,7 +206,7 @@ public sealed partial class UsersFieldViewModel : NodeFieldViewModel
             return ProvisioningTexts.RootIsSetPassword;
         }
 
-        return Rows.TakeWhile(r => r != row).Any(r => string.Equals(r.Name.Trim(), name, StringComparison.OrdinalIgnoreCase))
+        return Rows.TakeWhile(r => r != row).Any(r => string.Equals(r.UserName, name, StringComparison.OrdinalIgnoreCase))
             ? $"The account {name} is there twice."
             : null;
     }

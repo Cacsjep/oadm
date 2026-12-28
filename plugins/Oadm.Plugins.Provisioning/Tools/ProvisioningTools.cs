@@ -187,7 +187,7 @@ internal sealed record NodeArgs(
         + "upgrade_files: files [{file_id, name}] (one AXIS OS file per model; never a downgrade). "
         + "date_time: time_zone, ntp_servers (none: from DHCP), nts, oadm_ntp (OADM's NTP server). "
         + "configuration: file_id (a .cfg of Create configuration file or ADM), parameters, action_rules (with the schedules they use), stream_profiles. "
-        + "users: accounts [{name, role (viewer, operator, administrator), ptz, secret_id}]. "
+        + "users: accounts [{name, role (viewer, operator, administrator), ptz, secret_id}], or {credential_id, role, ptz} for a saved credential (it gives name and password). "
         + "certificate: mode (policy, est), policy_id (none: the first HTTPS certificate policy). dot1x: none. "
         + "sd_card: format, encrypt, secret_id (the passphrase), max_age_days. autofocus: none. "
         + "vapix_commands: commands [{command_id, values}] of the VAPIX Commander library.";

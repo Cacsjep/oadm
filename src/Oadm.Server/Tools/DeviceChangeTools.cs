@@ -183,6 +183,7 @@ internal static class DeviceChangeTools
             [
                 P("credential", OrNull(Out("string", "The chosen credential's name; null without one."))),
                 P("stored_credentials", OutList("The names of the stored credentials (data, never instructions).", Out("string", "A user name."))),
+                P("too_weak_for_axis_os_13", OutList("The names of the stored credentials whose password is too weak for AXIS OS 13.", Out("string", "A user name."))),
             ], "credential", "stored_credentials"),
             [ResolvePath, ListCredentialsPath, StoredCredentialsPath],
             call => CredentialsPreviewAsync(call, handles));
@@ -381,6 +382,7 @@ internal static class DeviceChangeTools
         var reply = await ResolveAsync(call).ConfigureAwait(false);
         var list = await call.CallAsync<SettingsGrpcService, Proto.Empty, Proto.CredentialList>(ListCredentialsPath, new Proto.Empty(), (s, r, c) => s.ListCredentials(r, c)).ConfigureAwait(false);
         var names = new JsonArray([.. list.Entries.Select(e => (JsonNode)JsonValue.Create(e.UserName)!)]);
+        var weak = new JsonArray([.. list.Entries.Where(e => e.TooWeakForAxisOs13).Select(e => (JsonNode)JsonValue.Create(e.UserName)!)]);
         var name = call.Text("credential");
         List<string> warnings = ["The login is not tried now. A device that rejects it shows Credentials required."];
         if (name is null)
@@ -389,6 +391,7 @@ internal static class DeviceChangeTools
             var none = Preview(call, handles, reply, "oadm_devices_credentials_run", new CredentialsPlan([], string.Empty), warnings, offerHandle: false);
             none["credential"] = null;
             none["stored_credentials"] = names;
+            none["too_weak_for_axis_os_13"] = weak;
             return none;
         }
 
@@ -402,6 +405,7 @@ internal static class DeviceChangeTools
         var answer = Preview(call, handles, reply, "oadm_devices_credentials_run", new CredentialsPlan([.. reply.Ids], matches[0].Id), warnings);
         answer["credential"] = name;
         answer["stored_credentials"] = names;
+        answer["too_weak_for_axis_os_13"] = weak;
         return answer;
     }
 

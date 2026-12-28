@@ -449,6 +449,19 @@ public sealed class FastAddTests
     }
 
     [Fact]
+    public async Task CredentialListMarksPasswordsTooWeakForAxisOs13()
+    {
+        await using var host = await TestServerHost.StartAsync();
+        var weak = await host.Settings.AddCredentialAsync(new Proto.AddCredentialRequest { UserName = "service", Password = "Weak-pass1" });
+        var strong = await host.Settings.AddCredentialAsync(new Proto.AddCredentialRequest { UserName = "installer", Password = "a-long-enough-password" });
+        Assert.True(weak.TooWeakForAxisOs13);
+        Assert.False(strong.TooWeakForAxisOs13);
+
+        var list = await host.Settings.ListCredentialsAsync(new Proto.Empty());
+        Assert.Equal([true, false], list.Entries.Select(e => e.TooWeakForAxisOs13));
+    }
+
+    [Fact]
     public async Task RevealCredentialReturnsTheStoredPasswordAndLogsOnlyTheUserName()
     {
         var log = new CapturingLogger<Oadm.Server.Settings.SettingsGrpcService>();

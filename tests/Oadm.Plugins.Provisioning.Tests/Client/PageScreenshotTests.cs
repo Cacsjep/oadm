@@ -269,6 +269,41 @@ public sealed class PageScreenshotTests
     }
 
     [Fact]
+    public async Task Saved_credentials_render_in_set_password_and_users_with_the_weak_password_warning()
+    {
+        var suffix = Headless.Appearance;
+        await Headless.Session.Dispatch(async () =>
+        {
+            var editor = new ProfileEditorViewModel(Samples.Context(), Samples.FullProfileId);
+            var window = new ProfileEditorWindow();
+            Oadm.Client.App.ApplyCrispText(window);
+            window.Attach(editor);
+            window.Show();
+            await editor.LoadAsync();
+            await editor.CheckTask;
+
+            editor.SelectedNode = editor.Nodes[0];
+            var field = editor.SelectedNode.Fields.OfType<PasswordFieldViewModel>().Single();
+            field.SelectedCredential = field.Credentials.Single(c => c.Id == Samples.OperatorCredential);
+            await editor.CheckTask;
+            Headless.Pump();
+            Assert.Equal(Oadm.Sdk.Devices.PasswordTexts.TooWeakWarning, editor.SelectedNode.CheckWarning);
+            Headless.Capture(window, $"provisioning-editor-password-saved-weak-{suffix}.png");
+
+            editor.SelectedNode = editor.Nodes.Single(n => n.Kind == NodeKind.Users);
+            var users = editor.SelectedNode.Field<UsersFieldViewModel>("accounts");
+            users.AddAccountCommand.Execute(null);
+            users.Rows[^1].UseCredential = true;
+            users.Rows[^1].SelectedCredential = users.Rows[^1].Credentials.Single(c => c.Id == Samples.OperatorCredential);
+            await editor.CheckTask;
+            Headless.Pump();
+            Headless.Capture(window, $"provisioning-editor-users-saved-{suffix}.png");
+            window.Close();
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task Provisioning_management_renders_the_switch_the_active_profile_the_warnings_and_the_list()
     {
         var suffix = Headless.Appearance;

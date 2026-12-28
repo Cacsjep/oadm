@@ -19,7 +19,7 @@ namespace Oadm.Client.Settings;
 /// One credential list entry: user name, when it was added and, only after the eye button asked the server
 /// (<see cref="IOadmApi.RevealCredentialAsync"/>), its password. Masked again (and forgotten) on the second click.
 /// </summary>
-public sealed partial class CredentialItemViewModel(string id, string userName, string addedText) : ObservableObject
+public sealed partial class CredentialItemViewModel(string id, string userName, string addedText, bool isTooWeakForAxisOs13 = false) : ObservableObject
 {
     /// <summary>Shown while the password is hidden; always the same length so it says nothing about the password.</summary>
     public const string MaskedText = Oadm.Sdk.Client.CredentialTexts.Masked;
@@ -27,6 +27,9 @@ public sealed partial class CredentialItemViewModel(string id, string userName, 
     public string Id { get; } = id;
     public string UserName { get; } = userName;
     public string AddedText { get; } = addedText;
+
+    /// <summary>AXIS OS 13 does not take the password any more (the server says so; the password stays there).</summary>
+    public bool IsTooWeakForAxisOs13 { get; } = isTooWeakForAxisOs13;
 
     /// <summary>The revealed password; null while hidden.</summary>
     [ObservableProperty]
@@ -135,7 +138,7 @@ public sealed partial class CredentialsViewModel : ValidatingViewModel
             foreach (CredentialEntry entry in entries)
             {
                 string added = entry.Created is null ? "" : Oadm.Sdk.Client.CredentialTexts.Added(entry.Created.ToDateTimeOffset());
-                Credentials.Add(new CredentialItemViewModel(entry.Id, entry.UserName, added));
+                Credentials.Add(new CredentialItemViewModel(entry.Id, entry.UserName, added, entry.TooWeakForAxisOs13));
             }
 
             OnPropertyChanged(nameof(HasNoCredentials));
