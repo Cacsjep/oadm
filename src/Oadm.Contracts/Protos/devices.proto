@@ -14,7 +14,7 @@ service DeviceService {
   rpc Refresh (DeviceIds) returns (Empty);
   rpc SetCredentials (SetCredentialsRequest) returns (Empty);   // one transaction for all ids
   rpc GetWebUiUrl (DeviceId) returns (UrlReply);
-  // "Log in" for managed devices whose stored credentials are rejected: tries one credential on every device
+  // "Log in" and "Change device login" for managed devices: tries one credential on every device
   // (bounded parallelism), stores it for those that accept it and queues their refresh. One call for the selection.
   rpc LogIn (DeviceLogInRequest) returns (DeviceLogInReply);
   // The user name OADM stores for these devices when they all share one (prefill of the Log in dialog); empty otherwise.

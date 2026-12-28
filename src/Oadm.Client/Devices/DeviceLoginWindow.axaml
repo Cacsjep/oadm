@@ -4,14 +4,14 @@
         xmlns:vm="using:Oadm.Client.Devices"
         x:Class="Oadm.Client.Devices.DeviceLoginWindow"
         x:DataType="vm:DeviceLoginViewModel"
-        Title="Log in"
+        Title="{Binding Title}"
         Width="460" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         WindowDecorations="BorderOnly">
   <!-- Single operation: title bar, form in Border.dialogBody, footer. Errors and results below the fields. -->
   <Grid RowDefinitions="Auto,Auto,Auto">
-    <ui:DialogTitleBar Grid.Row="0" Text="Log in" />
+    <ui:DialogTitleBar Grid.Row="0" Text="{Binding Title}" />
 
     <Border Grid.Row="1" Classes="dialogBody">
       <StackPanel Classes="form">
@@ -31,7 +31,7 @@
     </Border>
 
     <ui:DialogFooter Grid.Row="2" CancelCommand="{Binding CancelCommand}">
-      <Button Classes="primary" IsDefault="True" Content="Log in" Command="{Binding LogInCommand}"
+      <Button Classes="primary" IsDefault="True" Content="{Binding SubmitText}" Command="{Binding LogInCommand}"
               ToolTip.Tip="{Binding FormError}" ToolTip.ShowOnDisabled="True" />
     </ui:DialogFooter>
   </Grid>

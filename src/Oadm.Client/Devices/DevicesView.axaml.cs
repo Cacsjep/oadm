@@ -302,6 +302,7 @@ public partial class DevicesView : UserControl
             _viewModel.FilteredDevices.CollectionChanged -= OnFilteredRowsChanged;
             _viewModel.Compliance.ChecksChanged -= OnComplianceChecksChanged;
             _viewModel.SelectRequested -= OnSelectRequested;
+            _viewModel.ShownOrder = null;
             _viewModel = null;
         }
 
@@ -321,10 +322,16 @@ public partial class DevicesView : UserControl
             ApplyLiveViewColumns();
             vm.Compliance.ChecksChanged += OnComplianceChecksChanged;
             vm.SelectRequested += OnSelectRequested;
+            vm.ShownOrder = ShownDevices;
             ApplyComplianceColumns();
             ApplySiteColumn();
         }
     }
+
+    /// <summary>The devices in the order the grid shows them (copy, one per line); group headers stand for none.</summary>
+    private IEnumerable<DeviceRowViewModel> ShownDevices() => DeviceGrid.CollectionView is { } view
+        ? ((System.Collections.IEnumerable)view).Cast<object>().OfType<IDeviceGridItem>().Select(i => i.Row).OfType<DeviceRowViewModel>()
+        : [];
 
     /// <summary>
     /// The view model asks for these rows to be selected (the Assistant's tables): the selection comes off and these go on in

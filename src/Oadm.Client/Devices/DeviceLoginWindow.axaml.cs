@@ -2,7 +2,7 @@ using Avalonia.Controls;
 
 namespace Oadm.Client.Devices;
 
-/// <summary>The "Log in" dialog window (see <see cref="DeviceLoginViewModel"/>). View only: wiring to the view model.</summary>
+/// <summary>The "Log in" and "Change device login" dialog window (see <see cref="DeviceLoginViewModel"/>). View only: wiring to the view model.</summary>
 public partial class DeviceLoginWindow : Window
 {
     public DeviceLoginWindow()

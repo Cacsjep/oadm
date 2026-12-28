@@ -9,13 +9,15 @@ using Grpc.Core;
 using NSubstitute;
 
 using Oadm.Client.Api;
+using Oadm.Client.Controls;
 using Oadm.Client.Devices;
 using Oadm.Client.Shell;
 using Oadm.Contracts.V1;
+using Oadm.Sdk.Client.Controls;
 
 namespace Oadm.Client.Tests;
 
-/// <summary>"Log in" for managed devices whose stored credentials are rejected: context menu entry and dialog.</summary>
+/// <summary>"Log in" and "Change device login": context menu entries and their shared dialog.</summary>
 public sealed class DeviceLoginTests
 {
     private static DevicesFixture CreateWithDevices(UserSession? session = null)
@@ -71,9 +73,9 @@ public sealed class DeviceLoginTests
         Assert.DoesNotContain("Log in", f.Devices.ContextMenuEntries.Select(e => e.Header));
 
         f.Select("2", "3");
-        Assert.Equal(["Open web interface", "Refresh", "Log in", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header).Take(4).ToArray());
+        Assert.Equal(["Open web interface", "Copy address", "Copy MAC address", "Refresh", "Log in", "Change device login", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header).Take(7).ToArray());
         Assert.Equal(["-", "Remove"], f.Devices.ContextMenuEntries.Select(e => e.Header).TakeLast(2).ToArray()); // Remove last, after its own separator
-        MenuEntryViewModel login = f.Devices.ContextMenuEntries[2];
+        MenuEntryViewModel login = f.Devices.ContextMenuEntries[4];
         Assert.Equal("key", login.IconKey);
         Assert.Same(f.Devices.LogInCommand, login.Command);
         Assert.Equal(["3"], f.Devices.LoginTargets().Select(d => d.Id));
@@ -136,7 +138,84 @@ public sealed class DeviceLoginTests
         await f.Dialogs.Received(1).ShowMessageAsync("Log in", "The credential list is full (20 entries); the login was not saved there.");
     }
 
+    [Fact]
+    public void Change_device_login_appears_unless_every_selected_device_rejects_its_credentials()
+    {
+        using DevicesFixture f = CreateWithDevices();
+        string[] Headers() => [.. f.Devices.ContextMenuEntries.Select(e => e.Header)];
+
+        f.Select("2");
+        MenuEntryViewModel entry = f.Devices.ContextMenuEntries.Single(e => e.Header == DeviceLoginViewModel.ChangeLoginTitle);
+        Assert.Equal("key", entry.IconKey);
+        Assert.Same(f.Devices.ChangeDeviceLoginCommand, entry.Command);
+
+        f.Select("1", "3");
+        Assert.DoesNotContain(DeviceLoginViewModel.ChangeLoginTitle, Headers());
+        Assert.Contains("Log in", Headers());
+
+        f.Select("4");
+        Assert.Contains(DeviceLoginViewModel.ChangeLoginTitle, Headers());
+
+        f.Select("1");
+        f.Store.ApplyBatch([new DeviceChanged { Kind = DeviceChanged.Types.Kind.Updated, Device = TestSupport.Device("1", "B8A44F631339", "10.0.0.48", "AXIS P3265-V") }]);
+        Assert.Contains(DeviceLoginViewModel.ChangeLoginTitle, Headers()); // follows the status
+    }
+
+    [Fact]
+    public void Change_device_login_needs_the_login_permission()
+    {
+        var session = Session(admin: false);
+        session.Update(new UserInfo { UserName = "tech1", Role = UserRole.Operator, RoleId = FakeOadmApi.ViewerRoleId, RoleName = "Viewer", Permissions = { "devices.refresh" } });
+        using DevicesFixture f = CreateWithDevices(session);
+        f.Select("2");
+
+        Assert.DoesNotContain(DeviceLoginViewModel.ChangeLoginTitle, f.Devices.ContextMenuEntries.Select(e => e.Header));
+    }
+
+    [Fact]
+    public async Task Change_device_login_opens_the_dialog_for_every_selected_device()
+    {
+        using DevicesFixture f = CreateWithDevices(Session(admin: true));
+        DeviceLoginViewModel? shown = null;
+        f.Dialogs.ShowDeviceLoginAsync(Arg.Do<DeviceLoginViewModel>(vm => shown = vm)).Returns(false);
+        f.Select("1", "2", "4");
+
+        await f.Devices.ChangeDeviceLoginCommand.ExecuteAsync(null);
+
+        Assert.NotNull(shown);
+        Assert.Equal(["1", "2", "4"], shown.Devices.Select(d => d.Id));
+        Assert.Equal(DeviceLoginMode.ChangeLogin, shown.Mode);
+        Assert.Equal("Change device login", shown.Title);
+        Assert.Equal("Change login", shown.SubmitText);
+        Assert.Equal("Stored only for devices that accept it. Nothing on the device changes.", shown.Intro);
+        Assert.True(shown.CanSaveToCredentialList);
+        Assert.True(shown.SaveToCredentialList);
+    }
+
     // ------------------------------------------------------------------ dialog view model
+
+    [Fact]
+    public async Task Change_login_keeps_the_devices_that_rejected_it_and_its_intro()
+    {
+        var api = Substitute.For<IOadmApi>();
+        Reply(api, Rejected("1"), Ok("2"));
+        var vm = new DeviceLoginViewModel(api, Rows(2, "Ok"), true, DeviceLoginMode.ChangeLogin) { Password = "secret" };
+
+        await vm.LogInCommand.ExecuteAsync(null);
+
+        Assert.Equal(["1"], vm.Devices.Select(d => d.Id));
+        Assert.Equal(DeviceLoginViewModel.ChangeLoginIntro, vm.Intro);
+        Assert.Equal("1 of 2 devices rejected it: 10.0.0.48", vm.ErrorOf(nameof(vm.Password)));
+    }
+
+    [Fact]
+    public void Log_in_keeps_its_title_and_button()
+    {
+        var vm = new DeviceLoginViewModel(Substitute.For<IOadmApi>(), Rows(1), true);
+
+        Assert.Equal("Log in", vm.Title);
+        Assert.Equal("Log in", vm.SubmitText);
+    }
 
     [Fact]
     public void One_device_names_the_device_and_the_form_needs_user_name_and_password()
@@ -332,6 +411,64 @@ public sealed class DeviceLoginTests
             Assert.DoesNotContain(operatorWindow.GetVisualDescendants().OfType<CheckBox>(), c => c.IsEffectivelyVisible);
             operatorWindow.Close();
             return true;
+        }, CancellationToken.None);
+        Assert.True(done);
+    }
+
+    [Fact]
+    public async Task Change_device_login_dialog_renders()
+    {
+        string? outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
+        HeadlessUnitTestSession session = HeadlessSession.Shared;
+        bool done = await session.Dispatch(() =>
+        {
+            var api = Substitute.For<IOadmApi>();
+            api.GetCredentialUserNameAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns("root");
+            var vm = new DeviceLoginViewModel(api, Rows(5, "Ok"), canSaveToCredentialList: true, DeviceLoginMode.ChangeLogin);
+            var window = new DeviceLoginWindow();
+            window.Attach(vm);
+            window.Show();
+            vm.Password = "Secret-pass1";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Change device login", window.Title);
+            Assert.Contains(DeviceLoginViewModel.ChangeLoginIntro, Texts(window));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Equals(b.Content, "Change login"));
+            Capture(window, outDir, "client-change-device-login.png");
+            window.Close();
+            return Task.FromResult(true);
+        }, CancellationToken.None);
+        Assert.True(done);
+    }
+
+    [Fact]
+    public async Task Context_menu_with_login_and_copy_entries_renders()
+    {
+        string? outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
+        HeadlessUnitTestSession session = HeadlessSession.Shared;
+        bool done = await session.Dispatch(() =>
+        {
+            using DevicesFixture f = CreateWithDevices();
+            f.Select("2", "3");
+            var menu = new MenuFlyoutPresenter
+            {
+                ItemsSource = f.Devices.ContextMenuEntries.Select(e => new MenuItem
+                {
+                    Header = e.Header,
+                    IsEnabled = e.IsEnabled,
+                    Icon = e.IsSeparator ? null : new OadmIcon { Data = IconKeyConverter.Resolve(e.IconKey) },
+                }).ToList(),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            };
+            var window = new Window { Width = 320, Height = 440, Content = menu };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            List<string> headers = [.. window.GetVisualDescendants().OfType<MenuItem>().Select(i => i.Header as string ?? "")];
+            Assert.Contains("Copy address", headers);
+            Assert.Contains("Change device login", headers);
+            Capture(window, outDir, "client-context-menu-login-copy.png");
+            window.Close();
+            return Task.FromResult(true);
         }, CancellationToken.None);
         Assert.True(done);
     }

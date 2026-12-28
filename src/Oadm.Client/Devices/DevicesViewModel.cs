@@ -58,7 +58,9 @@ public sealed partial class DevicesViewModel : ObservableObject
     private readonly Func<AddDevicesMode, AddDevicesViewModel> _addPageFactory;
     private readonly ILogger<DevicesViewModel> _logger;
     private readonly Shell.UserSession? _session;
+    private readonly IClipboardService? _clipboard;
     private bool _selectionNeedsLogin;
+    private bool _selectionOffersChangeLogin;
     private bool _selectionNeedsPassword;
     private bool _selectionNeedsCertificate;
     private bool _selectionHasVulnerabilities;
@@ -76,7 +78,8 @@ public sealed partial class DevicesViewModel : ObservableObject
         TasksViewModel tasks,
         LiveViewViewModel liveView,
         ILogger<DevicesViewModel> logger,
-        Shell.UserSession? session = null)
+        Shell.UserSession? session = null,
+        IClipboardService? clipboard = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -90,6 +93,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         _addPageFactory = addPageFactory;
         _logger = logger;
         _session = session;
+        _clipboard = clipboard;
         Toolbar = toolbar;
         ToolbarContext = new ToolbarContext(store, SelectedDevices, catalog, runner, api, dialogs, OpenHostPageAsync, () => tasks.ShowTasksCommand.Execute(null))
         {
@@ -378,12 +382,87 @@ public sealed partial class DevicesViewModel : ObservableObject
             return;
         }
 
-        var login = new DeviceLoginViewModel(_api, devices, _session?.IsAdmin ?? false);
+        await ShowLoginDialogAsync(devices, DeviceLoginMode.LogIn).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Context menu "Change device login": another login for every selected device; OADM stores it only where the device
+    /// accepts it, nothing on the device changes. The same dialog and server call as "Log in".
+    /// </summary>
+    [RelayCommand]
+    private async Task ChangeDeviceLoginAsync()
+    {
+        if (SelectedDevices.Count > 0)
+        {
+            await ShowLoginDialogAsync([.. SelectedDevices], DeviceLoginMode.ChangeLogin).ConfigureAwait(true);
+        }
+    }
+
+    private async Task ShowLoginDialogAsync(List<DeviceRowViewModel> devices, DeviceLoginMode mode)
+    {
+        var login = new DeviceLoginViewModel(_api, devices, _session?.IsAdmin ?? false, mode);
         bool allLoggedIn = await _dialogs.ShowDeviceLoginAsync(login).ConfigureAwait(true);
         if (allLoggedIn && !string.IsNullOrEmpty(login.CredentialListNote))
         {
-            await _dialogs.ShowMessageAsync("Log in", login.CredentialListNote).ConfigureAwait(true);
+            await _dialogs.ShowMessageAsync(login.Title, login.CredentialListNote).ConfigureAwait(true);
         }
+    }
+
+    public const string CopyAddressMenuHeader = "Copy address";
+
+    public const string CopyMacAddressMenuHeader = "Copy MAC address";
+
+    /// <summary>
+    /// The devices of the grid in the order it shows them (sorted, grouped; a device under several tags more than once).
+    /// Set by the view; null without one (tests): <see cref="FilteredDevices"/>.
+    /// </summary>
+    public Func<IEnumerable<DeviceRowViewModel>>? ShownOrder { get; set; }
+
+    /// <summary>Context menu "Copy address": the selected devices' addresses, one per line, in grid order.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private Task CopyAddressAsync() => CopyAsync(d => d.DisplayAddress);
+
+    /// <summary>Context menu "Copy MAC address": as the MAC address column shows it, one per line, in grid order.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private Task CopyMacAddressAsync() => CopyAsync(d => d.Serial);
+
+    private async Task CopyAsync(Func<DeviceRowViewModel, string> value)
+    {
+        if (_clipboard is null || SelectedDevices.Count == 0)
+        {
+            return;
+        }
+
+        await _clipboard.SetTextAsync(string.Join(Environment.NewLine, SelectedInGridOrder().Select(value))).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// The selected devices, each once, in grid order (O(rows)). Selected devices the grid does not show (a collapsed
+    /// group) come last.
+    /// </summary>
+    internal IReadOnlyList<DeviceRowViewModel> SelectedInGridOrder()
+    {
+        if (SelectedDevices.Count <= 1)
+        {
+            return [.. SelectedDevices];
+        }
+
+        var pending = SelectedDevices.ToHashSet();
+        var ordered = new List<DeviceRowViewModel>(pending.Count);
+        foreach (DeviceRowViewModel row in ShownOrder?.Invoke() ?? FilteredDevices)
+        {
+            if (pending.Remove(row))
+            {
+                ordered.Add(row);
+            }
+        }
+
+        if (pending.Count > 0)
+        {
+            ordered.AddRange(SelectedDevices.Where(pending.Contains));
+        }
+
+        return ordered;
     }
 
     /// <summary>
@@ -847,6 +926,8 @@ public sealed partial class DevicesViewModel : ObservableObject
         RemoveCommand.NotifyCanExecuteChanged();
         RefreshCommand.NotifyCanExecuteChanged();
         EditTagsCommand.NotifyCanExecuteChanged();
+        CopyAddressCommand.NotifyCanExecuteChanged();
+        CopyMacAddressCommand.NotifyCanExecuteChanged();
         RunPluginCommand.NotifyCanExecuteChanged();
         RebuildContextMenu();
     }
@@ -884,6 +965,10 @@ public sealed partial class DevicesViewModel : ObservableObject
             });
         }
 
+        // Copying is reading what the grid shows: every role.
+        ContextMenuEntries.Add(new MenuEntryViewModel { Header = CopyAddressMenuHeader, IconKey = "copy", Command = CopyAddressCommand });
+        ContextMenuEntries.Add(new MenuEntryViewModel { Header = CopyMacAddressMenuHeader, IconKey = "copy", Command = CopyMacAddressCommand });
+
         if (Can(HostPermissionKeys.DevicesRefresh))
         {
             ContextMenuEntries.Add(new MenuEntryViewModel { Header = "Refresh", IconKey = "refresh", Command = RefreshCommand });
@@ -892,7 +977,13 @@ public sealed partial class DevicesViewModel : ObservableObject
         _selectionNeedsLogin = SelectionNeedsLogin();
         if (_selectionNeedsLogin && Can(HostPermissionKeys.DevicesLogin))
         {
-            ContextMenuEntries.Add(new MenuEntryViewModel { Header = "Log in", IconKey = "key", Command = LogInCommand });
+            ContextMenuEntries.Add(new MenuEntryViewModel { Header = DeviceLoginViewModel.LogInTitle, IconKey = "key", Command = LogInCommand });
+        }
+
+        _selectionOffersChangeLogin = SelectionOffersChangeLogin();
+        if (_selectionOffersChangeLogin && Can(HostPermissionKeys.DevicesLogin))
+        {
+            ContextMenuEntries.Add(new MenuEntryViewModel { Header = DeviceLoginViewModel.ChangeLoginTitle, IconKey = "key", Command = ChangeDeviceLoginCommand });
         }
 
         _selectionNeedsPassword = SelectionNeedsPassword();
@@ -980,16 +1071,20 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     private bool SelectionNeedsLogin() => SelectedDevices.Any(d => d.ContractStatus == DeviceStatus.CredentialsRequired);
 
+    /// <summary>A selection of Credentials required devices only has "Log in" alone.</summary>
+    private bool SelectionOffersChangeLogin() => SelectedDevices.Any(d => d.ContractStatus != DeviceStatus.CredentialsRequired);
+
     private bool SelectionNeedsPassword() => SelectedDevices.Any(d => d.ContractStatus == DeviceStatus.PasswordNotSet);
 
     private bool SelectionNeedsCertificate() => SelectedDevices.Any(d => d.ContractStatus == DeviceStatus.CertificateChanged);
 
     private bool SelectionHasVulnerabilities() => SelectedDevices.Any(d => d.Vulnerabilities.Any);
 
-    /// <summary>A device changed: the "Log in" entry follows the status of the selected devices (O(selection), rebuilt only on a change).</summary>
+    /// <summary>A device changed: the "Log in" and "Change device login" entries follow the status of the selected devices (O(selection), rebuilt only on a change).</summary>
     private void OnSelectedStatusMayHaveChanged()
     {
         if (SelectedDevices.Count > 0 && (SelectionNeedsLogin() != _selectionNeedsLogin || SelectionNeedsPassword() != _selectionNeedsPassword
+            || SelectionOffersChangeLogin() != _selectionOffersChangeLogin
             || SelectionNeedsCertificate() != _selectionNeedsCertificate || SelectionHasVulnerabilities() != _selectionHasVulnerabilities))
         {
             RebuildContextMenu();
