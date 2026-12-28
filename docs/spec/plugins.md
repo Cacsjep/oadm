@@ -629,16 +629,16 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
 - Default: the manifest's `enabledByDefault` (`PluginManifest.EnabledByDefault`, `PluginOrigin.EnabledByDefault`).
   **Off by default: Action Rule Editor, Application management, Dashboards, Device triggers, DHCP server, Edge Recording Export, Edge
   storage, Hardening scan, Image Health Dashboard, License Plate Center, Load test, I/O Monitor, Live View, Metadata Monitor, NTP server, Snapshot
-  report, Text overlays and VPN Fleet**,
+  report and VPN Fleet**,
   the optional plugins Text recognition and Vision Center, and inside PKI the EST and 802.1X servers (their
   own Turn on, below). The administrator's choices are the server setting `Plugins.Enabled` (JSON object package id ->
   on; packages without a choice use their default), applied before the core plugins start
   (`Oadm.Server.Plugins.PluginActivation.LoadAsync`).
 - **Always on** (manifest `alwaysOn`, `PluginOrigin.AlwaysOn`): Restart, Autofocus, Upgrade AXIS OS, Date and time, Applications
-  (ACAP), Users, Network settings, PKI, Provisioning, Scheduled tasks, System report, Device configuration, Outputs, Notifications, Modbus, MQTT and OPC UA (core
+  (ACAP), Users, Network settings, PKI, Provisioning, Scheduled tasks, System report, Text overlays, Device configuration, Outputs, Notifications, Modbus, MQTT and OPC UA (core
   functionality). Enabled whatever the stored choice says; `SetEnabled` throws, `SetPackageEnabled` answers
   FAILED_PRECONDITION "<name> is always on.". Every other bundled package is switchable (on by default:
-  VAPIX Commander, Web View). DHCP server, NTP server and Text overlays were on by default up to 5.5.2: a server from before
+  VAPIX Commander, Web View). DHCP server and NTP server were on by default up to 5.5.2: a server from before
   keeps them on (`PluginActivation.KeepEarlierDefaultsAsync`, once, marker `Plugins.DefaultsKept`), only a new one starts without. Third-party plugins are switchable unless their manifest says
   otherwise.
 - Manifest `description` (`PluginOrigin.Description`): one short sentence shown on the Plugins page; every bundled plugin

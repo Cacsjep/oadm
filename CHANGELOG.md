@@ -7,6 +7,10 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+### Changed
+
+- Text overlays is always on and no longer listed on the Plugins page.
+
 ## [5.6.0] - 2026-12-21
 
 ### Added
