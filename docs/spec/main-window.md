@@ -96,7 +96,7 @@ Layout, top to bottom:
    Password not set (e.g. added by the DHCP server's automatic add) and follows the status live; it applies to those
    devices. Dialog `Devices/DeviceSetPasswordWindow` (`DeviceSetPasswordViewModel`, single operation, 460 px, like the add
    page's first-password editor): "10.0.0.40 (AXIS F9111) has no password yet (factory default)." / "3 devices have no
-   password yet (factory default).", User name "root" (fixed, read-only), New password + Confirm password
+   password yet (factory default).", User name "root" or the chosen saved credential's (read-only), New password + Confirm password
    (`ui:PasswordBox`), hint with the passphrase policy from `GetPassphrasePolicies` (`PasswordRules`, the add page's
    rules; several devices: every policy applies, "length" and "complex" together = at least 15 with every class), errors
    below the fields, Cancel / **Set password** (disabled with the reason as tooltip). One `DeviceService.SetFirstPassword`

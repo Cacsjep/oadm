@@ -2,8 +2,8 @@
 
 Status: **redesign agreed 2026-11-19; built** (stage 1 the server, stage 2 the client: the Devices toolbar button,
 Provisioning management, the Add devices page, Run again in the tasks pane; the build of 2026-11-18, a rail page with its
-own camera list and flow view for cameras of OADM's DHCP server, is replaced by this). Open (ask the maintainer): Users
-and SD card take a typed password only; SD card formats with the camera's own file system and sets only the maximum age.
+own camera list and flow view for cameras of OADM's DHCP server, is replaced by this). Open (ask the maintainer): SD card
+takes a typed passphrase only; SD card formats with the camera's own file system and sets only the maximum age.
 
 Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change this area, update it in the same change.
 
@@ -135,10 +135,13 @@ this model."). A node that does not apply (no SD card, no remote focus) is Succe
 
 ## Nodes
 
-1. **Set password** (fixed, first): the root password, from OADM's credential list or typed (stored encrypted with the
-   master key, added to the credential list, never shown again). The choice lists the root entries with the time each was
-   added; the eye shows the chosen entry's password with the Credentials page's rules (Administrator only, through the
-   host's reveal, audited, never the password in the log). After it, OADM logs in to the camera with that password.
+1. **Set password** (fixed, first): the first user and password, from OADM's credential list (any entry gives its user
+   name and password) or a typed password for `root` (stored encrypted with the master key, added to the credential
+   list, never shown again). The choice lists every entry with the time each was added (the first of `root` is chosen at
+   first); the eye shows the chosen entry's password with the Credentials page's rules (Administrator only, through the
+   host's reveal, audited, never the password in the log). The user name must be 1 to 14 letters or digits (node error
+   "The user name must be 1 to 14 letters or digits."). A user other than `root` needs AXIS OS 11.5: an older or unknown
+   version fails the step before any write ("AXIS OS before 11.5 needs the user root. Nothing was changed."). After it, OADM logs in to the camera with that password.
 2. **Network**: the camera's network settings, every part optional but at least one set:
    - **IP address**: **Keep** (as it is now, for example from DHCP) or **From a pool**: first and last address, subnet
      mask, default router. It takes the next address of the pool that is free (rule 5): not reserved by provisioning, no
@@ -168,8 +171,15 @@ this model."). A node that does not apply (no SD card, no remote focus) is Succe
    dialog): never the address, per-device names, identity or connection parameters, or an empty password. A file of
    another model works: each camera checks the values against its own parameters and skips the ones it does not have
    (Warning with the task's list). The editor's panel shows what a chosen file holds (see "The file preview").
-7. **Users**: more accounts (name, role, password from the credential list or typed); several Users nodes allowed;
-   OADM's account never touched.
+7. **Users**: more accounts, at most 10 per node, several Users nodes allowed; OADM's account never touched. A row is
+   typed (name and password) or a saved credential, which gives both; role and PTZ control are chosen per row. The server
+   reads a saved credential's password and starts the Users task itself (`IDeviceAutoAdd.AddUserFromCredentialAsync`,
+   SDK 0.20.0, bundled plugins only), so the plugin never reads it. The check refuses `root`, a name twice, a saved user
+   name that is not 1 to 14 letters or digits, and an entry that is gone ("Choose a saved credential."): deleting a
+   credential is not blocked, the profile then has an error and, if it was active, does not run until it is fixed.
+   **Too weak for AXIS OS 13** (Set password and Users): a warning on the node, one per node, "The password is too weak
+   for AXIS OS 13.", for a saved credential (the server says which) or a typed Users password kept on the server; a
+   password typed for Set password is checked once it is in the credential list.
 8. **Certificate**: a certificate by the chosen PKI HTTPS certificate policy (clock check first), **or** EST
    enrollment.
 9. **802.1X**: with the certificate, identity and CA of the chosen PKI IEEE 802.1X certificate policy.
