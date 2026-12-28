@@ -7,6 +7,17 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+### Added
+
+- Devices: Change device login in the context menu stores another login for devices that accept it.
+- Devices: Copy address and Copy MAC address in the context menu.
+- Set password works with any saved credential, not only root: in Provisioning, on Add devices and in the context menu.
+- Provisioning: the Users step can take users from the saved credentials.
+- Credentials and the Provisioning steps show when a password is too weak for AXIS OS 13.
+- Web View: save a custom path; saved paths are in the page list for everyone.
+- Action Rule Editor: Generate PDF report of the rules, recipients and schedules of the chosen devices.
+- Scheduled tasks: Save snapshots stores a picture of every camera in a folder on the server.
+
 ### Changed
 
 - Text overlays is always on and no longer listed on the Plugins page.
