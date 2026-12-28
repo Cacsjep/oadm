@@ -294,6 +294,7 @@ public sealed class McpPluginToolTests
         registry.RegisterCorePlugin(new actionrules::Oadm.Plugins.ActionRules.ActionRulesPlugin(), new PluginOrigin(actionrules::Oadm.Plugins.ActionRules.ActionRulesInfo.PluginId, "1.0.0", null) { DisplayName = "Action Rule Editor" });
         registry.RegisterCorePlugin(new devicetriggers::Oadm.Plugins.DeviceTriggers.DeviceTriggersPlugin(), new PluginOrigin(devicetriggers::Oadm.Plugins.DeviceTriggers.DeviceTriggersPluginInfo.PluginId, "1.0.0", null) { DisplayName = "Device triggers" });
         registry.RegisterCorePlugin(new liveview::Oadm.Plugins.LiveView.LiveViewPlugin(), new PluginOrigin("oadm.live-view", "1.0.0", null) { DisplayName = "Live View" });
+        registry.RegisterCorePlugin(new Oadm.Plugins.WebView.WebViewPlugin(), new PluginOrigin(Oadm.Plugins.WebView.WebViewPluginInfo.PluginId, "1.0.0", null) { DisplayName = "Web View", MinSdkVersion = SdkInfo.Version });
         registry.RegisterCorePlugin(new provisioning::Oadm.Plugins.Provisioning.ProvisioningPlugin(), new PluginOrigin(provisioning::Oadm.Plugins.Provisioning.ProvisioningInfo.PluginId, "1.0.0", null) { DisplayName = "Provisioning" });
         var deviceConfig = new PluginOrigin(Oadm.Plugins.DeviceConfig.DeviceConfigIds.PackageId, "1.0.0", null) { DisplayName = "Device configuration", AlwaysOn = true };
         registry.RegisterCorePlugin(new Oadm.Plugins.DeviceConfig.Tools.DeviceConfigToolsPlugin(), deviceConfig);
@@ -453,6 +454,7 @@ public sealed class McpPluginToolTests
                 "load" => "Load test",
                 "snapshot" => "Snapshot report",
                 "live" => "Live View",
+                "web" => "Web View",
                 _ => char.ToUpperInvariant(word[0]) + word[1..],
             };
         }
@@ -463,7 +465,7 @@ public sealed class McpPluginToolTests
             : tool["annotations"]?["readOnlyHint"]?.GetValue<bool>() == true ? "Read" : "Change";
 
         var order = new[] { "Server", "Devices", "Tasks", "Files", "Tags", "Sites", "Compliance", "Vulnerabilities", "Event rules", "Logs", "PKI", "EST server", "802.1X server", "NTP server", "DHCP server", "Hardening scan", "Application management", "Edge storage", "Action Rule Editor", "Device triggers", "VAPIX Commander", "Device configuration",
-            "Edge Recording Export", "Image Health Dashboard", "I/O Monitor", "Metadata Monitor", "Dashboards", "Load test", "Snapshot report", "Live View" };
+            "Edge Recording Export", "Image Health Dashboard", "I/O Monitor", "Metadata Monitor", "Dashboards", "Load test", "Snapshot report", "Live View", "Web View" };
         var text = new System.Text.StringBuilder();
         foreach (var line in Intro)
         {
@@ -512,6 +514,7 @@ public sealed class McpPluginToolTests
                      "oadm_est_enrollments_clear_preview", "oadm_radius_sessions", "oadm_radius_log_delete_run",
                      "oadm_vapix_saved_save_preview", "oadm_vapix_saved_export",
                      "oadm_live_view_views", "oadm_live_view_view_save_preview", "oadm_live_view_view_delete_run",
+                     "oadm_web_view_paths", "oadm_web_view_path_save_preview", "oadm_web_view_path_remove_run",
                  })
         {
             Assert.Contains(expected, names);

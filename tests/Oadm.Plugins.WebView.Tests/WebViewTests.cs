@@ -287,6 +287,179 @@ public sealed class WebViewTests(ITestOutputHelper output)
         Assert.False(vm.ShowNoTabs);
     }
 
+    /// <summary>A page over the real server part, as a user with all devices, with these paths saved already.</summary>
+    private static async Task<(TestContext Ctx, WebViewPageViewModel Vm, TestDevice A, TestDevice B)> PageWithServer(HashSet<string>? rights = null, params string[] paths)
+    {
+        var core = new Oadm.Sdk.Testing.FakeCoreContext();
+        var plugin = new WebViewPlugin();
+        await plugin.StartAsync(core, CancellationToken.None);
+        var call = core.CallAsAllDevices();
+        foreach (var path in paths)
+        {
+            await plugin.SaveAsync(call, path, CancellationToken.None);
+        }
+
+        var a = new TestDevice("10.0.0.48", "P3265-V");
+        var b = new TestDevice("10.0.0.9", "M3106-L");
+        var ctx = new TestContext([a, b])
+        {
+            Server = (method, payload) => plugin.InvokeAsync(call, method, payload, CancellationToken.None),
+            Rights = rights,
+        };
+        return (ctx, new WebViewPageViewModel(ctx, WebRuntimeState.Available), a, b);
+    }
+
+    private static string[] Below(WebViewPageViewModel vm) => [.. vm.Choices.Skip(WebPagePreset.All.Count).Select(c => c.IsDivider ? "-" : c.Name)];
+
+    [Fact]
+    public async Task The_select_lists_the_presets_then_a_divider_and_the_saved_paths()
+    {
+        var (_, none, _, _) = await PageWithServer();
+        Assert.Equal(WebPagePreset.All, none.Choices); // no divider without saved paths
+
+        var (ctx, vm, a, b) = await PageWithServer(null, "/local/a.html", "/local/b.html");
+        Assert.Equal(WebPagePreset.All, vm.Choices.Take(WebPagePreset.All.Count));
+        Assert.Equal(["-", "/local/a.html", "/local/b.html"], Below(vm));
+        Assert.All(vm.Choices.Where(c => c.IsSaved), c => Assert.NotNull(c.RemoveCommand));
+        Assert.False(vm.Choices[WebPagePreset.All.Count].IsSelectable);
+
+        // A saved path opens like a typed one, in the active tab and in new tabs.
+        vm.OpenDeviceCommand.Execute(vm.TreeRows.OfType<DeviceTreeDevice>().First(r => r.Device.Id == a.Id));
+        await Task.Yield();
+        var saved = vm.Choices.Single(c => c.Name == "/local/b.html");
+        vm.SelectedPreset = saved;
+        Assert.Equal("/local/b.html", vm.ActiveTab!.Path);
+        Assert.False(vm.IsCustom);
+        Assert.False(vm.ShowSave);
+        vm.OpenDeviceCommand.Execute(vm.TreeRows.OfType<DeviceTreeDevice>().First(r => r.Device.Id == b.Id));
+        await Task.Yield();
+        Assert.Equal("/local/b.html", vm.ActiveTab.Path);
+        Assert.Equal(ctx.Web.Sessions[1].StartAddress("/local/b.html"), vm.ActiveTab.Address);
+
+        // The divider cannot be chosen.
+        vm.SelectedPreset = vm.Choices[WebPagePreset.All.Count];
+        Assert.False(vm.SelectedPreset.IsDivider);
+    }
+
+    [Fact]
+    public async Task Save_is_enabled_for_a_valid_path_not_saved_yet()
+    {
+        var (_, vm, _, _) = await PageWithServer();
+        Assert.False(vm.SaveCommand.CanExecute(null)); // a preset
+        vm.SelectedPreset = WebPagePreset.All.Single(p => p.IsCustom);
+        Assert.True(vm.ShowSave);
+        Assert.False(vm.SaveCommand.CanExecute(null));
+
+        vm.CustomPath = "local/a.html";
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        Assert.Equal(WebViewTexts.CustomPathInvalid, vm.ErrorOf(nameof(vm.CustomPath)));
+
+        vm.CustomPath = "/" + new string('a', WebViewRules.MaxPathLength);
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        Assert.Equal(WebViewRules.TooLong, vm.ErrorOf(nameof(vm.CustomPath)));
+
+        vm.CustomPath = "/local/a.html";
+        Assert.True(vm.SaveCommand.CanExecute(null));
+        Assert.Null(vm.SaveTip);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(["-", "/local/a.html"], Below(vm));
+        Assert.True(vm.SelectedPreset.IsCustom);
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        Assert.Equal(WebViewTexts.AlreadySaved, vm.SaveTip);
+    }
+
+    [Fact]
+    public async Task Removing_the_chosen_path_keeps_it_in_the_custom_field_and_opens_nothing()
+    {
+        var (_, vm, a, _) = await PageWithServer(null, "/local/a.html", "/local/b.html");
+        vm.OpenDeviceCommand.Execute(vm.TreeRows.OfType<DeviceTreeDevice>().First(r => r.Device.Id == a.Id));
+        await Task.Yield();
+        vm.SelectedPreset = vm.Choices.Single(c => c.Name == "/local/a.html");
+        var tab = vm.ActiveTab!;
+        var opened = 0;
+        tab.NavigateRequested += (_, _) => opened++;
+
+        await vm.RemoveSavedCommand.ExecuteAsync(vm.Choices.Single(c => c.Name == "/local/b.html"));
+        Assert.Equal(["-", "/local/a.html"], Below(vm));
+        Assert.Equal("/local/a.html", vm.SelectedPreset.Name);
+
+        await vm.RemoveSavedCommand.ExecuteAsync(vm.SelectedPreset);
+        Assert.Empty(Below(vm));
+        Assert.True(vm.SelectedPreset.IsCustom);
+        Assert.Equal("/local/a.html", vm.CustomPath);
+        Assert.True(tab.Preset.IsCustom);
+        Assert.Equal(0, opened);
+        Assert.True(vm.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Without_the_right_the_saved_paths_show_without_Save_and_Remove()
+    {
+        var (ctx, vm, _, _) = await PageWithServer(["oadm.web-view:open"], "/local/a.html");
+        vm.SelectedPreset = WebPagePreset.All.Single(p => p.IsCustom);
+        vm.CustomPath = "/local/b.html";
+
+        Assert.False(vm.MaySave);
+        Assert.False(vm.ShowSave);
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        Assert.Equal(["-", "/local/a.html"], Below(vm));
+        Assert.Null(vm.Choices[^1].RemoveCommand);
+
+        ctx.Rights = null;
+        ctx.RaisePermissionsChanged();
+        Assert.True(vm.ShowSave);
+        Assert.NotNull(vm.Choices[^1].RemoveCommand);
+    }
+
+    [Fact]
+    public async Task A_full_list_says_so_below_the_field()
+    {
+        var (_, vm, _, _) = await PageWithServer(null, [.. Enumerable.Range(0, WebViewRules.MaxSavedPaths).Select(i => $"/local/{i}.html")]);
+        vm.SelectedPreset = WebPagePreset.All.Single(p => p.IsCustom);
+        vm.CustomPath = "/local/more.html";
+
+        Assert.Equal(WebViewRules.Full, vm.ErrorOf(nameof(vm.CustomPath)));
+        Assert.False(vm.SaveCommand.CanExecute(null));
+
+        await vm.RemoveSavedCommand.ExecuteAsync(vm.Choices[^1]);
+        Assert.Null(vm.ErrorOf(nameof(vm.CustomPath)));
+        Assert.True(vm.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task The_select_shows_saved_paths_with_remove_buttons()
+    {
+        var session = HeadlessEntry.Session;
+        var done = await session.Dispatch(async () =>
+        {
+            var (_, vm, _, _) = await PageWithServer(null, "/local/vmd/index.html", "/local/objectanalytics/index.html#/settings");
+            var view = new WebViewPageView { DataContext = vm };
+            var window = Headless.Host(view);
+            window.Show();
+            vm.SelectedPreset = WebPagePreset.All.Single(p => p.IsCustom);
+            vm.CustomPath = "/local/myapp/index.html";
+            Headless.Pump();
+            Headless.Capture(window, "web-view-save-path.png");
+
+            var select = view.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "PageSelect");
+            select.MaxDropDownHeight = 640;
+            select.IsDropDownOpen = true;
+            Headless.Pump();
+            var content = select.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single().Child!;
+            var list = TopLevel.GetTopLevel(content)!;
+            Assert.Equal(2, content.GetVisualDescendants().OfType<Button>().Count(x => x.IsEffectivelyVisible && ToolTip.GetTip(x) as string == "Remove"));
+            Assert.Single(content.GetVisualDescendants().OfType<ComboBoxItem>(), x => !x.IsEnabled); // the divider
+            Headless.Capture(list, "web-view-saved-paths.png");
+
+            select.IsDropDownOpen = false;
+            window.Close();
+            vm.Dispose();
+            return true;
+        }, CancellationToken.None);
+        Assert.True(done);
+    }
+
     [Fact]
     public void A_hundred_thousand_devices_build_and_search() => BuildAndSearchTheMost();
 

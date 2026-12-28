@@ -331,7 +331,7 @@ The page reads of the bundled plugins (read only, the page's own rights and devi
 plugin declares `ICorePlugin.Tools` (`McpPluginCoverageTests` reads the source of every bundled plugin); a package
 without a core plugin (a task plugin, an event rule action) is covered by the task tools (`oadm_tasks_catalog`,
 `oadm_task_preview`, `oadm_tasks_get` with its steps and log) and `oadm_rules_catalog`. The exceptions carry their reason:
-Web View (the device's own web interface), System report (its reports belong to one user's session) and the event rule
+System report (its reports belong to one user's session) and the event rule
 action plugins Notifications, Outputs, MQTT, Modbus and OPC UA (`oadm_recipients_list`, `oadm_io_ports`).
 Live View offers its saved views; its video stays in the client.
 
@@ -452,11 +452,12 @@ changes (`will_change`, `unit`) for the Assistant's card. Bundled:
   in `set_passwords` (save: field names; import: command id and field), entered by the user and stored encrypted like the
   page's; without the master key's protector the preview refuses "OADM cannot store passwords for saved commands here.").
 - Live View: `views`, `view_save`, `view_delete` (saved views; no tool opens video).
+- Web View: `paths`, `path_save`, `path_remove` (the saved paths of the page list; no tool opens a web interface).
 
 ### Not over MCP
 
 Live video, Live View tabs, Dashboards live updates, Metadata Monitor and I/O Monitor streams (their state and one read
-are offered, see "Plugins"), continuous pan and tilt (a held button), Web View, System report; Forget server (a client's
+are offered, see "Plugins"), continuous pan and tilt (a held button), the web interface in Web View, System report; Forget server (a client's
 own list); the credential list's passwords (its entries are added and removed by tools); a role's start page; Import from
 ADM ("Open points"). Everything else a user can do is a tool (decision 2026-11-15).
 

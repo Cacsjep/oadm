@@ -432,6 +432,16 @@ and runs after the user agreed.
 | `oadm_live_view_view_save_run` | Run (changes) | Applies the plan of oadm_live_view_view_save_preview, which checks everything again. |
 | `oadm_live_view_views` | Read | Lists the saved views of the Live View page with their cameras and where each sits in the view. |
 
+## Web View
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `oadm_web_view_path_remove_preview` | Preview | Removes a saved path from the Web View page list. Nothing is changed. Call oadm_web_view_path_remove_run with the handle to apply it. |
+| `oadm_web_view_path_remove_run` | Run (changes) | Applies the plan of oadm_web_view_path_remove_preview, which checks everything again. |
+| `oadm_web_view_path_save_preview` | Preview | Saves a path on the device to the Web View page list, for everyone in your device group. Nothing is changed. Call oadm_web_view_path_save_run with the handle to apply it. |
+| `oadm_web_view_path_save_run` | Run (changes) | Applies the plan of oadm_web_view_path_save_preview, which checks everything again. |
+| `oadm_web_view_paths` | Read | The saved paths of the Web View page list. |
+
 ## Access keys
 
 | Tool | Kind | What it does |
