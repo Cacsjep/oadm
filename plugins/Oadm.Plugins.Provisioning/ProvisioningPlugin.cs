@@ -1,3 +1,4 @@
+using Oadm.Contracts.Devices;
 using Oadm.Plugins.Network;
 using Oadm.Plugins.Provisioning.Engine;
 using Oadm.Plugins.Provisioning.Model;
@@ -565,11 +566,14 @@ public sealed class ProvisioningPlugin : ICorePlugin, IAsyncDisposable
     private async Task<ProfileCheckContext> ContextAsync(CancellationToken ct)
     {
         IReadOnlyDictionary<Guid, string>? credentials = null;
+        IReadOnlySet<Guid>? weakCredentials = null;
         try
         {
             if (_service is { } service)
             {
-                credentials = (await service.AutoAdd.ListCredentialsAsync(ct).ConfigureAwait(false)).ToDictionary(c => c.Id, c => c.UserName);
+                var list = await service.AutoAdd.ListCredentialsAsync(ct).ConfigureAwait(false);
+                credentials = list.ToDictionary(c => c.Id, c => c.UserName);
+                weakCredentials = list.Where(c => c.TooWeakForAxisOs13).Select(c => c.Id).ToHashSet();
             }
         }
         catch (NotSupportedException)
@@ -577,7 +581,15 @@ public sealed class ProvisioningPlugin : ICorePlugin, IAsyncDisposable
             credentials = null;
         }
 
-        return new ProfileCheckContext(credentials, Dhcp()) { Files = _vault?.Files, Secrets = _vault?.SecretIds, Policies = await PoliciesAsync(ct).ConfigureAwait(false) };
+        var secrets = _vault?.SecretIds;
+        return new ProfileCheckContext(credentials, Dhcp())
+        {
+            Files = _vault?.Files,
+            Secrets = secrets,
+            WeakCredentials = weakCredentials,
+            WeakSecrets = secrets?.Where(id => _vault!.ReadSecret(id) is { } typed && PasswordRules.IsTooWeakForAxisOs13(typed)).ToHashSet(),
+            Policies = await PoliciesAsync(ct).ConfigureAwait(false),
+        };
     }
 
     private async Task<StatusReply> PublishStatusAsync(CancellationToken ct)

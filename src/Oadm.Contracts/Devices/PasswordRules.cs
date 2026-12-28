@@ -6,7 +6,11 @@ namespace Oadm.Contracts.Devices;
 /// characters, "complex": at least 12 with upper- and lower-case letters, a digit and a special
 /// character). The device checks again when the password is set.
 /// </summary>
+#if OADM_LINKED_PASSWORD_RULES
+internal static class PasswordRules // compiled into a plugin too (the source is linked: plugins never reference Contracts)
+#else
 public static class PasswordRules
+#endif
 {
     public const int MaxLength = 64;
     public const int LengthPolicyMinimum = 15;

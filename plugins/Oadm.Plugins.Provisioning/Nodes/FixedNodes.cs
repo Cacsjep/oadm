@@ -56,6 +56,14 @@ public sealed class SetPasswordNode : IProvisioningNode
         return null;
     }
 
+    public string? Warning(JsonElement? settings, ProfileCheckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return NodeSettings.Read<SetPasswordSettings>(settings)?.CredentialId is { } id && context.WeakCredentials?.Contains(id) == true
+            ? PasswordTexts.TooWeakWarning
+            : null;
+    }
+
     public async Task<NodeResult> RunAsync(NodeRun run, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(run);

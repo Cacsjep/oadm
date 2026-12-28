@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -33,6 +34,16 @@ public sealed partial class UsersNode : DeviceNode<UsersSettings>
     /// <summary>The camera's user names: 1 to 14 letters and digits.</summary>
     [GeneratedRegex("^[A-Za-z0-9]{1,14}$")]
     private static partial Regex UserName();
+
+    /// <summary>One warning for the node, whichever of its accounts has the weak password.</summary>
+    public override string? Warning(JsonElement? settings, ProfileCheckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var weak = NodeSettings.Read<UsersSettings>(settings)?.Accounts?.Any(a => a is not null && (a.CredentialId is { } credential
+            ? context.WeakCredentials?.Contains(credential) == true
+            : a.SecretId is { } secret && context.WeakSecrets?.Contains(secret) == true)) == true;
+        return weak ? PasswordTexts.TooWeakWarning : null;
+    }
 
     protected override string? CheckSettings(UsersSettings settings, ProfileCheckContext context)
     {
