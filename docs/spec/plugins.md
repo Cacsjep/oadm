@@ -533,7 +533,7 @@ what each version added is `website/src/content/docs/dev/compatibility.md`.
   packages keep their own hand-written `plugin.json`: 0.4.0, or the version of the newest member a package uses at run time
   (0.18.0: Application management (`DeviceKinds` for the loan lists) and Hardening scan (`IDeviceInfo.Kind`); 0.16.0: Schedules (`IUserCalls`); 0.15.0: DHCP server (`IDhcpServerLeases`), PKI (`IIssuingPolicies`), Provisioning (`IDeviceAutoAdd` first set up, `TaskAudit`) and the node canvas of Vision Center and Text recognition; 0.13.0, the members for MCP: Applications (ACAP), Upgrade AXIS OS, Network, DHCP server, NTP server, Hardening
   scan (payload schemas or plugin tools), PKI with the EST and 802.1X servers (also `IServerCertificates`), Date and time
-  (`ValidatePayload`), Users (`Secret`), Action Rule Editor, Device configuration and Edge storage (task inputs for agents,
+  (`ValidatePayload`), Users (`Secret`), Web View (plugin tools), Action Rule Editor, Device configuration and Edge storage (task inputs for agents,
   `PagePermissions`); 0.12.0: `PluginJson` or `ByteSize` in Application
   management, Dashboards, Device triggers, Edge recording export, Image Health, I/O
   monitor, Live view, Load test, Metadata monitor, Snapshot report, System report, Text recognition, VAPIX commander and
