@@ -29,7 +29,37 @@ internal static class ActionRuleTools
         Paged = true,
     };
 
-    public static IReadOnlyList<PluginTool> All { get; } = [Rules];
+    public static readonly PluginTool ReportFile = new("report", "Action rules report",
+        "Makes the PDF report of the rules that are on, their recipients and schedules, of the chosen devices or all, as the editor read them last. Reads no device.")
+    {
+        InputType = typeof(ReportArgs),
+        OutputType = typeof(ReportAnswer),
+        JsonOptions = Json,
+        DeviceFilter = true,
+        ReturnsFile = true,
+    };
+
+    public static IReadOnlyList<PluginTool> All { get; } = [Rules, ReportFile];
+
+    /// <summary>The answer of the report tool: what is in it and the file (<see cref="ActionRulesMethods.Report"/>).</summary>
+    public static string ReportAnswerOf(Report.ReportContent content, IReadOnlyList<Guid>? deviceIds, int left, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var file = new PluginToolFile(
+            ActionRulesMethods.Report,
+            ActionRulesJson.Serialize(new ReportRequest(deviceIds)),
+            "action-rules-" + now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".pdf",
+            "application/pdf");
+        return JsonSerializer.Serialize(new ReportAnswer(content.RuleCount, content.Devices, left, file), Json);
+    }
+
+    internal sealed record ReportArgs;
+
+    internal sealed record ReportAnswer(
+        [property: Description("Rules in the report.")] int Rules,
+        [property: Description("Devices in the report.")] int Devices,
+        [property: Description("Matching devices left out: a filter takes at most 500.")] int MoreDevices,
+        [property: Description("The PDF file; fetch it with oadm_files_download_link.")] PluginToolFile? File);
 
     /// <summary>Changes of the editor that can be undone, at most (the newest first).</summary>
     public const int MaxChanges = 20;

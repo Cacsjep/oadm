@@ -57,7 +57,7 @@ Layout, top to bottom:
    leaves or enters it leaves or enters the grid ([device-scope.md](device-scope.md)).
 4. Device grid (virtualized): sortable, column chooser, column order and width persisted per
    client, horizontal scroll, multi-select, right-click context menu: the core actions (Open web
-   interface, Refresh, **Log in**, **Set password**, **Trust new certificate**, **Tags**, **Vulnerabilities** when a selected device has known CVEs), a separator, then one **submenu per task group** (`TaskPluginInfo.group`, sorted
+   interface, **Copy address**, **Copy MAC address**, Refresh, **Log in**, **Change device login**, **Set password**, **Trust new certificate**, **Tags**, **Vulnerabilities** when a selected device has known CVEs), a separator, then one **submenu per task group** (`TaskPluginInfo.group`, sorted
    by name, with a group icon: Applications app, Maintenance settings, Network network, Security key,
    Users users, Video video, Overlays text, others plugin; a group is a submenu even with one entry)
    holding **every** menu Task plugin (`ShowInMenus`), sorted by name, with their icons; a destructive task
@@ -92,6 +92,15 @@ Layout, top to bottom:
    (Unreachable - ...)", at most 5 named, "+N more"). Fake mode accepts every password except "wrong" (10.0.0.23 is
    Credentials required). Tests: `tests/Oadm.Server.Tests/DeviceLoginTests` (+ Perf the device limit in one call),
    `tests/Oadm.Client.Tests/DeviceLoginTests`.
+   **Change device login** (icon `key`, permission `devices.login`) is shown while at least one selected device is not
+   Credentials required (a selection of only those has Log in alone) and applies to all selected devices. It changes only
+   the login OADM stores, never the device. Same dialog, view model (`DeviceLoginMode.ChangeLogin`) and `LogIn` call as
+   Log in: title "Change device login", "Stored only for devices that accept it. Nothing on the device changes.", main
+   button **Change login**; "Save to credential list" and the result rows as in Log in (Certificate changed and Site
+   offline devices show their refusal there).
+   **Copy address** and **Copy MAC address** (icon `copy`, every role) put the address or the MAC address (as its column
+   shows it) of the selected devices on the clipboard, one per line in grid order, each device once (devices of a
+   collapsed group last); one string, no message.
    **Set password** (icon `lock`) is shown only while the selection holds a device with status
    Password not set (e.g. added by the DHCP server's automatic add) and follows the status live; it applies to those
    devices. Dialog `Devices/DeviceSetPasswordWindow` (`DeviceSetPasswordViewModel`, single operation, 460 px, like the add

@@ -1162,6 +1162,7 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
         DeviceTriggersPluginId => InvokeDeviceTriggersAsync(method, payloadJson),
         LiveViewPluginId => InvokeLiveViewAsync(method, payloadJson),
         DashboardsPluginId => InvokeDashboardsAsync(method, payloadJson),
+        WebViewPluginId => InvokeWebViewAsync(method, payloadJson),
         EdgeRecordingPluginId => InvokeEdgeRecordingAsync(method, payloadJson, ct),
         EdgeStoragePluginId => InvokeEdgeStorageAsync(method, payloadJson, ct),
         ProvisioningPluginId when method == "state" => Task.FromResult<string?>(ProvisioningReady ? "{\"on\":true,\"ready\":true}" : "{\"on\":false,\"ready\":false}"),

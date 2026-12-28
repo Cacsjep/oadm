@@ -84,7 +84,7 @@ the Permissions page and the client's hiding rules are in `docs/spec/security.md
   a device's VLAN; `docs/spec/tags.md` "Protected tags"). The guard lives in `DeviceTagStore` (the only writer), also for
   file imports added later in the background (the waiting entry remembers who queued it). Tag rename and delete stay
   with users with all devices.
-- **Shared objects** (device triggers, compliance checks, Live View views, dashboards): each object stores its owning
+- **Shared objects** (device triggers, compliance checks, Live View views, dashboards, Web View's saved paths): each object stores its owning
   group (or all devices). An administrator editing it keeps the owner; a duplicate gets the group of the user who
   duplicates and, for a user with a group, only the devices the user sees now. Saving refuses device ids and tags outside
   the owner's view (NOT_FOUND), and the object runs only on devices of that group ("All devices" = the group). Users see
@@ -122,7 +122,7 @@ the Permissions page and the client's hiding rules are in `docs/spec/security.md
 - **Existence leaks** (documented, not hidden): "already added" on the add page and a duplicate add, the device limit
   message, the license's device count.
 - **Shared limits:** the server-wide caps are shared by all users, so one user with a group can fill them for everyone:
-  200 device triggers, 200 dashboards, 200 Live View views, 16 open event streams of the Metadata Monitor and 20 of the
+  200 device triggers, 200 dashboards, 200 Live View views, 20 saved Web View paths, 16 open event streams of the Metadata Monitor and 20 of the
   I/O Monitor. They are no per-group quotas; an administrator deletes or stops what fills them.
 - **Address takeover:** a group user can still give a camera of the group the address of a device outside it through
   raw requests of the VAPIX Commander or in the web interface (Network settings and Assign IP address refuse it). The

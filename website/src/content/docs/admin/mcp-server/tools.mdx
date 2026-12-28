@@ -309,6 +309,7 @@ and runs after the user agreed.
 | `oadm_device_rules_recipient_delete_run` | Run (changes) | Applies the plan of oadm_device_rules_recipient_delete_preview, which checks everything again. |
 | `oadm_device_rules_recipient_kinds` | Read | Lists the kinds of recipient the chosen devices offer, with their settings, for a new recipient. Only devices the editor read count. |
 | `oadm_device_rules_recipients` | Read | Lists the devices' recipients as the editor read them last, by name and kind. With device_id, that device's recipients with their settings. Never a password. |
+| `oadm_device_rules_report` | Read | Makes the PDF report of the rules that are on, their recipients and schedules, of the chosen devices or all, as the editor read them last. Reads no device. |
 | `oadm_device_rules_schedule_change_preview` | Preview | Changes the name or times of the schedules of this name on the chosen devices. Built-in schedules are not changed. Nothing is changed. Call oadm_device_rules_schedule_change_run with the handle to apply it. |
 | `oadm_device_rules_schedule_change_run` | Run (changes) | Applies the plan of oadm_device_rules_schedule_change_preview, which checks everything again. |
 | `oadm_device_rules_schedule_copy_preview` | Preview | Copies a schedule of one device to the chosen devices. Nothing is changed. Call oadm_device_rules_schedule_copy_run with the handle to apply it. |
@@ -431,6 +432,16 @@ and runs after the user agreed.
 | `oadm_live_view_view_save_preview` | Preview | Creates a saved view of up to 16 cameras, or changes one by its id. Without places the cameras fill the view in equal squares. Nothing is changed. Call oadm_live_view_view_save_run with the handle to apply it. |
 | `oadm_live_view_view_save_run` | Run (changes) | Applies the plan of oadm_live_view_view_save_preview, which checks everything again. |
 | `oadm_live_view_views` | Read | Lists the saved views of the Live View page with their cameras and where each sits in the view. |
+
+## Web View
+
+| Tool | Kind | What it does |
+| --- | --- | --- |
+| `oadm_web_view_path_remove_preview` | Preview | Removes a saved path from the Web View page list. Nothing is changed. Call oadm_web_view_path_remove_run with the handle to apply it. |
+| `oadm_web_view_path_remove_run` | Run (changes) | Applies the plan of oadm_web_view_path_remove_preview, which checks everything again. |
+| `oadm_web_view_path_save_preview` | Preview | Saves a path on the device to the Web View page list, for everyone in your device group. Nothing is changed. Call oadm_web_view_path_save_run with the handle to apply it. |
+| `oadm_web_view_path_save_run` | Run (changes) | Applies the plan of oadm_web_view_path_save_preview, which checks everything again. |
+| `oadm_web_view_paths` | Read | The saved paths of the Web View page list. |
 
 ## Access keys
 

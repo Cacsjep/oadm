@@ -170,6 +170,7 @@ plugin that links it.
 | `SweepRows.cs` | The client side of such a page: view models by device id, updated in place, search and new rows with one reset; `AddressSortKeys.Of` |
 | `ContextCall.cs` | `ContextCall` (the call of the old `InvokeAsync` overload, for in-process work without a user) and `OwnerScope` (objects kept per device group: `Sees`, `ForSave`, `HasNoDevices`, `LeftOwnerAsync`) |
 | `ViewerScopes.cs` | `ViewedSet`: the devices a user or a device scope sees, as sets, to filter rows of server-wide state (PKI, EST, NTP, DHCP) |
+| `Pdf/` | The look of the table PDFs (`PdfBase`: A4 landscape, title, footer, tables) and the font resolver (`LogPdfFonts`, namespace `Oadm.Server.Logging.Export`, also linked by the server); License Plate Center and the Action Rule Editor. The project embeds Snapshot report's fonts under `Oadm.Server.Logging.Export.Fonts.*` and references PDFsharp-MigraDoc |
 | `ActionEngine/` | The devices' own action rules, recipients and schedules over SOAP (`SoapActionEngine`, namespace `Oadm.Plugins.ActionEngine`) |
 | `EventStream/` | The permanent event connection of Device triggers and License Plate Center: the stream JSON (`EventStreamJson.ConfigureTopics`, `Parse`), `EventStreamSocket` (stream path and API, keep-alive, reconnect waits, devices not contacted, the session's text, one whole message); namespace `Oadm.Plugins.EventStream` |
 | `DeviceEvents/` | A device's event list (`EventDeclarations`, `DeviceEvent`); the client part's filter rows in `DeviceEvents/Client` |

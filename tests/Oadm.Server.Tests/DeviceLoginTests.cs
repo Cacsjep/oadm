@@ -14,7 +14,7 @@ using SdkDeviceStatus = Oadm.Sdk.Devices.DeviceStatus;
 
 namespace Oadm.Server.Tests;
 
-/// <summary>DeviceService.LogIn: "Log in" for managed devices whose stored credentials are rejected.</summary>
+/// <summary>DeviceService.LogIn: "Log in" and "Change device login" for managed devices.</summary>
 public sealed class DeviceLoginTests
 {
     private static Proto.DeviceLogInRequest Request(string user, string password, bool save, params Device[] devices)
@@ -73,6 +73,30 @@ public sealed class DeviceLoginTests
         Assert.Equal("root", entry.Target);
         Assert.Equal("5 devices, 1 logged in", entry.Detail);
         Assert.DoesNotContain("Right-pass1", entry.Detail + entry.Target, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnAnOkDeviceAnAcceptedLoginReplacesTheStoredOneAndARejectedOneKeepsIt()
+    {
+        var network = new FakeAxisNetwork();
+        network.Add("10.9.0.1", FakeSerials.Make(1), "Right-pass1").User = "service";
+        network.Add("10.9.0.2", FakeSerials.Make(2), "Another-pass");
+        await using var host = await TestServerHost.StartAsync(network);
+        var accepts = await DeviceServiceTests.AddDeviceAsync(host, "10.9.0.1", 1, "old");
+        var rejects = await DeviceServiceTests.AddDeviceAsync(host, "10.9.0.2", 2, "old");
+
+        // "Change device login" in the client: the same call for devices that are Ok.
+        var reply = await host.Devices.LogInAsync(Request("service", "Right-pass1", false, accepts, rejects));
+
+        Assert.True(reply.Results[0].Ok);
+        Assert.True(reply.Results[1].Rejected);
+        var store = host.Get<CredentialStore>();
+        var changed = (await store.GetAsync(accepts.Id, CancellationToken.None))!;
+        Assert.Equal("service", changed.UserName);
+        Assert.Equal("Right-pass1", changed.Password);
+        var kept = (await store.GetAsync(rejects.Id, CancellationToken.None))!;
+        Assert.Equal("root", kept.UserName);
+        Assert.Equal("old", kept.Password);
     }
 
     [Fact]

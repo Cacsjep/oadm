@@ -31,7 +31,8 @@ public sealed class RolePermissionTests
         await f.SetPluginsAsync([]); // the role has no tasks: the list arrives empty
         f.Select("d1");
         f.Devices.RebuildContextMenu();
-        Assert.Empty(f.Devices.ContextMenuEntries); // no web interface, refresh, log in, tags or remove
+        // No web interface, refresh, log in, tags or remove: only copying what the grid shows.
+        Assert.Equal(["Copy address", "Copy MAC address"], f.Devices.ContextMenuEntries.Select(e => e.Header));
         Assert.True(f.Devices.LiveView.IsAllowed);
         var tasks = new Oadm.Client.Tasks.TasksViewModel(f.Tasks, f.Store, f.Api, f.Dialogs, f.Settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Oadm.Client.Tasks.TasksViewModel>.Instance, session);
@@ -39,7 +40,7 @@ public sealed class RolePermissionTests
         Assert.False(tasks.MayDeleteAll);
 
         session.Update(new UserInfo { UserName = "guard", Role = UserRole.Operator, RoleId = FakeOadmApi.ViewerRoleId, RoleName = "Viewer", Permissions = { "devices.refresh", "devices.login", "tags.assign" } });
-        Assert.Equal(["Refresh", "Log in", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header));
+        Assert.Equal(["Copy address", "Copy MAC address", "Refresh", "Log in", "Tags"], f.Devices.ContextMenuEntries.Select(e => e.Header));
         Assert.False(f.Devices.LiveView.IsAllowed);
         Assert.False(f.Devices.LiveView.ToggleCommand.CanExecute(f.Store.Find("d1")));
     }

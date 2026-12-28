@@ -574,7 +574,13 @@ many devices. Every settings form uses the bundled action catalog (`Catalog/acti
   AXIS OS 10 appends; built-in schedules are never changed or deleted, a used schedule is deleted only together with its
   rules.
 - Roles: "show" (Operator, Viewer), "Change action rules" (`manage`, Operator yes), "Delete action rules" (`delete`,
-  Operator yes); every change, copy, delete and undo is audited.
+  Operator yes); every change, copy, delete, undo and report download is audited.
+- PDF report (**Generate PDF report**, Rules tab; "show", audited): the download `report`, made from the last read of the
+  chosen devices (no device is asked; "Read the devices first." without one); every rule that is on once, grouped like
+  "What it does", as boxes When / If / Then, the action's settings and its devices (name, address, serial number), then the
+  recipients and schedules those rules use. Never rules that are off, devices not read, or a password (only "Set" or
+  "Empty"). At most 500 rules and 10,000 device rows; the rest is counted. Same look as the other table PDFs
+  (`plugins/Shared/Pdf`). Tool `oadm_device_rules_report` (a file).
 - Device groups: one table per device scope; every device id of a request in the caller's devices or the whole request
   is refused (NOT_FOUND) before anything is read, saved or started; undo runs per group.
 - MCP ([mcp.md](mcp.md)): the read-only tool `oadm_device_rules_list` (the rules the editor read last for the caller's
@@ -635,8 +641,16 @@ Without the OS browser runtime (WebView2, WebKitGTK) the page says what to insta
   tab in 5 s); the logs name
   paths without their query; refused statuses are not contacted; every open is audited. Permissions "oadm.web-view:show" and "oadm.web-view:open" (full device control), both
   off for the built-in Operator by default; without "open" the page says "Your role does not allow opening devices."
-- Device groups: no page methods; the tree lists only the user's devices and `DeviceWebService` takes the device from the
-  user's view, so a tab's requests end when its device leaves the view (its tab closes like a removed device's).
+- Saved paths: **Save** next to the custom path field saves it on the server for all users; saved paths are at the
+  bottom of the page select, below a divider, each with Remove (one click, no question), and open like a typed path. At
+  most 20 on a server, each at most 200 characters, only a path on the device (`DevicePaths.IsOnDevice`, checked on the
+  server too); a path the user already sees gets no second entry. "oadm.web-view:paths" (Operator yes, Viewer no) saves
+  and removes, audited; without it Save and Remove are hidden. Everyone on the page uses the saved paths their device
+  group may see. Tools: `oadm_web_view_paths`, `oadm_web_view_path_save`, `oadm_web_view_path_remove`.
+- Device groups: a saved path is a shared object of the group of the user who saved it
+  ([device-scope.md](device-scope.md)); no method reaches a device; the tree lists only the user's devices and
+  `DeviceWebService` takes the device from the user's view, so a tab's requests end when its device leaves the view (its
+  tab closes like a removed device's).
 - Other pages open a page of a device here (SDK 0.7.0 `ICorePluginClientContext.OpenDevicePage`, e.g. Open app page of
   Applications): the host checks the page, the role, the device and the path (`DevicePageRequest.IsDevicePath`), the
   page opens or reuses the device's tab on that path (its preset when one has the path, else Custom).

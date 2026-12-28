@@ -57,7 +57,7 @@ internal static class Headless
         Dispatcher.UIThread.RunJobs();
     }
 
-    public static void Capture(Window window, string name)
+    public static void Capture(TopLevel window, string name)
     {
         var outDir = Environment.GetEnvironmentVariable("OADM_SCREENSHOT_DIR");
         var frame = window.CaptureRenderedFrame();
@@ -107,7 +107,27 @@ internal sealed class TestContext(List<IDeviceInfo> devices) : ICorePluginClient
 
     public IDeviceWebAccess? DeviceWeb => Web;
 
-    public Task<string?> InvokeAsync(string method, string? payloadJson, CancellationToken ct) => Task.FromResult<string?>(null);
+    /// <summary>The server part behind <see cref="InvokeAsync"/>; none answers nothing.</summary>
+    public Func<string, string?, Task<string?>>? Server { get; init; }
+
+    public Task<string?> InvokeAsync(string method, string? payloadJson, CancellationToken ct) => Server?.Invoke(method, payloadJson) ?? Task.FromResult<string?>(null);
+
+    /// <summary>The role's rights; null = every right.</summary>
+    public HashSet<string>? Rights { get; set; }
+
+    public bool Has(string permission) => Rights?.Contains(permission) ?? true;
+
+    public event EventHandler? PermissionsChanged;
+
+    public void RaisePermissionsChanged() => PermissionsChanged?.Invoke(this, EventArgs.Empty);
+
+    public List<string> Messages { get; } = [];
+
+    public Task ShowMessageAsync(string title, string message)
+    {
+        Messages.Add(message);
+        return Task.CompletedTask;
+    }
 
     public void RaiseDevicesChanged() => DevicesChanged?.Invoke(this, EventArgs.Empty);
 

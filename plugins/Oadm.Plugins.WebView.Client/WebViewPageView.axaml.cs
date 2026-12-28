@@ -25,6 +25,7 @@ public sealed partial class WebViewPageView : UserControl
         InitializeComponent();
         Tree.DeviceInvoked += (_, row) => _vm?.OpenDeviceCommand.Execute(row);
         Tree.RowsChanged += (_, _) => SelectActiveRow();
+        PageSelect.DropDownOpened += (_, _) => _ = _vm?.LoadPathsAsync(); // others save and remove paths too
         CustomPathBox.KeyDown += OnCustomPathKeyDown;
         CustomPathBox.LostFocus += (_, _) => _vm?.ApplyCustomPathCommand.Execute(null);
     }
