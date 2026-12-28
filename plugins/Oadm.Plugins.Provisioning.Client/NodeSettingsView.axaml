@@ -10,6 +10,15 @@
   <!-- The settings of one node below its name: its fields (errors below them), its note, Continue on error and, for
        Configuration, what the file holds. Shared by Provisioning's profile editor and the Schedules wizard's step Then
        (linked source). -->
+  <UserControl.Resources>
+    <!-- A saved credential in a choice (Set password, Users): the user name and when it was added -->
+    <DataTemplate x:Key="CredentialItem" x:DataType="vm:CredentialChoice">
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Text="{Binding UserName}" />
+        <TextBlock Classes="secondary" Text="{Binding AddedText}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
   <StackPanel Classes="form">
     <ItemsControl x:Name="Fields" ItemsSource="{Binding Fields}">
       <ItemsControl.ItemsPanel>
@@ -117,10 +126,20 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:UserRowViewModel">
                   <StackPanel Classes="form">
+                    <!-- Typed, or a saved credential (the choice of Set password); radios of one row group by their panel -->
+                    <StackPanel Spacing="6" IsVisible="{Binding ShowsChoice}">
+                      <RadioButton Content="{x:Static vm:ProvisioningTexts.TypeAccount}" IsChecked="{Binding TypesAccount}" />
+                      <RadioButton Content="{x:Static vm:ProvisioningTexts.FromCredentials}" IsChecked="{Binding UseCredential}" />
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <ui:FormField Classes="wide" LabelAbove="True" Label="{x:Static vm:ProvisioningTexts.AccountName}" Help="{x:Static vm:ProvisioningTexts.AccountNameHelp}">
-                        <TextBox Text="{Binding Name}" MaxLength="14" />
-                      </ui:FormField>
+                      <Panel>
+                        <ui:FormField Classes="wide" LabelAbove="True" Label="{x:Static vm:ProvisioningTexts.AccountName}" Help="{x:Static vm:ProvisioningTexts.AccountNameHelp}" IsVisible="{Binding TypesAccount}">
+                          <TextBox Text="{Binding Name}" MaxLength="14" />
+                        </ui:FormField>
+                        <ui:FormField Classes="wide" LabelAbove="True" Label="{x:Static vm:ProvisioningTexts.Credential}" Help="{x:Static vm:ProvisioningTexts.AccountCredentialHelp}" IsVisible="{Binding UseCredential}">
+                          <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}" ItemTemplate="{StaticResource CredentialItem}" />
+                        </ui:FormField>
+                      </Panel>
                       <Button Grid.Column="1" Classes="toolbar iconOnly danger" VerticalAlignment="Bottom" ToolTip.Tip="{x:Static vm:ProvisioningTexts.RemoveAccount}"
                               Command="{Binding $parent[ItemsControl].((vm:UsersFieldViewModel)DataContext).RemoveAccountCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}">
                         <ui:OadmIcon Data="{DynamicResource Icon.remove}" />
@@ -132,7 +151,7 @@
                     <ui:FormField Classes="wide" LabelAbove="True" Help="{x:Static vm:ProvisioningTexts.PtzHelp}">
                       <CheckBox Content="{x:Static vm:ProvisioningTexts.Ptz}" IsChecked="{Binding Ptz}" />
                     </ui:FormField>
-                    <ContentControl Content="{Binding Password}" />
+                    <ContentControl Content="{Binding Password}" IsVisible="{Binding TypesAccount}" />
                     <Separator />
                   </StackPanel>
                 </DataTemplate>
@@ -211,16 +230,7 @@
             <ui:FormField Classes="wide" LabelAbove="True" Label="{x:Static vm:ProvisioningTexts.Credential}" Help="{x:Static vm:ProvisioningTexts.CredentialHelp}" IsVisible="{Binding UseCredential}">
               <!-- The eye next to the choice, for administrators only (the Credentials page's rules) -->
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:CredentialChoice">
-                      <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock Text="{Binding UserName}" />
-                        <TextBlock Classes="secondary" Text="{Binding AddedText}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Credentials}" SelectedItem="{Binding SelectedCredential}" ItemTemplate="{StaticResource CredentialItem}" />
                 <ui:PasswordRevealButton Grid.Column="1" IsRevealed="{Binding IsRevealed}" Command="{Binding ToggleRevealCommand}" IsVisible="{Binding CanReveal}"
                                          IsEnabled="{Binding SelectedCredential, Converter={x:Static ObjectConverters.IsNotNull}}" />
               </Grid>

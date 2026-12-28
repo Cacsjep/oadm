@@ -165,6 +165,9 @@ public static class ProvisioningTexts
     public const string Password = "First password";
     public const string FromCredentials = "From the credential list";
     public const string TypePassword = "Type a password";
+
+    /// <summary>A Users row that is typed, next to <see cref="FromCredentials"/>.</summary>
+    public const string TypeAccount = "Type a name and password";
     public const string Credential = "Credential";
     public const string NewPassword = "New password";
     public const string ConfirmPassword = "Confirm password";
@@ -204,6 +207,7 @@ public static class ProvisioningTexts
 
     // ---- The "?" of every field of the profile editor (at most about 8 words, never the label again) ----
     public const string NameHelp = "Shown in the profile list";
+    public const string AccountCredentialHelp = "Its user name and password";
     public const string PasswordHelp = "Each new camera gets this first password";
     public const string CredentialHelp = "Its user and password; typed is for root";
     public const string NewPasswordHelp = "Up to 64 letters, digits and symbols";

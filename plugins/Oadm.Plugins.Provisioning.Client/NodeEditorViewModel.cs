@@ -190,7 +190,7 @@ public static class NodeForms
             NodeKind.UpgradeOnline => UpgradeOnline(settings),
             NodeKind.UpgradeFiles => [new FilesFieldViewModel("files", ProvisioningTexts.OsFiles, OsFiles(settings["files"]), services) { Help = ProvisioningTexts.OsFilesHelp }],
             NodeKind.Configuration => Configuration(settings, services),
-            NodeKind.Users => [new UsersFieldViewModel(settings["accounts"] as JsonArray)],
+            NodeKind.Users => [new UsersFieldViewModel(settings["accounts"] as JsonArray, services.Credentials)],
             NodeKind.Certificate => Certificate(settings, services),
             NodeKind.SdCard => SdCard(settings),
             NodeKind.VapixCommands => [new VapixCommandsFieldViewModel(settings["commands"] as JsonArray, services.Commands)],
@@ -428,7 +428,7 @@ public static class NodeForms
                 var where = node.Field<FileFieldViewModel>("fileId").FileName ?? string.Empty;
                 return string.Join(" from ", new[] { char.ToUpperInvariant(what.FirstOrDefault(' ')) + (what.Length > 1 ? what[1..] : string.Empty), where }.Where(p => p.Trim().Length > 0));
             case NodeKind.Users:
-                var users = node.Field<UsersFieldViewModel>("accounts").Rows.Select(r => r.Name.Trim()).Where(n => n.Length > 0).ToList();
+                var users = node.Field<UsersFieldViewModel>("accounts").Rows.Select(r => r.UserName).Where(n => n.Length > 0).ToList();
                 return users.Count == 0 ? string.Empty : string.Join(", ", users);
             case NodeKind.Certificate:
                 return node.Field<ChoiceFieldViewModel>("mode").Is("policy") ? node.Field<PolicyFieldViewModel>("policyId").Name : Of("mode");
