@@ -14,10 +14,18 @@
       <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
         <!-- One block, so the hidden Custom field adds no gap -->
         <StackPanel Grid.Row="0" Spacing="8">
-          <ComboBox ItemsSource="{x:Static vm:WebViewPageViewModel.Presets}" SelectedItem="{Binding SelectedPreset}"
-                    HorizontalAlignment="Stretch" ToolTip.Tip="The page the tabs open" />
-          <TextBox x:Name="CustomPathBox" Text="{Binding CustomPath}" IsVisible="{Binding IsCustom}"
-                   PlaceholderText="{x:Static vm:WebViewTexts.CustomPathHint}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <ComboBox x:Name="PageSelect" Classes="dividedChoices" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedPreset}"
+                      ToolTip.Tip="The page the tabs open" />
+            <ui:ProgressRing Grid.Column="1" Classes="tileCheck" Margin="8,0,0,0" IsVisible="{Binding IsLoadingPaths}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCustom}">
+            <TextBox x:Name="CustomPathBox" Text="{Binding CustomPath}"
+                     PlaceholderText="{x:Static vm:WebViewTexts.CustomPathHint}" />
+            <Button Grid.Column="1" Classes="secondary" Margin="8,0,0,0" VerticalAlignment="Top" Content="Save"
+                    Command="{Binding SaveCommand}" IsVisible="{Binding MaySave}"
+                    ToolTip.Tip="{Binding SaveTip}" ToolTip.ShowOnDisabled="True" />
+          </Grid>
         </StackPanel>
         <ui:SearchBox Grid.Row="1" Classes="stretch" Text="{Binding SearchText}" Placeholder="Search devices" />
         <TextBlock Grid.Row="2" Classes="secondary" Text="{x:Static vm:WebViewTexts.NoDevices}" TextWrapping="Wrap"

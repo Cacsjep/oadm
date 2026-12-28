@@ -635,8 +635,16 @@ Without the OS browser runtime (WebView2, WebKitGTK) the page says what to insta
   tab in 5 s); the logs name
   paths without their query; refused statuses are not contacted; every open is audited. Permissions "oadm.web-view:show" and "oadm.web-view:open" (full device control), both
   off for the built-in Operator by default; without "open" the page says "Your role does not allow opening devices."
-- Device groups: no page methods; the tree lists only the user's devices and `DeviceWebService` takes the device from the
-  user's view, so a tab's requests end when its device leaves the view (its tab closes like a removed device's).
+- Saved paths: **Save** next to the custom path field saves it on the server for all users; saved paths are at the
+  bottom of the page select, below a divider, each with Remove (one click, no question), and open like a typed path. At
+  most 20 on a server, each at most 200 characters, only a path on the device (`DevicePaths.IsOnDevice`, checked on the
+  server too); a path the user already sees gets no second entry. "oadm.web-view:paths" (Operator yes, Viewer no) saves
+  and removes, audited; without it Save and Remove are hidden. Everyone on the page uses the saved paths their device
+  group may see. Tools: `oadm_web_view_paths`, `oadm_web_view_path_save`, `oadm_web_view_path_remove`.
+- Device groups: a saved path is a shared object of the group of the user who saved it
+  ([device-scope.md](device-scope.md)); no method reaches a device; the tree lists only the user's devices and
+  `DeviceWebService` takes the device from the user's view, so a tab's requests end when its device leaves the view (its
+  tab closes like a removed device's).
 - Other pages open a page of a device here (SDK 0.7.0 `ICorePluginClientContext.OpenDevicePage`, e.g. Open app page of
   Applications): the host checks the page, the role, the device and the path (`DevicePageRequest.IsDevicePath`), the
   page opens or reuses the device's tab on that path (its preset when one has the path, else Custom).

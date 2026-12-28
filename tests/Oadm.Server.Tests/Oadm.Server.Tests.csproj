@@ -55,6 +55,7 @@
     <ProjectReference Include="..\..\plugins\Oadm.Plugins.LoadTest\Oadm.Plugins.LoadTest.csproj" />
     <ProjectReference Include="..\..\plugins\Oadm.Plugins.SnapshotReport\Oadm.Plugins.SnapshotReport.csproj" />
     <ProjectReference Include="..\..\plugins\Oadm.Plugins.LiveView\Oadm.Plugins.LiveView.csproj" Aliases="liveview" />
+    <ProjectReference Include="..\..\plugins\Oadm.Plugins.WebView\Oadm.Plugins.WebView.csproj" />
     <!-- It compiles in sources of the Network, DHCP server and VAPIX Commander plugins: used only through the alias. -->
     <ProjectReference Include="..\..\plugins\Oadm.Plugins.Provisioning\Oadm.Plugins.Provisioning.csproj" Aliases="provisioning" />
     <!-- The optional plugins' tools: their schemas are checked without starting them (no model, no graphics card). -->

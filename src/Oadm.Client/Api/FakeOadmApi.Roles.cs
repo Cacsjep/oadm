@@ -223,6 +223,7 @@ public sealed partial class FakeOadmApi
         P("oadm.system-report:download", "Download system reports", "Download the system reports of the selected devices as one ZIP file for Axis support.", "System report", op: true, icon: "report"),
         P("oadm.web-view:show", "Show the page", "See the Web View page and what it shows.", "Web View", icon: "globe"),
         P("oadm.web-view:open", "Open devices", "Open the web interface of devices in tabs, logged in with the stored login.", "Web View", full: true, icon: "globe"),
+        P("oadm.web-view:paths", "Save paths", "Save and remove paths in the page list.", "Web View", op: true, icon: "globe"),
     ];
 
     private static PermissionInfo P(string key, string name, string description, string group, bool op = false, bool viewer = false, bool full = false, string icon = "") => new()

@@ -22,6 +22,11 @@ device. Go through many cameras one after another without typing a password once
    page you chose, so you can check the same app on camera after camera.
 4. Above the page: close all tabs, reload, and go back to the previous page of the tab.
 
+## Save a path
+
+Choose **Custom**, enter the path and click **Save**. The path now stands at the bottom of the list, below the line, for
+everyone who uses the Web View. Remove it with the X next to it. You can save up to 20 paths.
+
 The list groups the devices by tag, like **Group by** > **Tag** on the Devices page. A device with several tags is listed under
 each of them. The icon turns amber or red when a device needs attention; point at it for the reason. Search finds
 address, model, MAC address, host name and tags.
@@ -33,6 +38,8 @@ address, model, MAC address, host name and tags.
 - Opening a device's web interface is written to the audit log.
 - A user needs the Web View permissions **Show the page** and **Open devices** on the
   [Permissions page](../../admin/users/#permissions-page). Both are off for the built-in Operator role by default.
+- Saving and removing paths needs the permission **Save paths**; the Operator role has it by default.
+- A user limited to a device group sees and saves the paths of that group only.
 - Devices that need a login, have no password yet or have a changed certificate show the reason instead of the page.
   Fix them on the Devices page first (**Log in**, **Set password**).
 
