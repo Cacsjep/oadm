@@ -129,7 +129,8 @@ used again.
     Certificate changed. Nothing was changed." (any other status or HTTP), "The device presents the trusted certificate
     again.", "The device presented no certificate.", "Unreachable - ...", the removed device.
   - `TrustNewCertificates(devices {device_id, fingerprint})` (same permission): per device only with status Certificate
-    changed, `DeviceAddressService.UpdateTlsAsync` pinned to the **confirmed** fingerprint: the serial must be the
+    changed, `DeviceAddressService.UpdateTlsAsync` pinned to the **confirmed** fingerprint (a device in factory default
+    refuses the login: its answer without one must carry the serial and systemready say `needsetup=yes`): the serial must be the
     record's (stored credentials), then the pin and the certificate details are stored, the cached client dropped and a
     full refresh queued; the record keeps its id, tags and history. Another certificate by then: "The device now presents
     another certificate than shown. Nothing was changed."; another serial: "Another device answers at this address.".

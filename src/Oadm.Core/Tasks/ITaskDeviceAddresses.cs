@@ -24,6 +24,10 @@ public interface ITaskDeviceAddresses
     /// </summary>
     Task UpdateTlsAsync(Guid deviceId, string scheme, string? expectedFingerprintSha256, CancellationToken ct) =>
         throw new NotSupportedException("The device connection cannot be changed here.");
+
+    /// <summary>What the device answers without a login, with any certificate; null = no answer or another device. Changes nothing.</summary>
+    Task<Sdk.Plugins.AnonymousDeviceAnswer?> ReadAnonymousAsync(Guid deviceId, CancellationToken ct) =>
+        Task.FromResult<Sdk.Plugins.AnonymousDeviceAnswer?>(null);
 }
 
 /// <summary>Outcome of a device address change.</summary>

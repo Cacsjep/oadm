@@ -186,6 +186,17 @@ public sealed partial class VapixClientFactory : IVapixClientFactory, IDisposabl
     }
 
     /// <summary>
+    /// A new, uncached client for the device without a login that accepts any certificate, only to see who answers there
+    /// (a device back from a factory default). Never give it a login. The caller disposes it.
+    /// </summary>
+    public VapixClient ConnectAnonymous(Device device, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _connector.Connect(DeviceConnections.For(device, timeout: timeout) with { PinnedCertificateFingerprint = null });
+    }
+
+    /// <summary>
     /// A new, uncached client for the device (stored address, scheme and pinned certificate) with credentials that are
     /// not stored yet, e.g. to check a login the technician typed before it replaces the stored one. The caller disposes it.
     /// </summary>

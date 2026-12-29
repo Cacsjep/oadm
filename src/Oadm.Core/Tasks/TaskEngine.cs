@@ -1175,6 +1175,7 @@ public sealed partial class TaskEngine : ITaskRunner, IAsyncDisposable
                     AxisDeveloperMode = axisDeveloperMode,
                     ResultFiles = _options.ResultFiles,
                     OwnerId = task.Caller?.UserId,
+                    AnonymousReader = _addresses is { } addresses ? addresses.ReadAnonymousAsync : null,
                 };
                 steps = context.Steps;
                 task.AttachSteps(steps);
