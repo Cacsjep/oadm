@@ -228,6 +228,12 @@ public partial class DevicesView : UserControl
     {
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.GroupByTag == true)
         {
+            if (DeviceGrid.SelectedItems.Count < LargeSelection)
+            {
+                DropOwnSelection();
+                return;
+            }
+
             ReplaceItemsSource(onlyLargeSelection: true);
         }
     }
@@ -243,15 +249,37 @@ public partial class DevicesView : UserControl
         if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Reset
             || _viewModel is not { GroupByTag: false } vm
             || !ReferenceEquals(DeviceGrid.ItemsSource, vm.FilteredDevices)
-            || DeviceGrid.SelectedItems.Count < LargeSelection
             || TopLevel.GetTopLevel(this) is not WindowBase { IsVisible: true })
         {
+            return;
+        }
+
+        if (DeviceGrid.SelectedItems.Count < LargeSelection)
+        {
+            DropOwnSelection();
             return;
         }
 
         // The grid's rows are still the old ones here (its view keeps its own copy until its handler runs).
         var selection = TakeSelectionOff(exact: true);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => selection.PutBack(GridRows), Avalonia.Threading.DispatcherPriority.Send);
+    }
+
+    /// <summary>
+    /// The grid selects a row by itself when its rows are replaced and none of the selected ones is left (a search, a
+    /// filter): right after it took the new rows, everything the user did not select comes off again. Otherwise an action or
+    /// Export would take a device nobody chose.
+    /// </summary>
+    private void DropOwnSelection()
+    {
+        var chosen = DeviceGrid.SelectedItems.Cast<object>().ToHashSet();
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var row in DeviceGrid.SelectedItems.Cast<object>().Where(r => !chosen.Contains(r)).ToList())
+            {
+                DeviceGrid.SelectedItems.Remove(row);
+            }
+        }, Avalonia.Threading.DispatcherPriority.Send);
     }
 
     /// <summary>

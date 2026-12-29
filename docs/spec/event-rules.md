@@ -131,8 +131,8 @@ that takes part, with the read's fields; Camera problem per camera; Any camera p
   is filled before the field checks and the send (`RunCommandAction.FillEventValues`; passwords never). Event type
   descriptions list their values one per line ("Values:" then "• {name}"), shown in the info icon of the rule dialog.
 - **Client**: rail page **Event rules** (only with "See event rules" and all devices: `MainWindowViewModel.SyncEventRulesItem`
-  hides it, with the event log, for users with a device group; key `HostPages.EventRules`, icon `zap`, group Automation before the plugin pages of
-  that group; `EventRulesViewModel` + `EventRulesView`): **Rules** and **Recipients** ([recipients.md](recipients.md)) side by side with a splitter on top,
+  hides it, with the event log, for users with a device group; key `HostPages.EventRules`, icon `zap`, above the groups, below Compliance;
+  `EventRulesViewModel` + `EventRulesView`): **Rules** and **Recipients** ([recipients.md](recipients.md)) side by side with a splitter on top,
   the **Event log** card below with a splitter, like the Devices page and its tasks (no tabs). **Rules** (toolbar New rule first, Edit, Duplicate,
   Delete (red, confirmed); search on the right; grid On check box (with "Change event rules"), Name, When, Then, State chip (On ok, waiting accent, problem
   warning), Last run; double click edits; status "3 rules · 2 turned on · 1 active now"; live through

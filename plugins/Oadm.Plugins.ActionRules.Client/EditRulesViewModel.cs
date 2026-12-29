@@ -46,9 +46,11 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
         var known = rows ?? targets.Select(t => t.Device).DistinctBy(d => d.DeviceId).ToDictionary(d => d.DeviceId) as IReadOnlyDictionary<Guid, DeviceRulesRow>;
         // Rules that run while active need an event that is on or off.
         Event = new EventChoiceViewModel(events ?? [], _templateDevices.Count, statefulOnly: targets.All(t => t.Rule.StartEvent is null));
+        ShowCurrentEvent();
         Event.PropertyChanged += (_, _) => Revalidate();
         HasEvents = Event.Choices.Count > 0;
         Schedule = new SchedulePickerViewModel(_templateDevices, known, newSchedule);
+        Schedule.ShowCurrent(targets);
         Schedule.PropertyChanged += (_, _) => Revalidate();
         Recipient = new RecipientPickerViewModel(_templateDevices, known, enterSettings: false);
         Recipient.PropertyChanged += (_, _) => Revalidate();
@@ -85,6 +87,22 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
 
     private readonly IReadOnlyList<Guid> _templateDevices;
 
+    /// <summary>The event the rules have now: the one a change replaces (<see cref="RulePatchApply.ReplaceTrigger"/>).</summary>
+    private void ShowCurrentEvent()
+    {
+        var current = _targets
+            .Select(t => (t.Device, Filter: t.Rule.StartEvent ?? t.Rule.Conditions.FirstOrDefault(c => RuleText.ScheduleId(c) is null)))
+            .DistinctBy(t => t.Filter is null ? null : RuleText.Key(t.Filter), StringComparer.Ordinal).ToList();
+        if (current.Count > 1)
+        {
+            Event.ShowDifferent(current.Count);
+        }
+        else if (current is [{ Filter: { } filter } only])
+        {
+            Event.ShowCurrent(filter, RuleText.Describe(filter, only.Device.TopicNames, only.Device.ScheduleNames));
+        }
+    }
+
     /// <summary>The new event of the rules (replaces the start event, else the first condition that is not a schedule).</summary>
     public EventChoiceViewModel Event { get; }
 
@@ -104,6 +122,8 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
     private bool _tried;
 
     public string? EventError => _tried && ChangeEvent && Event.Event is null ? "Choose the event." : null;
+
+    public string? ScheduleError => _tried && ChangeSchedule && Schedule.Selected is null ? "Choose the schedule." : null;
 
     public string? RecipientError => _tried && ChangeRecipient && Recipient.Selected?.Name is null ? "Choose the recipient." : null;
 
@@ -189,6 +209,7 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
     public string? ApplyBlockedReason =>
         Validation.FirstError
         ?? (ChangeEvent && Event.Event is null ? "Choose the event." : null)
+        ?? (ChangeSchedule && Schedule.Selected is null ? "Choose the schedule." : null) // never written as Always
         ?? (ChangeRecipient && Recipient.Selected?.Name is null ? "Choose the recipient." : null)
         ?? Parameters.Select(p => p.Problem is { } problem ? p.Label + ": " + problem : null).FirstOrDefault(p => p is not null)
         ?? (IsEmpty && !IsCopy ? "Check at least one part to change." : null);
@@ -226,6 +247,7 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
     {
         _tried = true;
         OnPropertyChanged(nameof(EventError));
+        OnPropertyChanged(nameof(ScheduleError));
         OnPropertyChanged(nameof(RecipientError));
         Validation.ShowAll();
         foreach (var field in Parameters)
@@ -255,6 +277,7 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
     private void NotifyApply()
     {
         OnPropertyChanged(nameof(EventError));
+        OnPropertyChanged(nameof(ScheduleError));
         OnPropertyChanged(nameof(RecipientError));
         OnPropertyChanged(nameof(ApplyBlockedReason));
         OnPropertyChanged(nameof(CanApply));
@@ -292,6 +315,11 @@ public sealed partial class EditRulesViewModel : ValidatingViewModel
         Recipient.Build(EffectiveTemplate is { } kindOf
             ? _templateDevices.Select(d => _sets.TryGetValue(d, out var set) ? set.Action(kindOf)?.RecipientTemplate : null).FirstOrDefault(r => r is not null)
             : null);
+        if (!ChangeRecipient && EffectiveTemplate is not null && EffectiveTemplate == _sharedTemplate)
+        {
+            Recipient.ShowCurrent(_targets);
+        }
+
         OnPropertyChanged(nameof(HasRecipient));
         if (EffectiveTemplate is { } token)
         {

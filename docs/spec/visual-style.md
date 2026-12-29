@@ -44,10 +44,12 @@ tests render light with `OADM_TEST_APPEARANCE=Light` (client tests).
   page: the plugin context drops every `DevicesChanged` subscription and the view's DataContext is disposed when it is
   `IDisposable`; the main window unsubscribes from the shell view model when it closes (a new main window per login) (`MainWindowViewModel.PluginWindowRequested` /
   `ClosePluginWindowsRequested`; tests `PluginWindowTests`). Entries top: Devices, **Compliance** (built in, right below Devices, no group; while the role may see
-  compliance), **Scheduled tasks** (the page of the always-on plugin `oadm.schedules`, no group; decision 2026-11-25),
-  **Sites** (built in, below Scheduled tasks; while the role may see sites), then one per Core plugin
-  page, grouped by `ICorePlugin.Group` (`CorePluginGroup`, in this order: Servers (NTP, DHCP), Automation (the built-in
-  Event rules first, then VAPIX Commander, Device triggers, Action Rule Editor), Security (PKI, Hardening scan), Monitoring
+  compliance), **Event rules** (built in; while the role may see event rules), **PKI** and **Scheduled tasks** (the pages of
+  the always-on plugins `oadm.pki` and `oadm.schedules`), **Sites** (built in; while the role may see sites). These have no
+  group (`MainWindowViewModel.TopOrder`, decision 2026-12-29): what is above the first group header is always on, what is
+  under a header is a plugin that can be turned off. Then one per Core plugin
+  page, grouped by `ICorePlugin.Group` (`CorePluginGroup`, in this order: Servers (NTP, DHCP), Automation (VAPIX
+  Commander, Device triggers, Action Rule Editor), Security (Hardening scan, VPN Fleet), Monitoring
   (Live View, Dashboards, Metadata Monitor, I/O Monitor, Image Health Dashboard, Load test), Vision (Text recognition, Vision Center;
   `CorePluginGroups.RailOrder`), Reporting (System report, no page), Maintenance (Snapshot report, Edge Recording
   Export, Edge storage; decision 2026-11-28), Integrations, Utilities (Web View), Extensions (default,
@@ -260,13 +262,17 @@ Every shared control (Coding Rules: "reuse UI components") and what it is for.
   left of the search opens "Visible columns" with a check box per column; the user drags headers to reorder. The layout
   keeps visibility, order and widths per user through the page's own store (the device grid: the client settings; a
   plugin page: `Get/SetLocalSetting`); `GridColumnBinder` applies it to a `DataGrid` (columns matched by `Tag`, widths as
-  star weights) and captures reorder and resize; `VisibleKeys` gives an export the chosen columns in their order.
+  star weights) and captures reorder and resize. Columns can always be resized: while they do not fit the grid at their
+  minimum widths they have pixel widths and the grid scrolls sideways (Avalonia refuses to resize star columns that do not
+  fit), once they fit they fill the grid again; the first layout in a small window takes the saved widths; `VisibleKeys` gives an export the chosen columns in their order.
 - `FilterButton`, `FilterBar`, `FilterSet`, `FilterKind`: the filters of a list as chips (decision 2026-11-27, License Plate
   Center's log): the command button **Filter** (filter icon) in the toolbar lists the kinds; a chosen kind becomes a chip
   (`Border.chatChip` with class `filterChip`: the text, which opens the kind's editor in a flyout, and an x "Remove
   filter") in the toolbar row right after Filter (decision 2026-12-12; they wrap when the row is full), with **Clear
   filters** last; they show only while a filter is set. The page gives
   each kind's editor a DataTemplate. A chip whose editor closes without a value goes; a filter set elsewhere gets its chip.
+  `ValueFilterPanel` (`src/Oadm.Client/Controls`, the DataTemplate of `ValueFilter`) is the editor of a kind whose values
+  can be many: check boxes with counts, virtualized, a search from 10 values on (the Devices page).
   `CheckChoicePanel` is the editor of a kind with check boxes (the DataTemplate of `ui:CheckChoiceList`: License Plate
   Center's Result and Tags, Development Center's product filters).
 - `TagChipRow`, `TagChips`, `TagColorPicker`, `TagColors`: tags look the same everywhere. `TagChipRow` lays out tags on one

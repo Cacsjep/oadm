@@ -216,7 +216,7 @@ devices that get an address. Per-OS setup and the manual test plan: plugin `READ
 
 ## PKI (core plugin)
 
-`plugins/Oadm.Plugins.Pki` (+ `.Client`), id `oadm.pki`, rail page **PKI** (group Security, icon `shield`), always on.
+`plugins/Oadm.Plugins.Pki` (+ `.Client`), id `oadm.pki`, rail page **PKI** (above the groups, below Event rules, icon `shield`), always on.
 The package (one server and one client assembly, one `plugin.json`) also holds the core plugins **EST server**
 (`oadm.est`, `Est/`) and **802.1X server** (`oadm.radius`, `Radius/`), whose pages are tabs of the PKI page
 (`ICorePluginPage.TabOf`). The two servers are off by default and free like the rest. Spec: `docs/spec/pki.md`.

@@ -266,17 +266,8 @@ public sealed partial class ActionRulesPlugin
     }
 
     /// <summary>The filter's values with the state "active" of an event that is on or off.</summary>
-    private static IReadOnlyList<NameValue> WithState(NewFilter filter, Dictionary<string, DeviceEvent> known)
-    {
-        if (!known.TryGetValue(RuleText.Topic(filter.Topic), out var e) || !e.Stateful || e.StateItem is not { } state || filter.Values.Any(v => v.Name == state))
-        {
-            return filter.Values;
-        }
-
-        var listed = e.Data.Concat(e.Sources).FirstOrDefault(i => i.Name == state)?.Values.Select(v => v.Value).ToList() ?? [];
-        var active = listed.Contains("1") || !listed.Contains("true", StringComparer.OrdinalIgnoreCase) ? "1" : listed.First(v => v.Equals("true", StringComparison.OrdinalIgnoreCase));
-        return [.. filter.Values, new NameValue(state, active)];
-    }
+    private static IReadOnlyList<NameValue> WithState(NewFilter filter, Dictionary<string, DeviceEvent> known) =>
+        known.TryGetValue(RuleText.Topic(filter.Topic), out var e) ? RuleText.WithState(filter.Values, e) : filter.Values;
 
     /// <summary>Missing lists of a request read as empty ones.</summary>
     private static NewRule Normalize(NewRule rule) => rule with

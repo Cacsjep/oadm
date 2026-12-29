@@ -96,7 +96,7 @@ public static class HostPages
     /// <summary>Plugins page: turn plugins on or off (administrators only; for an operator opening it does nothing).</summary>
     public const string Plugins = "plugins";
 
-    /// <summary>Event rules (rail page in the Automation group).</summary>
+    /// <summary>Event rules (rail page above the plugin groups).</summary>
     public const string EventRules = "eventRules";
 
     /// <summary>Compliance (rail page below Devices): the compliance checks and the devices that fail them.</summary>

@@ -109,7 +109,13 @@ public sealed class BuilderPageTests(Xunit.Abstractions.ITestOutputHelper output
             [new EventItem("port", "Port", [new EventValue("20", null)])], [new EventItem("active", null, [])]), 1);
         var form = new EditRulesViewModel([new RuleMember(row, rule)], new Dictionary<Guid, TemplateSet> { [device] = set }, null, [input], new Dictionary<Guid, DeviceRulesRow> { [device] = row });
 
+        // What the rule has now shows before anything is checked.
+        Assert.Equal(VirtualInputTopic, form.Event.Event!.Event.Topic);
+        Assert.Equal("20", Assert.Single(form.Event.Filters).Selected.Value);
+        Assert.Equal("Always", form.Schedule.Selected!.Text);
+        Assert.Equal("VMS", form.Recipient.Selected!.Name);
         form.ChangeEvent = true;
+        form.Event.SelectedChoice = null;
         Assert.Equal("Choose the event.", form.ApplyBlockedReason);
         form.Event.SelectedChoice = form.Event.Choices.Single(c => !c.IsHeader);
         form.ChangeSchedule = true;
@@ -123,6 +129,73 @@ public sealed class BuilderPageTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal(("com.axis.schedules.oadm.night", "Night shift", "VMS"), (patch.ScheduleId, patch.NewSchedule!.Name, patch.RecipientName));
         form.Schedule.Selected = form.Schedule.Choices[0];
         Assert.Equal(string.Empty, form.Patch().ScheduleId); // Always
+    }
+
+    private const string TcpOnce = "com.axis.action.fixed.notification.tcp";
+
+    /// <summary>The edit form of rules with these triggers on one device with recipients VMS (.10) and Backup (.11).</summary>
+    private static EditRulesViewModel EditForm(params (EventFilter? Start, EventFilter[] Conditions, string Host)[] rules)
+    {
+        var set = TemplateSet.From([new ActionTemplate(TcpOnce, "com.axis.recipient.tcp", ["message"])], [new RecipientTemplate("com.axis.recipient.tcp", ["host"])]);
+        var device = Guid.NewGuid();
+        var row = new DeviceRulesRow(device, "10.0.0.1", null, null, RowStates.Ok, null, true, [], set.Id,
+            new Dictionary<string, string> { [VirtualInputTopic] = "Virtual input" }, new Dictionary<string, string> { ["user.1"] = "Made on the camera" }, DateTimeOffset.UtcNow)
+        {
+            Recipients =
+            [
+                new RecipientView("1", "Backup", "com.axis.recipient.tcp", [new("host", "192.0.2.11")], [], "v"),
+                new RecipientView("2", "VMS", "com.axis.recipient.tcp", [new("host", "192.0.2.10")], [], "v"),
+            ],
+            Schedules = [new ScheduleView("com.axis.schedules.office_hours", "Office Hours", "x", true, 0, "v"), new ScheduleView("user.1", "Made on the camera", "x", false, 0, "v")],
+        };
+        var input = new OfferedEvent(new DeviceEvent(VirtualInputTopic, "Device › Input ports › Virtual input", true, "active",
+            [new EventItem("port", "Port", [new EventValue("20", null), new EventValue("21", null)])], [new EventItem("active", null, [])]), 1);
+        var targets = rules.Select((r, i) => new RuleMember(row, new RuleView("r" + i, "Door", true, r.Start, r.Conditions, null, TcpOnce, [new("host", r.Host), new("message", "m")], [], "v"))).ToList();
+        return new EditRulesViewModel(targets, new Dictionary<Guid, TemplateSet> { [device] = set }, null, [input], new Dictionary<Guid, DeviceRulesRow> { [device] = row });
+    }
+
+    private static EventFilter Input(string port, string active) => RuleText.Filter(VirtualInputTopic, [new("port", port), new("active", active)]);
+
+    [Fact]
+    public void The_edit_form_shows_the_event_schedule_and_recipient_the_rules_have()
+    {
+        var form = EditForm((null, [PageTests.Schedule, Input("21", "1")], "192.0.2.10"), (null, [Input("21", "1"), PageTests.Schedule], "192.0.2.10"));
+
+        Assert.Equal(VirtualInputTopic, form.Event.Event!.Event.Topic);
+        Assert.Equal("21", Assert.Single(form.Event.Filters).Selected.Value);
+        Assert.Equal("Office Hours", form.Schedule.Selected!.Text);
+        Assert.Equal("VMS", form.Recipient.Selected!.Name); // not the first of the list
+        Assert.False(form.CanApply); // showing them changes nothing
+    }
+
+    [Fact]
+    public void What_the_edit_form_cannot_choose_shows_as_text_and_a_change_needs_a_choice()
+    {
+        // "Off" instead of "on", a schedule made on the camera, a server no recipient has.
+        var form = EditForm((Input("20", "0"), [RuleText.ScheduleCondition("user.1")], "192.0.2.99"));
+
+        Assert.Null(form.Event.SelectedChoice);
+        Assert.Equal("Virtual input (port 20, active 0)", form.Event.Placeholder);
+        Assert.Null(form.Schedule.Selected);
+        Assert.Equal("Made on the camera", form.Schedule.Placeholder);
+        Assert.Null(form.Recipient.Selected);
+
+        form.ChangeSchedule = true;
+        Assert.Equal("Choose the schedule.", form.ApplyBlockedReason); // never written as Always
+        form.Schedule.Selected = form.Schedule.Choices[0];
+        Assert.True(form.CanApply, form.ApplyBlockedReason);
+        form.ChangeEvent = true;
+        Assert.Equal("Choose the event.", form.ApplyBlockedReason);
+    }
+
+    [Fact]
+    public void Rules_with_different_events_and_schedules_say_how_many()
+    {
+        var form = EditForm((Input("20", "1"), [], "192.0.2.10"), (Input("21", "1"), [PageTests.Schedule], "192.0.2.11"));
+
+        Assert.Equal((null, "2 different events"), (form.Event.SelectedChoice, form.Event.Placeholder));
+        Assert.Equal((null, "2 different schedules"), (form.Schedule.Selected, form.Schedule.Placeholder));
+        Assert.Null(form.Recipient.Selected);
     }
 
     [Fact]
@@ -225,6 +298,9 @@ public sealed class BuilderPageTests(Xunit.Abstractions.ITestOutputHelper output
             };
             edit.Event.SelectedChoice = edit.Event.Choices.Single(c => !c.IsHeader);
             Capture(new EditRulesWindow { DataContext = edit, Height = 1000 }, "action-rules-edit-form.png");
+
+            Capture(new EditRulesWindow { DataContext = EditForm((Input("20", "1"), [PageTests.Schedule], "192.0.2.10")) }, "action-rules-edit-current.png");
+            Capture(new EditRulesWindow { DataContext = EditForm((Input("20", "0"), [RuleText.ScheduleCondition("user.1")], "192.0.2.99")) }, "action-rules-edit-text.png");
 
             var recipient = RecipientFormViewModel.ForNew([device], new Dictionary<Guid, TemplateSet> { [device] = set });
             recipient.SelectedKind = recipient.Kinds.Single(k => k.Token == "com.axis.recipient.ftp");

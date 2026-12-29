@@ -44,15 +44,22 @@ Layout, top to bottom:
    plugin actions that declare `ShowInToolbar`, then System report (plugin) | plugin entries) in
    `ui:ToolbarOverflowPanel`: entries that do not fit (narrow window, live view open) move into a **More** menu (icon
    `more`, right of the toolbar). Right-aligned: the AXIS OS release notes link (icon only, toolbar controls with the
-   class `trailing` go here), **Group by tag** icon button (icon `groupBy`, class `active` while on), **Show each
+   class `trailing` go here), **Filter** icon button (`ui:FilterButton`, class `active` while a filter is set, see "Filter"
+   below), **Group by tag** icon button (icon `groupBy`, class `active` while on), **Show each
    compliance check** icon button (icon `squareActivity`, class `active` while on, only while the Compliance column is
    on), Columns icon button (tooltip "Choose columns") and search box (host parts); everything fits on one line at a
    1800 px window width with the rail expanded and the live view closed. One main **Add** button (`IsPrimary`: class
    `main`, flat like every toolbar button) with a menu Discovery, Network range, Add manually, Import from file, Import
    from ADM instead of five buttons ([add-devices.md](add-devices.md)); every toolbar entry is a button with text (only
-   Columns, Group by tag, Show each compliance check and the release notes link are icons). The empty Devices page shows
+   Columns, Filter, Group by tag, Show each compliance check and the release notes link are icons). The empty Devices page shows
    a primary **Add devices** button with the same menu.
-3. Status line: "N devices, M selected". A user with a device group sees only the devices of the group; a device that
+   **Filter** (decision 2026-12-29; `Devices/DeviceFilters`): Status, Model, Device type (`DeviceKind`), AXIS OS (major
+   version), SoC, Architecture, Tag and, while the server has sites, Site. The menu adds a chip in the status line's row and
+   opens its editor (`ValueFilterPanel`): the values of the devices the search and the other filters show, with counts,
+   counted when it opens; "Unknown", "No tag" and "No site" last. Values of one filter are alternatives, different filters
+   and the search must all match. A changed device enters or leaves the list at once (`DevicesViewModel.FollowFilters`, only
+   the changed ids). Export without a selection writes the devices shown. Never kept: a new start shows every device.
+3. Status line: "N devices, M selected", with a filter "N of T devices, M selected". A user with a device group sees only the devices of the group; a device that
    leaves or enters it leaves or enters the grid ([device-scope.md](device-scope.md)).
 4. Device grid (virtualized): sortable, column chooser, column order and width persisted per
    client, horizontal scroll, multi-select, right-click context menu: the core actions (Open web

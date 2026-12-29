@@ -153,9 +153,11 @@ public sealed class HeadlessSmokeTests
             Assert.False(panel.IsOpen);
             await PumpUntilAsync(() => true);
 
-            // The built-in pages without a group: Devices, Compliance, then Sites (decision 2026-10-20: not in a group).
-            Assert.Equal(["devices", "compliance", "sites"], vm.NavItems.Take(3).Select(n => n.Key).ToArray());
-            Assert.All(vm.NavItems.Take(3), n => Assert.Null(n.GroupTitle));
+            // What is always on has no group (decision 2026-12-29); PKI and Scheduled tasks need their built plugins.
+            string[] top = [.. vm.NavItems.TakeWhile(n => n.GroupTitle is null).Select(n => n.Key)];
+            string[] order = ["devices", "compliance", "eventRules", "plugin:oadm.pki", "plugin:oadm.schedules", "sites"];
+            Assert.Equal(order.Where(top.Contains), top);
+            Assert.All(new[] { "devices", "compliance", "eventRules", "sites" }, key => Assert.Contains(key, top));
 
             // Fake mode is the administrator: every host page is in the bottom group of the rail.
             Assert.Equal(["plugins", "users", "credentials", "logs", "ai", "settings", "about"], vm.BottomNavItems.Select(n => n.Key).ToArray());

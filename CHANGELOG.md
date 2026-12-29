@@ -5,6 +5,22 @@ Notable changes to OADM, newest first. Format: [Keep a Changelog](https://keepac
 version and date, and the release workflow copies it into the GitHub release (the client's new version notice shows it).
 Each entry is one short line in plain words (what the user gets, not how); no nested lists, no bold, no code.
 
+## [Unreleased]
+
+### Added
+
+- Devices: filter the list by status, model, device type, AXIS OS version, SoC, architecture, tag or site.
+
+### Changed
+
+- Event rules and PKI are at the top of the navigation, apart from the plugins that can be turned off.
+
+### Fixed
+
+- Devices: columns can always be resized, also in a small window.
+- Action Rule Editor: Edit shows the event, schedule and recipient the rules have now.
+- Devices: a search that hides the selected devices no longer selects another one.
+
 ## [5.5.2] - 2026-12-13
 
 ### Added
