@@ -240,6 +240,62 @@ public sealed class DiscoverySitesTests
         Assert.True(events[^1].Finished);
     }
 
+    [Fact]
+    public async Task ACheckThatFailsAtABusySiteRunsAgain()
+    {
+        var (sites, a, _) = TwoSites();
+        a.Announced.Add(new SiteBrowseResult("ACCC8E0000A1", "Cam A - ACCC8E0000A1", [IPAddress.Parse("192.168.0.20")], 80, "axis-accc8e0000a1.local"));
+        var probe = new RoutedProbe { Busy = SiteException.For(a.Id, a.Name, SiteProblem.Busy), BusyTimes = 1 }
+            .Add(DeviceRoute.ViaSite(a.Id), "192.168.0.20", "ACCC8E0000A1");
+        await using var service = new DiscoveryService(new FakeMdnsBrowser(), new RangeScanner(probe), probe, sites: sites);
+
+        var session = service.StartZeroConf(duration: TimeSpan.FromSeconds(30));
+        await WaitAsync(service, session.Id, devices => devices.Count == 1 && devices[0].Model is not null);
+
+        Assert.Equal(DiscoveredDeviceStatus.CredentialsRequired, Assert.Single(service.GetDevices(session.Id)).Status);
+        Assert.Equal(2, probe.Probed.Count);
+    }
+
+    [Fact]
+    public async Task ADeviceOfASiteThatStaysBusyIsUnreachableWithTheReason()
+    {
+        var (sites, a, _) = TwoSites();
+        a.Announced.Add(new SiteBrowseResult("ACCC8E0000A1", "Cam A - ACCC8E0000A1", [IPAddress.Parse("192.168.0.20")], 80, "axis-accc8e0000a1.local"));
+        var probe = new RoutedProbe { Busy = SiteException.For(a.Id, a.Name, SiteProblem.Busy), BusyTimes = int.MaxValue };
+        await using var service = new DiscoveryService(new FakeMdnsBrowser(), new RangeScanner(probe), probe, sites: sites);
+
+        var session = service.StartZeroConf(duration: TimeSpan.FromSeconds(30));
+        await WaitAsync(service, session.Id, devices => devices.Count == 1 && devices[0].Status == DiscoveredDeviceStatus.Unreachable);
+
+        Assert.Equal("Site Building A is busy.", Assert.Single(service.GetDevices(session.Id)).Problem);
+        Assert.Equal(1 + DiscoveryService.SiteProbeRetries.Count, probe.Probed.Count);
+    }
+
+    [Fact]
+    public async Task ZeroConfChecks64DevicesAtATime()
+    {
+        var (sites, a, b) = TwoSites();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var probe = new RoutedProbe { Gate = gate.Task };
+        foreach (var (site, digit) in new[] { (a, "A"), (b, "B") })
+        {
+            for (var i = 1; i <= 50; i++)
+            {
+                var serial = $"ACCC8E{digit}{i:D5}";
+                site.Announced.Add(new SiteBrowseResult(serial, "Cam - " + serial, [IPAddress.Parse($"192.168.0.{i}")], 80, "axis.local"));
+                probe.Add(DeviceRoute.ViaSite(site.Id), $"192.168.0.{i}", serial);
+            }
+        }
+
+        await using var service = new DiscoveryService(new FakeMdnsBrowser(), new RangeScanner(probe), probe, sites: sites);
+        var session = service.StartZeroConf(duration: TimeSpan.FromSeconds(30));
+        await WaitAsync(service, session.Id, devices => devices.Count == 100 && probe.Probed.Count >= 64);
+        await Oadm.Sdk.Testing.Eventually.StaysTrueAsync(() => probe.Probed.Count == 64, "64 checks run", TimeSpan.FromMilliseconds(50));
+
+        gate.SetResult();
+        await WaitAsync(service, session.Id, devices => devices.All(d => d.Model is not null));
+    }
+
     private static (FakeSiteTransport Sites, FakeSiteTransport.FakeSite A, FakeSiteTransport.FakeSite B) TwoSites()
     {
         var sites = new FakeSiteTransport();
@@ -269,7 +325,20 @@ public sealed class DiscoverySitesTests
     {
         private readonly ConcurrentDictionary<(DeviceRoute, string), DeviceProbeResult> _devices = new();
 
+        private int _busyLeft;
+
         public ConcurrentBag<(DeviceRoute Route, string Address)> Probed { get; } = [];
+
+        /// <summary>Thrown by the first <see cref="BusyTimes"/> probes.</summary>
+        public SiteException? Busy { get; init; }
+
+        public int BusyTimes
+        {
+            init => _busyLeft = value;
+        }
+
+        /// <summary>Every probe waits for it.</summary>
+        public Task Gate { get; init; } = Task.CompletedTask;
 
         public RoutedProbe Add(DeviceRoute route, string address, string serial, string model = "P3265-V")
         {
@@ -285,6 +354,12 @@ public sealed class DiscoverySitesTests
         {
             Probed.Add((route, address.ToString()));
             await Task.Yield();
+            await Gate.WaitAsync(cancellationToken);
+            if (Busy is not null && Interlocked.Decrement(ref _busyLeft) >= 0)
+            {
+                throw Busy;
+            }
+
             return _devices.TryGetValue((route, address.ToString()), out var result) ? result : null;
         }
     }

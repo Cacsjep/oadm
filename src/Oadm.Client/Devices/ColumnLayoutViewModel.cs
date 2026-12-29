@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 
 using Oadm.Client.Infrastructure;
+using Oadm.Client.Tags;
 using Oadm.Sdk.Client.Controls;
 using Oadm.Sdk.Devices;
 
@@ -78,15 +79,15 @@ public sealed class ColumnLayoutViewModel
     /// <summary>The shared layout (the binder and the chooser take it).</summary>
     public GridColumnLayout Layout => _layout;
 
-    /// <summary>Group mode of the device grid (a group per tag), persisted with the layout.</summary>
-    public bool GroupByTag
+    /// <summary>What the device grid makes groups of, persisted with the layout.</summary>
+    public DeviceGrouping Grouping
     {
-        get => _settings.Current.GroupDevicesByTag;
+        get => _settings.Current.DeviceGrouping ?? (_settings.Current.GroupDevicesByTag ? DeviceGrouping.Tag : DeviceGrouping.None);
         set
         {
-            if (_settings.Current.GroupDevicesByTag != value)
+            if (Grouping != value)
             {
-                _settings.Current.GroupDevicesByTag = value;
+                _settings.Current.DeviceGrouping = value;
                 _settings.Save();
             }
         }

@@ -82,7 +82,7 @@ public sealed partial class DiscoveryAuthenticator : IDisposable
     public const string TooManyChosenText = "Choose at most 4 credentials.";
 
     /// <summary>Devices logged in to at the same time.</summary>
-    public const int Parallelism = 32;
+    public const int Parallelism = 64;
 
     /// <summary>Credential id of credentials the technician typed (RetryAuth) and did not save.</summary>
     public const string EnteredCredentialId = "entered";
@@ -161,7 +161,7 @@ public sealed partial class DiscoveryAuthenticator : IDisposable
                 : device.Status switch
                 {
                     DiscoveredDeviceStatus.PasswordNotSet => new DeviceAuthResult(DeviceAuthState.PasswordNotSet),
-                    DiscoveredDeviceStatus.Unreachable => new DeviceAuthResult(DeviceAuthState.Unreachable, Detail: NoAxisAnswerText),
+                    DiscoveredDeviceStatus.Unreachable => new DeviceAuthResult(DeviceAuthState.Unreachable, Detail: device.Problem ?? NoAxisAnswerText),
                     _ => DeviceAuthResult.Pending,
                 };
             // Rejected credentials stay counted for the serial (lockout protection survives a new address).

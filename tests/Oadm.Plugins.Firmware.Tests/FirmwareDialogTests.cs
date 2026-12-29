@@ -94,7 +94,20 @@ internal sealed class FakeFileSource(long size = 87 * 1024 * 1024) : FileSource
 {
     public string? Picked { get; set; }
 
-    public Task<IReadOnlyList<string>> PickAsync() => Task.FromResult<IReadOnlyList<string>>(Picked is null ? [] : [Picked]);
+    /// <summary>Several files picked at once (instead of <see cref="Picked"/>).</summary>
+    public IReadOnlyList<string>? PickedFiles { get; set; }
+
+    /// <summary>The files of the folder the user picks; null: cancelled.</summary>
+    public IReadOnlyList<string>? Folder { get; set; }
+
+    public Exception? FolderError { get; set; }
+
+    public Task<IReadOnlyList<string>> PickAsync() => Task.FromResult(PickedFiles ?? (Picked is null ? [] : [Picked]));
+
+    public Task<string?> PickFolderAsync() => Task.FromResult(Folder is null && FolderError is null ? null : "C:\\fw");
+
+    public Task<IReadOnlyList<string>> ListFolderAsync(string folder, CancellationToken ct) =>
+        FolderError is { } error ? Task.FromException<IReadOnlyList<string>>(error) : Task.FromResult(Folder!);
 
     public Task<long> GetSizeAsync(string path, CancellationToken ct)
     {
@@ -119,6 +132,113 @@ public sealed class FirmwareDialogViewModelTests
 
     private static DialogViewModel Create(FakeDialogContext? ctx = null, FakeFileSource? files = null) =>
         new(ctx ?? new FakeDialogContext(), Devices, files ?? new FakeFileSource());
+
+    private static List<string?> ChosenNames(DialogViewModel vm) => [.. vm.Devices.Select(d => d.ChosenFile?.Image.FileName)];
+
+    [Fact]
+    public async Task Choose_files_sets_each_file_on_the_devices_of_its_model()
+    {
+        var files = new FakeFileSource { PickedFiles = ["C:\\fw\\P3265-V_12_11_77.bin", "C:\\fw\\Q6135-LE_12_11_77.bin"] };
+        using var vm = Create(files: files);
+
+        await vm.ChooseFilesCommand.ExecuteAsync(null);
+        Assert.Equal(["P3265-V_12_11_77.bin", "P3265-V_12_11_77.bin", "Q6135-LE_12_11_77.bin", "P3265-V_12_11_77.bin"], ChosenNames(vm));
+
+        // "Choose file" of one device with several files picked: none is dropped.
+        using var other = Create(files: files);
+        await other.ChooseFileForAsync(other.Devices[0]);
+        Assert.Equal(ChosenNames(vm), ChosenNames(other));
+    }
+
+    [Fact]
+    public async Task Choose_folder_keeps_each_device_on_its_major_version_else_takes_the_newest()
+    {
+        using var vm = Create(files: new FakeFileSource
+        {
+            Folder =
+            [
+                "C:\\fw\\P3265-V_12_9_1.bin", "C:\\fw\\new\\P3265-V_12_21_5.bin", // 12.21 is newer than 12.9
+                "C:\\fw\\P3265-V_11_11_169.bin", "C:\\fw\\P3265-V_11_8_61.bin", "C:\\fw\\P3265-V_13_0_88.bin",
+                "C:\\fw\\Q6135-LE_10_12_300.bin", "C:\\fw\\Q6135-LE_12_11_77.bin", // none for its 11: the newest
+                "C:\\fw\\M3086-V_12_11_77.bin", // no such device
+                "C:\\fw\\backup.bin", // no product in its name: it would go to every device
+            ],
+        });
+
+        await vm.ChooseFolderCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.FileError);
+        Assert.False(vm.IsBusy);
+        Assert.Equal(["P3265-V_11_11_169.bin", "P3265-V_12_21_5.bin", "Q6135-LE_12_11_77.bin", "P3265-V_12_21_5.bin"], ChosenNames(vm));
+
+        // Two files for one product: the payload names the devices of each, the server never has to guess.
+        Assert.True(vm.CanStart());
+        await vm.StartCommand.ExecuteAsync(null);
+        var payload = ClientPayload.Parse(vm.Result!);
+        Assert.Equal([vm.Devices[0].Device.Id], payload.Files!.Single(f => f.FileName == "P3265-V_11_11_169.bin").Devices);
+        Assert.Equal([vm.Devices[1].Device.Id, vm.Devices[3].Device.Id], payload.Files!.Single(f => f.FileName == "P3265-V_12_21_5.bin").Devices);
+    }
+
+    [Fact]
+    public async Task A_folder_never_chooses_a_beta_a_file_it_cannot_read_or_a_major_version_for_an_unknown_one()
+    {
+        var files = new FakeFileSource
+        {
+            Folder =
+            [
+                "C:\\fw\\P3265-V_12_12_10_beta.bin", "C:\\fw\\missing\\P3265-V_12_12_9.bin", "C:\\fw\\P3265-V_12_11_77_signed.bin",
+                "C:\\fw\\P3265-V_11_11_169.bin",
+            ],
+        };
+        Device[] devices = [new("10.0.0.48", "P3265-V", "12.6.94"), new("10.0.0.49", "P3265-V", null!)];
+        using var vm = new DialogViewModel(new FakeDialogContext(), devices, files);
+
+        await vm.ChooseFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal(["P3265-V_12_11_77_signed.bin", null], ChosenNames(vm));
+    }
+
+    [Fact]
+    public async Task Of_several_files_one_that_does_not_tell_its_model_goes_to_no_device()
+    {
+        var files = new FakeFileSource { PickedFiles = ["C:\\fw\\P3265-V_12_11_77.bin", "C:\\fw\\C1410_Mk_II_11_11_238.bin"] };
+        using var vm = Create(files: files);
+
+        await vm.ChooseFilesCommand.ExecuteAsync(null);
+        Assert.Null(vm.Devices[2].ChosenFile);
+        Assert.StartsWith("C1410_Mk_II_11_11_238.bin does not tell its model.", vm.FileError, StringComparison.Ordinal);
+        Assert.False(vm.CanStart());
+
+        // One file at the device settles it.
+        files.PickedFiles = ["C:\\fw\\P3265-V_12_11_77.bin"];
+        await vm.ChooseFileForAsync(vm.Devices[0]);
+        Assert.Null(vm.FileError);
+        Assert.True(vm.CanStart());
+    }
+
+    [Fact]
+    public async Task A_folder_without_a_usable_file_says_so_and_keeps_the_choices()
+    {
+        var files = new FakeFileSource();
+        using var vm = Create(files: files);
+        await vm.SelectFileAsync("C:\\fw\\P3265-V_12_11_77.bin", CancellationToken.None);
+        var before = ChosenNames(vm);
+
+        await vm.ChooseFolderCommand.ExecuteAsync(null); // cancelled
+        Assert.Null(vm.FileError);
+
+        files.Folder = ["C:\\fw\\M3086-V_12_11_77.bin", "C:\\fw\\backup.bin"];
+        await vm.ChooseFolderCommand.ExecuteAsync(null);
+        Assert.Equal(DialogViewModel.NothingInFolderText, vm.Error);
+        Assert.Equal(before, ChosenNames(vm));
+        Assert.True(vm.CanStart()); // what was chosen before still starts
+
+        files.FolderError = new IOException("The network path was not found.");
+        await vm.ChooseFolderCommand.ExecuteAsync(null);
+        Assert.Equal("The folder could not be read: The network path was not found.", vm.Error);
+        Assert.Equal(before, ChosenNames(vm));
+        Assert.False(vm.IsBusy);
+    }
 
     [Fact]
     public void Starts_without_file_and_cannot_start()
@@ -332,6 +452,7 @@ public sealed class FirmwareDialogViewModelTests
         Assert.Equal("Two files are for P3265-V. Choose one file per model.", vm.FileError);
         Assert.False(vm.CanStart());
         Assert.Equal(vm.FileError, vm.StartBlockedReason);
+        Assert.All(vm.Devices, d => Assert.Null(d.ChosenFile)); // neither: another choice never starts one of them by chance
     }
 
     [Fact]

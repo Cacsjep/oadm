@@ -1,10 +1,14 @@
 using System.ComponentModel;
 
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+
+using NSubstitute;
 
 using Oadm.Client.Api;
 using Oadm.Client.Controls;
@@ -72,8 +76,43 @@ public sealed class DeviceTagsHeadlessTests
             Assert.Equal(sorted.Order(StringComparer.CurrentCulture).ToList(), sorted);
             tags.ClearSort();
 
+            // Right click on a header: "Hide column", the chooser brings it back; without a selection no empty menu elsewhere.
+            var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().Single(h => Equals(h.Content, "Status"));
+            Avalonia.Point at = Avalonia.VisualExtensions.TranslatePoint(header, new Avalonia.Point(20, header.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(grid.ContextMenu!.IsOpen);
+            Capture(window, outDir, "client-hide-column.png");
+            MenuItem hide = window.GetVisualDescendants().OfType<MenuItem>().Single(); // headless: the menu is in the window's overlay
+            Assert.Equal("Hide column", hide.Header);
+            hide.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(grid.Columns.Single(c => c.Tag as string == "status").IsVisible);
+            Assert.False(vm.Columns.Find("status")!.IsVisible);
+            vm.Columns.Find("status")!.IsVisible = true;
+            Assert.True(grid.Columns.Single(c => c.Tag as string == "status").IsVisible);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            grid.SelectedItems.Clear();
+            Assert.Empty(vm.ContextMenuEntries);
+            grid.RaiseEvent(new ContextRequestedEventArgs());
+            Assert.False(grid.ContextMenu.IsOpen);
+
+            // Del in the list asks like Remove; in the search box it only edits the text.
+            fixture.Dialogs.ConfirmAsync(default!, default!, default!).ReturnsForAnyArgs(false);
+            fixture.Dialogs.ClearReceivedCalls();
+            grid.SelectedIndex = 0;
+            TextBox search = window.GetVisualDescendants().OfType<TextBox>().First(b => b.IsEffectivelyVisible);
+            Assert.True(search.Focus());
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            _ = fixture.Dialogs.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default!);
+            Assert.True(grid.Focus());
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            _ = fixture.Dialogs.Received(1).ConfirmAsync("Remove devices", Arg.Any<string>(), "Remove");
+            grid.SelectedItems.Clear();
+
             // Group mode: a header per tag, a device under every one of its tags, "No tag" last.
-            vm.GroupByTag = true;
+            vm.Grouping = DeviceGrouping.Tag;
             await TestSupport.WaitUntilAsync(() =>
             {
                 Dispatcher.UIThread.RunJobs();
@@ -87,9 +126,9 @@ public sealed class DeviceTagsHeadlessTests
             Assert.Equal("Building A · 5 devices", headers[0]);
             Assert.Equal(["Building A", "Building C", "Outdoor", "PTZ", "No tag"], vm.TagGrouping.Groups.Select(g => g.Name));
             Assert.Equal(vm.TagGrouping.Rows.Count, vm.TagGrouping.Groups.Count + vm.FilteredDevices.Sum(d => Math.Max(1, d.Tags.Count)));
-            Button toggle = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "GroupByTagButton");
-            Assert.Contains("active", toggle.Classes);
-            Assert.Equal("Group by tag", ToolTip.GetTip(toggle));
+            GroupByButton groupBy = window.GetVisualDescendants().OfType<GroupByButton>().Single();
+            Assert.Contains("active", groupBy.Classes);
+            Assert.Equal("Group by", ToolTip.GetTip(groupBy));
 
             // Select all: every device once.
             grid.SelectAll();
@@ -99,7 +138,25 @@ public sealed class DeviceTagsHeadlessTests
             Dispatcher.UIThread.RunJobs();
             Capture(window, outDir, "client-tags-group-mode.png");
 
-            vm.GroupByTag = false;
+            // The menu: the shown choice has the check mark, Site only with sites, another choice regroups the grid.
+            groupBy.Flyout!.ShowAt(groupBy);
+            Dispatcher.UIThread.RunJobs();
+            MenuItem[] choices = [.. groupBy.Menu.Items.OfType<MenuItem>()];
+            Assert.Equal(["No groups", "Tag", "Site", "Model"], choices.Select(c => (string)c.Header!));
+            Assert.Equal("Tag", choices.Single(c => c.IsChecked).Header);
+            Assert.Equal((false, DevicesViewModel.NoSitesText), (choices[2].IsEnabled, ToolTip.GetTip(choices[2])));
+            fixture.Store.Sites.SetFromDevices(true);
+            Assert.Equal((true, null), (choices[2].IsEnabled, ToolTip.GetTip(choices[2])));
+            Capture(window, outDir, "client-group-by-menu.png");
+            choices[3].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            groupBy.Flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(DeviceGrouping.Model, vm.Grouping);
+            Assert.False(grid.Columns.Single(c => c.Tag as string == "model").IsVisible);
+            Assert.True(tags.IsVisible);
+            Capture(window, outDir, "client-group-by-model.png");
+
+            vm.Grouping = DeviceGrouping.None;
             Dispatcher.UIThread.RunJobs();
             Assert.Same(vm.FilteredDevices, grid.ItemsSource);
             window.Close();

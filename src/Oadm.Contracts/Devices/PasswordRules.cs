@@ -6,11 +6,26 @@ namespace Oadm.Contracts.Devices;
 /// characters, "complex": at least 12 with upper- and lower-case letters, a digit and a special
 /// character). The device checks again when the password is set.
 /// </summary>
+#if OADM_LINKED_PASSWORD_RULES
+internal static class PasswordRules // compiled into a plugin too (the source is linked: plugins never reference Contracts)
+#else
 public static class PasswordRules
+#endif
 {
     public const int MaxLength = 64;
     public const int LengthPolicyMinimum = 15;
     public const int ComplexPolicyMinimum = 12;
+
+    /// <summary>
+    /// AXIS OS 13 takes a new or changed password only when it meets one of its two profiles: at least
+    /// <see cref="LengthPolicyMinimum"/> characters, or at least <see cref="ComplexPolicyMinimum"/> characters with a capital
+    /// letter, a small letter, a number and a special character. True when it meets neither.
+    /// </summary>
+    public static bool IsTooWeakForAxisOs13(string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+        return password.Length < LengthPolicyMinimum && !(password.Length >= ComplexPolicyMinimum && HasEveryKind(password));
+    }
 
     /// <summary>The hint shown next to the password fields.</summary>
     public static string Hint(string? policy) => Normalize(policy) switch
@@ -46,8 +61,7 @@ public static class PasswordRules
                 return $"This device needs at least {LengthPolicyMinimum} characters.";
             case "complex" when password.Length < ComplexPolicyMinimum:
                 return $"This device needs at least {ComplexPolicyMinimum} characters.";
-            case "complex" when !(password.Any(char.IsAsciiLetterUpper) && password.Any(char.IsAsciiLetterLower)
-                && password.Any(char.IsAsciiDigit) && password.Any(c => !char.IsAsciiLetterOrDigit(c))):
+            case "complex" when !HasEveryKind(password):
                 return "This device needs upper and lower case, a digit and a symbol.";
         }
 
@@ -109,6 +123,10 @@ public static class PasswordRules
 
         return distinct.Select(p => PasswordError(password, p)).FirstOrDefault(e => e is not null);
     }
+
+    private static bool HasEveryKind(string password) =>
+        password.Any(char.IsAsciiLetterUpper) && password.Any(char.IsAsciiLetterLower)
+        && password.Any(char.IsAsciiDigit) && password.Any(c => !char.IsAsciiLetterOrDigit(c));
 
     private static string Normalize(string? policy) => (policy ?? "").Trim().ToLowerInvariant();
 }

@@ -33,7 +33,7 @@ namespace Oadm.Server.AddDevices;
 /// fingerprint from the probe, sets the initial root password on factory-default devices when one
 /// is given (per device from <c>initial_credential_ids</c> (an entry of the credential list, read on the server, Administrator
 /// only), else <c>initial_passwords</c>, else <c>initial_root_password</c>; over HTTPS
-/// when the device offers it), stores credentials (initial password as root, else explicit request
+/// when the device offers it), stores credentials (the initial password for root or the user of the chosen credential, else explicit request
 /// credentials, else the credential that worked in the session's login), verifies them with one
 /// authenticated call (wrong credentials still add the device, status CredentialsRequired) and
 /// finally queues the first full refresh. Adding devices is not a task and never shows up in the
@@ -58,7 +58,7 @@ public sealed partial class AddDevicesGrpcService(
     CredentialListStore? credentialList = null) : Proto.AddDevicesService.AddDevicesServiceBase
 {
     /// <summary>Devices handled at the same time during Prepare and Commit.</summary>
-    public const int Parallelism = 8;
+    public const int Parallelism = 64;
 
     public override async Task<Proto.AddPlan> Prepare(Proto.PrepareRequest request, ServerCallContext context)
     {
@@ -166,7 +166,7 @@ public sealed partial class AddDevicesGrpcService(
         }
 
         // First passwords from the credential list: read here once per entry, never sent to the client.
-        var fromList = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fromList = new Dictionary<string, (string UserName, string Password)>(StringComparer.Ordinal);
         foreach (var (discoveredId, credentialId) in request.InitialCredentialIds.Where(p => p.Value.Length > 0))
         {
             if (request.InitialPasswords.TryGetValue(discoveredId, out var typed) && typed.Length > 0)
@@ -199,6 +199,27 @@ public sealed partial class AddDevicesGrpcService(
             throw new RpcException(new Status(StatusCode.ResourceExhausted, DeviceLimits.TooManyDevicesText));
         }
 
+        // A first user other than root: every such camera in factory default must report an AXIS OS that takes it, checked
+        // before anything is stored or written, so a refusal leaves all of them untouched.
+        var probes = new ConcurrentDictionary<string, VapixProbeResult?>(StringComparer.Ordinal);
+        var otherUsers = selected.Where(f => request.InitialCredentialIds.TryGetValue(f.DiscoveredId, out var listed)
+            && listed.Length > 0 && !string.Equals(fromList[listed].UserName, DeviceFirstUser.Root, StringComparison.Ordinal)).ToList();
+        var needsRoot = false;
+        await Parallel.ForEachAsync(otherUsers, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct }, async (found, token) =>
+        {
+            var probed = await adder.TryProbeAsync(found, token).ConfigureAwait(false);
+            probes[found.DiscoveredId] = probed;
+            if (DeviceAdder.IsFactoryDefault(found, probed)
+                && !DeviceFirstUser.IsAllowedOn(fromList[request.InitialCredentialIds[found.DiscoveredId]].UserName, probed?.FirmwareVersion))
+            {
+                needsRoot = true;
+            }
+        }).ConfigureAwait(false);
+        if (needsRoot)
+        {
+            throw GrpcGuard.FailedPrecondition(DeviceFirstUser.NeedsRoot);
+        }
+
         var serverSettings = await settings.GetServerSettingsAsync(ct).ConfigureAwait(false);
         var serverName = serverSettings.ServerName;
         var useHostName = request.UseHostName; // the add page's "Use DNS names instead of IP addresses"
@@ -208,13 +229,16 @@ public sealed partial class AddDevicesGrpcService(
         await Parallel.ForEachAsync(selected, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct }, async (found, token) =>
         {
             var deviceCredentials = PickCredentials(request.Credentials, found.DiscoveredId) ?? MatchedCredentials(request.SessionId, found);
-            var devicePassword = request.InitialCredentialIds.TryGetValue(found.DiscoveredId, out var listed) && listed.Length > 0 ? fromList[listed]
+            // An entry of the credential list brings its own user; a typed password is root's.
+            var listedLogin = request.InitialCredentialIds.TryGetValue(found.DiscoveredId, out var listed) && listed.Length > 0 ? fromList[listed] : ((string UserName, string Password)?)null;
+            var devicePassword = listedLogin is { } login ? login.Password
                 : request.InitialPasswords.TryGetValue(found.DiscoveredId, out var own) && own.Length > 0 ? own
                 : initialPassword;
             var credentialsToStore = deviceCredentials is null ? null : new DeviceCredentials(deviceCredentials.UserName, deviceCredentials.Password);
             try
             {
-                var result = await adder.AddAsync(found, useHostName, devicePassword, credentialsToStore, serverName, reach.AddedBy, token).ConfigureAwait(false);
+                var result = await adder.AddAsync(found, useHostName, devicePassword, credentialsToStore, serverName, reach.AddedBy, token,
+                    probes.GetValueOrDefault(found.DiscoveredId), listedLogin?.UserName).ConfigureAwait(false);
                 if (result is { } one)
                 {
                     added[found.DiscoveredId] = one;

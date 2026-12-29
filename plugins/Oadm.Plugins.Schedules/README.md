@@ -17,6 +17,7 @@ step per action. Rail page Scheduled tasks (with the built-in entries, above Sit
 | `Engine/Rollout.cs` | Stage sizes, the estimate, the When warning, durations |
 | `Engine/ScheduleChecks.cs` | The wizard's check (the same on save), the device choice in one pass |
 | `Engine/ActionCatalog.cs` | The actions (Provisioning's nodes), their rights and starting estimates |
+| `Engine/SnapshotsNode.cs` | The action Save snapshots: reads the pictures, writes and deletes the files |
 | `Engine/RunNodeHost.cs` | The `INodeHost` of the actions during a run |
 | `Engine/ScheduleStore.cs` | Schedules (setting `schedules`), runs and failed devices (records `runs`, `failures`) |
 | `Engine/ScheduleTaskPlugin.cs` | The task `oadm.schedules.run` (hidden, a page task) |
@@ -27,7 +28,7 @@ step per action. Rail page Scheduled tasks (with the built-in entries, above Sit
 
 The actions are Provisioning's nodes, compiled into this assembly as linked sources (see the csproj): Upgrade AXIS OS
 online and from a file, Configuration, Restart (`Provisioning/Nodes/RestartNode.cs`, a node Provisioning never offers),
-Certificate, 802.1X, VAPIX commands. Only the kinds of `ActionKinds.All`; `ActionCatalog` is the registry. `NetworkNode.cs`
+Certificate, 802.1X, VAPIX commands, and Save snapshots (`Engine/SnapshotsNode.cs`, its own). Only the kinds of `ActionKinds.All`; `ActionCatalog` is the registry. `NetworkNode.cs`
 is linked only because `INodeHost` names its pool; it is never offered (`RunNodeHost` refuses an address and a first
 password). The VAPIX Commander library is copied into the plugin folder like Provisioning's. Files of actions live in a
 `NodeVault` (Provisioning's) in the plugin's data folder; files no schedule and no running run names go after a day.
@@ -37,6 +38,15 @@ through the owner's task runner (`ICallContext.Tasks` of `IUserCalls.ForUserAsyn
 applies. The right of each action (`ActionCatalog.RightOf`): firmware "upgrade", Configure devices "configure",
 `task:oadm.restart`, `task:oadm.pki.https-enable`, EST "enroll", `task:oadm.pki.dot1x-enable`, VAPIX Commander "rollout";
 plus the plugin's "manage". A save checks them against the saving user, every run against the owner (fail closed).
+
+## Save snapshots
+
+Rules in the spec ("Save snapshots"). The node reads `GetVideoSourcesAsync`, takes `SensorViews.FirstViewAreas`, and asks
+`image.cgi?camera=N&resolution=WxH` with `StreamResponse` (the 32 MB limit is checked while the answer is read) and its own
+60 s timeout. `ScheduleEngine.RunAsync` deletes the pictures of the run before after the owner check and before the first
+stage (`SnapshotsNode.DeletePictures`). The folder checks are `ScheduleChecks.Inputs.FolderProblem`
+(`PluginFolder.CheckAsync`) and run for administrators only, so a viewer's look at a schedule touches no disk. The
+Administrator rule is `ActionCatalog.NeedsAdministrator` with `ICallContext.IsAdministrator`.
 
 ## A run
 
@@ -79,7 +89,7 @@ plus the plugin's "manage". A save checks them against the saving user, every ru
 
 ## Estimate
 
-Waves of the parallel limit (16, the server setting's default; the SDK does not tell the setting) per stage times the
+Waves of the parallel limit (32, the server setting's default; the SDK does not tell the setting) per stage times the
 time per device: the average device task of the schedule's last ended run, else the sum of the starting estimates
 (`ActionCatalog.StartingEstimate`). Longer than the shortest time between two starts: the When warning.
 
@@ -112,4 +122,5 @@ see a schedule naming it; any other id answers like a file that is gone.
 `tests/Oadm.Plugins.Schedules.Tests/Server`: `EngineHarness` and `GateRunner` (a task runner that runs the device tasks
 through the engine with a limit and holds actions on gates), a fake clock in UTC. Times, stages, runs, owner, parallel
 limit, window end, Missed and Skipped, the event, the plugin's rights and groups, the canary, the tools, and one Perf test
-with 100,000 devices.
+with 100,000 devices. `SnapshotsTests.cs`: the node with a fake camera, the folder refusals, the Administrator rule, what a
+run deletes.

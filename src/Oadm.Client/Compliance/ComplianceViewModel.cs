@@ -93,7 +93,7 @@ public sealed partial class ComplianceCardViewModel(ComplianceCheckSummary check
 
 /// <summary>
 /// The rail page Compliance (key <see cref="HostPages.Compliance"/>): a count card per check, the tabs Problems | Warnings | All
-/// (All first), the devices with one column per check, grouped by tag on request, columns the user can turn off and the
+/// (All first), the devices with one column per check, grouped by tag, site or model on request, columns the user can turn off and the
 /// result text next to each icon (on by default). Roles: "See compliance" reads and checks again, "Change compliance
 /// checks" creates, changes and deletes checks. Every list is O(n) over the devices; changes arrive in batches.
 /// </summary>
@@ -124,7 +124,9 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
         _session = session;
         _store = devices.Compliance;
         ShowText = settings.Current.ComplianceShowText;
-        GroupByTag = settings.Current.ComplianceGroupByTag;
+        HasSites = devices.Sites.HasSites;
+        devices.Sites.PropertyChanged += OnSitesChanged;
+        Grouping = settings.Current.ComplianceGrouping ?? (settings.Current.ComplianceGroupByTag ? DeviceGrouping.Tag : DeviceGrouping.None);
         _store.ChecksChanged += OnChecksChanged;
         _store.ResultsChanged += OnResultsChanged;
         _devices.Changed += OnDevicesChanged;
@@ -150,7 +152,7 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
     /// <summary>The devices the tab, the card and the search show.</summary>
     public RangeObservableCollection<DeviceRowViewModel> Rows { get; } = [];
 
-    /// <summary>Group by tag: the (device x tag) rows of <see cref="Rows"/>.</summary>
+    /// <summary>Group mode: the (device x group) rows of <see cref="Rows"/>.</summary>
     public DeviceTagGrouping TagGrouping { get; } = new();
 
     /// <summary>The grid's selection (device rows or tag group rows; Check now and Export take it).</summary>
@@ -198,8 +200,19 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
     /// <summary>The result text next to each icon of the check columns. Persisted per client.</summary>
     [ObservableProperty] public partial bool ShowText { get; set; }
 
-    /// <summary>A group per tag (a device under each of its tags). Persisted per client.</summary>
-    [ObservableProperty] public partial bool GroupByTag { get; set; }
+    /// <summary>"Group by": a group per tag (a device under each of its tags), site or model. Persisted per client.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownGrouping))]
+    public partial DeviceGrouping Grouping { get; set; }
+
+    /// <summary>The server has sites: "Group by" offers Site.</summary>
+    [ObservableProperty] public partial bool HasSites { get; private set; }
+
+    /// <summary>What the grid is grouped by now: <see cref="Grouping"/>, but nothing for "Site" while there are no sites.</summary>
+    public DeviceGrouping ShownGrouping => DeviceGroupings.Shown(Grouping, HasSites);
+
+    /// <summary>Group mode: the grid shows <see cref="TagGrouping"/>.</summary>
+    public bool IsGrouped => ShownGrouping != DeviceGrouping.None;
 
     /// <summary>"12 devices".</summary>
     [ObservableProperty] public partial string StatusText { get; private set; } = string.Empty;
@@ -278,6 +291,7 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
         _store.ChecksChanged -= OnChecksChanged;
         _store.ResultsChanged -= OnResultsChanged;
         _devices.Changed -= OnDevicesChanged;
+        _devices.Sites.PropertyChanged -= OnSitesChanged;
         if (_session is not null)
         {
             _session.PermissionsChanged -= OnPermissionsChanged;
@@ -298,21 +312,35 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
         ColumnsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    partial void OnGroupByTagChanged(bool value)
+    partial void OnGroupingChanged(DeviceGrouping value)
     {
-        _settings.Current.ComplianceGroupByTag = value;
+        _settings.Current.ComplianceGrouping = value;
         _settings.Save();
-        if (value)
+        RebuildGroups();
+    }
+
+    partial void OnHasSitesChanged(bool value)
+    {
+        if (Grouping == DeviceGrouping.Site)
         {
+            RebuildGroups();
+            OnPropertyChanged(nameof(ShownGrouping));
+        }
+    }
+
+    private void OnSitesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => HasSites = _devices.Sites.HasSites;
+
+    private void RebuildGroups()
+    {
+        if (IsGrouped)
+        {
+            TagGrouping.Grouping = ShownGrouping;
             TagGrouping.Rebuild(Rows);
         }
     }
 
     [RelayCommand]
     private void ToggleShowText() => ShowText = !ShowText;
-
-    [RelayCommand]
-    private void ToggleGroupByTag() => GroupByTag = !GroupByTag;
 
     [RelayCommand]
     private void ShowProblems() => SelectTab(ComplianceTab.Problems);
@@ -613,7 +641,7 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
     {
         if (e.IsReset || e.DeviceIds.Count > 0)
         {
-            _devicesChanged = true; // tags may have changed: the groups are built again
+            _devicesChanged = true; // tags, site or model may have changed: the groups are built again
             QueueRefilter();
         }
     }
@@ -683,7 +711,7 @@ public sealed partial class ComplianceViewModel : ObservableObject, IDisposable
             Rows.ReplaceAll(rows);
         }
 
-        if (GroupByTag && (rowsChanged || _devicesChanged))
+        if (IsGrouped && (rowsChanged || _devicesChanged))
         {
             TagGrouping.Rebuild(Rows);
         }

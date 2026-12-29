@@ -62,8 +62,8 @@ public interface ITaskPlugin : IPlugin
 
     /// <summary>
     /// How many tasks of this plugin may run at the same time (one task = one device); further tasks
-    /// wait in Queued. Can only lower the server setting Tasks.MaxParallelPerPlugin (default 16): the
-    /// engine uses the smaller of the two. Null: the server setting. Firmware upgrades use 4.
+    /// wait in Queued. Can only lower the server setting Tasks.MaxParallelPerPlugin (default 32): the
+    /// engine uses the smaller of the two. Null: the server setting.
     /// </summary>
     int? MaxParallelDevices => null;
 
@@ -876,7 +876,7 @@ public static class TaskPluginNames
 public static class SdkInfo
 {
     /// <summary>The SDK version; a plugin whose <c>minSdkVersion</c> is newer is not loaded.</summary>
-    public const string Version = "0.19.0";
+    public const string Version = "0.20.0";
 
     /// <summary>
     /// The first SDK with the call context (<see cref="ICallContext"/>, OADM 4.5). Users with a device group may call only

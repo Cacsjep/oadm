@@ -60,14 +60,24 @@ public sealed partial class TasksViewModel : ObservableObject
             DeleteAllCommand.NotifyCanExecuteChanged();
             OnPropertyChanged(nameof(IsEmpty));
         };
+        SelectedTasks.CollectionChanged += (_, _) =>
+        {
+            NotifySelectionCommands();
+            UpdateActions();
+        };
         store.Changed += (_, task) =>
         {
             OnPropertyChanged(nameof(ActiveCount));
             OnPropertyChanged(nameof(HasActive));
             OnPropertyChanged(nameof(ActiveCountText));
             DeleteAllCommand.NotifyCanExecuteChanged();
-            if (task is null || task == SelectedTask)
+            if (SelectedTasks.Count > 0 && (task is null || SelectedTasks.Contains(task)))
             {
+                if (SelectedTasks.Any(t => store.Find(t.Id) != t))
+                {
+                    SelectedTasks.ReplaceAll([.. SelectedTasks.Where(t => store.Find(t.Id) == t)]); // deleted ones are gone
+                }
+
                 NotifySelectionCommands();
                 UpdateActions();
             }
@@ -83,16 +93,20 @@ public sealed partial class TasksViewModel : ObservableObject
     public bool HasActive => ActiveCount > 0;
     public string ActiveCountText => ActiveCount.ToString(CultureInfo.CurrentCulture);
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DetailsCommand), nameof(CancelCommand), nameof(DeleteCommand))]
-    public partial TaskRowViewModel? SelectedTask { get; set; }
+    /// <summary>The selected tasks (Shift, Ctrl, Ctrl+A), kept in sync with the grid.</summary>
+    public RangeObservableCollection<TaskRowViewModel> SelectedTasks { get; } = [];
 
-    partial void OnSelectedTaskChanged(TaskRowViewModel? value) => UpdateActions();
+    /// <summary>The one selected task; null while none or several are selected.</summary>
+    public TaskRowViewModel? SelectedTask
+    {
+        get => SelectedTasks.Count == 1 ? SelectedTasks[0] : null;
+        set => SelectedTasks.ReplaceAll(value is null ? [] : [value]);
+    }
 
     private Func<IReadOnlyList<ITaskAction>>? _actions;
     private IToolbarContext? _actionContext;
 
-    /// <summary>The commands of plugins on the selected task (Run again of Provisioning), in the pane's header.</summary>
+    /// <summary>The commands of plugins on the selected tasks (Run again of Provisioning), in the pane's header.</summary>
     public ObservableCollection<TaskActionItem> SelectedActions { get; } = [];
 
     /// <summary>Whether <see cref="SelectedActions"/> has any (the header shows them).</summary>
@@ -109,30 +123,30 @@ public sealed partial class TasksViewModel : ObservableObject
         UpdateActions();
     }
 
-    /// <summary>Reads which plugin commands fit the selected task again (the selection, its state, the role or the plugins changed).</summary>
+    /// <summary>Reads which plugin commands fit the selected tasks again (the selection, its state, the role or the plugins changed).</summary>
     public void UpdateActions()
     {
         var shown = new List<TaskActionItem>();
-        if (SelectedTask is { } row && _actions is { } actions && _actionContext is { } ctx)
+        if (SelectedTasks.Count > 0 && _actions is { } actions && _actionContext is { } ctx)
         {
-            var task = ToActionTask(row);
+            List<TaskActionTask> tasks = [.. SelectedTasks.Select(ToActionTask)];
             foreach (ITaskAction action in actions())
             {
-                bool applies;
+                List<TaskActionTask> applies;
                 try
                 {
-                    applies = action.AppliesTo(task);
+                    applies = [.. tasks.Where(action.AppliesTo)];
                 }
 #pragma warning disable CA1031 // A plugin that cannot answer shows no command; the tasks pane goes on.
                 catch (Exception)
 #pragma warning restore CA1031
                 {
-                    applies = false;
+                    applies = [];
                 }
 
-                if (applies)
+                if (applies.Count > 0)
                 {
-                    shown.Add(SelectedActions.FirstOrDefault(a => a.Action == action && a.Task == task) ?? new TaskActionItem(action, task, RunActionAsync));
+                    shown.Add(SelectedActions.FirstOrDefault(a => a.Action == action && a.Tasks.SequenceEqual(applies)) ?? new TaskActionItem(action, applies, RunActionAsync));
                 }
             }
         }
@@ -157,11 +171,11 @@ public sealed partial class TasksViewModel : ObservableObject
 
             try
             {
-                await item.Action.RunAsync(context, [item.Task], CancellationToken.None).ConfigureAwait(true);
+                await item.Action.RunAsync(context, item.Tasks, CancellationToken.None).ConfigureAwait(true);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                LogActionFailed(_logger, ex, item.Action.Id, item.Task.Name);
+                LogActionFailed(_logger, ex, item.Action.Id, TasksText(item.Tasks.Count, item.Tasks[0].Name));
                 await _dialogs.ShowMessageAsync(item.Action.Text, Oadm.Sdk.Client.ServerErrors.Message(ex)).ConfigureAwait(true);
             }
         }
@@ -219,11 +233,11 @@ public sealed partial class TasksViewModel : ObservableObject
     /// <summary>The role may delete the whole task list ("tasks.deleteAll").</summary>
     public bool MayDeleteAll => (_session?.Has(Oadm.Sdk.Plugins.HostPermissionKeys.TasksDeleteAll) ?? true) && (_session?.HasAllDevices ?? true);
 
-    private bool HasSelection => SelectedTask is not null;
-    private bool CanCancel => MayCancel && SelectedTask?.IsActive == true;
-    private bool CanDelete => MayDelete && SelectedTask is { IsActive: false };
+    private bool HasOneSelected => SelectedTasks.Count == 1;
+    private bool CanCancel => MayCancel && SelectedTasks.Any(t => t.IsActive);
+    private bool CanDelete => MayDelete && SelectedTasks.Any(t => !t.IsActive);
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    [RelayCommand(CanExecute = nameof(HasOneSelected))]
     private async Task DetailsAsync()
     {
         if (SelectedTask is { } task)
@@ -234,43 +248,73 @@ public sealed partial class TasksViewModel : ObservableObject
         }
     }
 
+    /// <summary>Cancels the selected tasks that are not over yet; several ask first.</summary>
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private async Task CancelAsync()
     {
-        if (SelectedTask is not { } task)
+        List<TaskRowViewModel> tasks = [.. SelectedTasks.Where(t => t.IsActive)];
+        if (tasks.Count > 1 && !await _dialogs.ConfirmAsync("Cancel tasks", $"Cancel {tasks.Count:N0} tasks?", "Cancel tasks").ConfigureAwait(true))
         {
             return;
         }
 
-        try
-        {
-            await _api.CancelTaskAsync(task.Id, CancellationToken.None).ConfigureAwait(true);
-        }
-        catch (Exception ex)
-        {
-            LogActionFailed(_logger, ex, "cancel", task.Name);
-            await _dialogs.ShowMessageAsync("Cancel task", "The task could not be cancelled: " + ex.Message).ConfigureAwait(true);
-        }
+        await ForEachAsync("cancel", "Cancelling", "cancelled", tasks, _api.CancelTaskAsync).ConfigureAwait(true);
     }
 
+    /// <summary>Deletes the selected tasks that are over; several ask first.</summary>
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private async Task DeleteAsync()
     {
-        if (SelectedTask is not { } task)
+        List<TaskRowViewModel> tasks = [.. SelectedTasks.Where(t => !t.IsActive)];
+        if (tasks.Count > 1 && !await _dialogs.ConfirmAsync("Delete tasks",
+            $"Delete {tasks.Count:N0} tasks from the history? This cannot be undone.", "Delete").ConfigureAwait(true))
         {
             return;
         }
 
-        try
+        await ForEachAsync("delete", "Deleting", "deleted", tasks, _api.DeleteTaskAsync).ConfigureAwait(true);
+    }
+
+    /// <summary>Server calls at a time for the selected tasks.</summary>
+    private const int ParallelCalls = 8;
+
+    /// <summary>One server call per task; a failure does not stop the others, all of them make one message at the end.</summary>
+    private async Task ForEachAsync(string verb, string doing, string done, List<TaskRowViewModel> tasks, Func<string, CancellationToken, Task> call)
+    {
+        var failures = new System.Collections.Concurrent.ConcurrentQueue<Exception>();
+        Task RunAsync() => Parallel.ForEachAsync(tasks, new ParallelOptions { MaxDegreeOfParallelism = ParallelCalls }, async (task, ct) =>
         {
-            await _api.DeleteTaskAsync(task.Id, CancellationToken.None).ConfigureAwait(true);
+            try
+            {
+                await call(task.Id, ct).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // Reported below, with the other tasks that failed.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogActionFailed(_logger, ex, verb, task.Name);
+                failures.Enqueue(ex);
+            }
+        });
+
+        if (tasks.Count > 1)
+        {
+            await Work.RunAsync($"{doing} {tasks.Count:N0} tasks", RunAsync).ConfigureAwait(true);
         }
-        catch (Exception ex)
+        else
         {
-            LogActionFailed(_logger, ex, "delete", task.Name);
-            await _dialogs.ShowMessageAsync("Delete task", "The task could not be deleted: " + ex.Message).ConfigureAwait(true);
+            await RunAsync().ConfigureAwait(true);
+        }
+
+        if (failures.TryPeek(out Exception? first))
+        {
+            string title = (verb == "cancel" ? "Cancel " : "Delete ") + (tasks.Count == 1 ? "task" : "tasks");
+            string what = tasks.Count == 1 ? "The task" : $"{failures.Count:N0} of {tasks.Count:N0} tasks";
+            await _dialogs.ShowMessageAsync(title, $"{what} could not be {done}: {first.Message}").ConfigureAwait(true);
         }
     }
+
+    private static string TasksText(int count, string first) => count == 1 ? first : $"{first} and {count - 1} more";
 
     private bool HasTasks => MayDeleteAll && Tasks.Count > 0;
 

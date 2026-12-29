@@ -37,6 +37,10 @@
     <Compile Include="..\Oadm.Plugins.Provisioning\Nodes\RestartNode.cs" Link="Provisioning\Nodes\RestartNode.cs" />
     <Compile Include="..\Oadm.Plugins.Provisioning\Nodes\NetworkNode.cs" Link="Provisioning\Nodes\NetworkNode.cs" />
     <Compile Include="..\Oadm.Plugins.Network\Model\Ipv4.cs" Link="Network\Ipv4.cs" />
+    <!-- Save snapshots: one view area per sensor, the picture request and the checks of the folder. -->
+    <Compile Include="..\Shared\SensorViews.cs" Link="Common\SensorViews.cs" />
+    <Compile Include="..\Shared\CameraPicture.cs" Link="Common\CameraPicture.cs" />
+    <Compile Include="..\Shared\PluginFolder.cs" Link="Common\PluginFolder.cs" />
   </ItemGroup>
 
   <!-- The VAPIX Commander library and its checks of the action VAPIX commands (as in Provisioning); the library files are

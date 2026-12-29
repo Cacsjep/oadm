@@ -160,8 +160,8 @@ var json = await response.Content.ReadAsStringAsync(ct); // JSON APIs answer err
 - **Large downloads** (server reports, logs, recordings). `request.Options.Set(VapixRequestOptions.StreamResponse, true)`
   returns the answer after its headers, unbuffered. Copy `response.Content.ReadAsStreamAsync(ct)` straight to a file (a
   core plugin: in `ctx.DataDirectory`), stop at your own size limit and bound the read with your own token: the timeout
-  covers the headers only. Dispose the response. Through a site such an answer holds one of the site's 2 large transfer
-  slots until it is disposed.
+  covers the headers only. Dispose the response. Through a site such an answer holds one of the site's large transfer
+  slots (as many as **Parallel tasks per plugin**) until it is disposed.
 - **Streams that run for hours** (an MJPEG stream of pictures). Also set `VapixRequestOptions.LiveStream` (SDK 0.10.0),
   so the stream holds no large transfer slot of a site: AXIS OS upgrades and exports need them. Limit your streams per
   site yourself; Text recognition allows 4.

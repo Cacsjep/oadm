@@ -132,7 +132,7 @@ public sealed class TaskEngineTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(null, null, 16)]
+    [InlineData(null, null, 32)]
     [InlineData(3, null, 3)]
     [InlineData(null, 2, 2)]
     [InlineData(5, 1, 1)]

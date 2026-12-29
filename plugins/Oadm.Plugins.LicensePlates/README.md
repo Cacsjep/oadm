@@ -45,8 +45,9 @@ The client part links the shape rules and the overlay painter of the vision plug
 
 Linked sources: `plugins/Shared/EventStream` (the event connection, shared with Device triggers), `ContextCall.cs`, the
 Applications client (`Oadm.Plugins.Acap/ApplicationApiClient.cs` and `Shared/`), the Logs page export's `LogTable.cs`
-(table, CSV, the user's clock) and `LogPdfFonts.cs` (Roboto, embedded from Snapshot report's files under the server's
-resource names), OADM's CSV writer and reader.
+(table, CSV, the user's clock), `plugins/Shared/Pdf` (the table PDFs' look and `LogPdfFonts.cs`: Roboto, embedded from
+Snapshot report's files under the server's resource names; shared with the Action Rule Editor), OADM's CSV writer and
+reader.
 
 Packages: `Microsoft.Data.Sqlite.Core` 10.0.13 and `PDFsharp-MigraDoc` 6.2.4. SQLite is compiled against only
 (`ExcludeAssets="runtime"`): the server ships the same version with EF Core, the plugin load context falls back to it and

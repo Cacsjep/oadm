@@ -175,10 +175,13 @@ public sealed class GridColumnLayout
 /// <see cref="DataGrid"/> (columns matched by their <c>Tag</c>; saved widths as star weights, so the grid keeps filling its
 /// width) and captures the user's reorder and resize. While the columns do not fit the grid at their minimum widths, they
 /// have pixel widths: the grid scrolls sideways and every column can still be resized (a <see cref="DataGrid"/> refuses
-/// every resize while star columns do not fit).
+/// every resize while star columns do not fit). A right click on a column's header offers <see cref="HideText"/>.
 /// </summary>
 public sealed class GridColumnBinder : IDisposable
 {
+    /// <summary>The entry of a column header's context menu.</summary>
+    public const string HideText = "Hide column";
+
     private readonly DataGrid _grid;
     private readonly GridColumnLayout _layout;
     private readonly Func<string, bool>? _hidden;
@@ -215,6 +218,7 @@ public sealed class GridColumnBinder : IDisposable
         binder.StartListening();
         grid.ColumnReordered += binder.OnColumnReordered;
         grid.AddHandler(InputElement.PointerReleasedEvent, binder.OnPointerReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        grid.AddHandler(InputElement.ContextRequestedEvent, binder.OnContextRequested, RoutingStrategies.Tunnel);
         grid.DetachedFromVisualTree += binder.OnDetached;
         grid.AttachedToVisualTree += binder.OnAttached;
         grid.LayoutUpdated += binder.OnLayoutUpdated;
@@ -247,6 +251,7 @@ public sealed class GridColumnBinder : IDisposable
         StopListening();
         _grid.ColumnReordered -= OnColumnReordered;
         _grid.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
+        _grid.RemoveHandler(InputElement.ContextRequestedEvent, OnContextRequested);
         _grid.DetachedFromVisualTree -= OnDetached;
         _grid.AttachedToVisualTree -= OnAttached;
         _grid.LayoutUpdated -= OnLayoutUpdated;
@@ -279,6 +284,30 @@ public sealed class GridColumnBinder : IDisposable
     private void OnColumnReordered(object? sender, DataGridColumnEventArgs e) => Capture();
 
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e) => Capture();
+
+    /// <summary>
+    /// A right click on a header: "Hide column" instead of the menu of the rows (nothing on a column that always shows);
+    /// the column chooser brings the column back.
+    /// </summary>
+    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is not { } header)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (header.Content is not { } title
+            || _grid.Columns.FirstOrDefault(c => c.IsVisible && Equals(c.Header, title)) is not { } column
+            || KeyOf(column) is not { } key || _layout.Find(key) is not { CanHide: true } option)
+        {
+            return;
+        }
+
+        var hide = new MenuItem { Header = HideText };
+        hide.Click += (_, _) => option.IsVisible = false;
+        new MenuFlyout { Items = { hide } }.ShowAt(header, showAtPointer: true);
+    }
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {

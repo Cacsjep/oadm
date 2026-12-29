@@ -9,6 +9,7 @@ using Oadm.Core.Auth;
 using Oadm.Core.Persistence;
 using Oadm.Core.Settings;
 using Oadm.Core.Sites;
+using Oadm.Core.Tasks;
 using Oadm.Sdk.Network;
 using Oadm.Sites.Transport;
 
@@ -58,9 +59,16 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         SiteOptions options,
         TimeProvider time,
         ILogger<SiteManager> logger,
-        IFirewallRules? firewall = null)
+        IFirewallRules? firewall = null,
+        TaskParallelismSetting? parallelism = null)
     {
         _firewall = firewall;
+        _parallelism = parallelism;
+        if (parallelism is not null)
+        {
+            parallelism.Changed += OnParallelismChanged;
+        }
+
         _db = db;
         _settings = settings;
         _identity = identity;
@@ -86,6 +94,29 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
     internal Func<string, CancellationToken, Task>? TestPoint { get; set; }
 
     private Task Point(string name, CancellationToken ct) => TestPoint?.Invoke(name, ct) ?? Task.CompletedTask;
+
+    private readonly TaskParallelismSetting? _parallelism; // null: the default
+
+    /// <summary>Large transfers of a site at once: the server setting Parallel tasks per plugin, read live.</summary>
+    private int LargeTransferLimit() => _parallelism?.Current ?? ServerSettings.DefaultMaxParallelTasksPerPlugin;
+
+    /// <summary>Large transfers at a site whose node is older than the feature: more slow ones would stall its link.</summary>
+    internal const int OlderNodeLargeTransfers = 2;
+
+    /// <summary>A raised limit starts the waiting transfers at once; a lowered one lets the running ones finish.</summary>
+    private void OnParallelismChanged(object? sender, EventArgs e)
+    {
+        SiteEntry[] entries;
+        lock (_lock)
+        {
+            entries = [.. _sites.Values];
+        }
+
+        foreach (var entry in entries)
+        {
+            entry.Large.Pump();
+        }
+    }
 
     private int _sessionsStarted;
     private int _liveSessions;
@@ -128,7 +159,7 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         {
             foreach (var row in rows)
             {
-                _sites[row.Id] = new SiteEntry(row, _options.MaxLargeTransfers)
+                _sites[row.Id] = new SiteEntry(row, LargeTransferLimit)
                 {
                     State = row.NotBound ? SiteState.Offline : SiteState.Starting,
                     StartingSince = now,
@@ -329,7 +360,7 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         return new Slot(this, entry);
     }
 
-    /// <summary>Large transfers waiting for a slot of the site now (tests: the third one waits).</summary>
+    /// <summary>Large transfers of the site that hold a slot now (tests).</summary>
     public int LargeTransfersRunning(Guid siteId)
     {
         lock (_lock)
@@ -1242,6 +1273,11 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         }
 
         await _stop.CancelAsync().ConfigureAwait(false);
+        if (_parallelism is not null)
+        {
+            _parallelism.Changed -= OnParallelismChanged;
+        }
+
         StopWatchingDevices();
         if (_tick is not null)
         {
@@ -1292,9 +1328,15 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
     }
 
     /// <summary>One bound site in memory (under the lock).</summary>
-    internal sealed class SiteEntry(Site row, int largeTransfers)
+    internal sealed class SiteEntry
     {
-        public Site Row { get; } = row;
+        public SiteEntry(Site row, Func<int> largeTransfers)
+        {
+            Row = row;
+            Large = new(() => Session?.HoldsManyTransfers == true ? largeTransfers() : Math.Min(OlderNodeLargeTransfers, largeTransfers()));
+        }
+
+        public Site Row { get; }
 
         public SiteState State { get; set; }
 
@@ -1329,7 +1371,8 @@ public sealed partial class SiteManager : ISiteTransport, ISiteStates, ISiteLarg
         /// <summary>Ports asked for with RequestPorts and not allowed yet (asked once each).</summary>
         public HashSet<int> Requested { get; } = [];
 
-        public SemaphoreSlim Large { get; } = new(largeTransfers, largeTransfers);
+        /// <summary>The site's large transfers (<see cref="EnterLargeTransferAsync"/>).</summary>
+        public LiveSlots Large { get; }
 
         public int LargeRunning;
 

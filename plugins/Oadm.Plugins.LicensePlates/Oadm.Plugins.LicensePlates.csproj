@@ -43,14 +43,17 @@
   <ItemGroup>
     <!-- The call without a user (the host itself, tests). -->
     <Compile Include="..\Shared\ContextCall.cs" Link="Common\ContextCall.cs" />
+    <!-- The checks of a server folder the plugin writes to, shared with Scheduled tasks. -->
+    <Compile Include="..\Shared\PluginFolder.cs" Link="Common\PluginFolder.cs" />
     <!-- The permanent event connection, shared with Device triggers. -->
     <Compile Include="..\Shared\EventStream\*.cs" LinkBase="Common\EventStream" />
     <!-- The application list of the Applications tasks: installed, version, running, license. -->
     <Compile Include="..\Oadm.Plugins.Acap\ApplicationApiClient.cs" Link="Acap\ApplicationApiClient.cs" />
     <Compile Include="..\Oadm.Plugins.Acap\Shared\*.cs" Link="Acap\%(Filename)%(Extension)" />
-    <!-- The Logs page export: its table, CSV, the user's clock and the PDF fonts; the CSV writer and reader of OADM. -->
+    <!-- The fonts and page look of OADM's table PDFs, shared with the Action Rule Editor. -->
+    <Compile Include="..\Shared\Pdf\*.cs" LinkBase="Common\Pdf" />
+    <!-- The Logs page export: its table, CSV and the user's clock; the CSV writer and reader of OADM. -->
     <Compile Include="..\..\src\Oadm.Server\Logging\Export\LogTable.cs" Link="Log\Export\LogTable.cs" />
-    <Compile Include="..\..\src\Oadm.Server\Logging\Export\LogPdfFonts.cs" Link="Log\Export\LogPdfFonts.cs" />
     <Compile Include="..\..\src\Oadm.Contracts\Text\CsvWriter.cs" Link="Common\CsvWriter.cs" />
     <Compile Include="..\..\src\Oadm.Client\Infrastructure\Csv.cs" Link="Common\Csv.cs" />
   </ItemGroup>

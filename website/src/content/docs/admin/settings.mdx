@@ -37,11 +37,11 @@ Server settings: administrators change them, operators see them. They apply to e
 |---|---|---|
 | Allow Basic login over HTTP | Off | For devices without HTTPS that accept only Basic login. OADM then sends their password unencrypted. Turn on HTTPS on the devices instead when you can. **Disable HTTPS** on such a device runs only while it is on. Takes effect at once. |
 | Allowed clock difference (NTP) | 2 sec | A device clock that differs more from the OADM server shows in the **Clock** column and turns on the event **Any device: clock off**. |
-| Discovery > Addresses scanned at once | 32 | Speed of **Network range**. |
+| Discovery > Addresses scanned at once | 64 | Speed of **Network range**. |
 | Discovery > Discovery duration | 30 sec | How long **Discovery** on the add page searches (5 to 300). |
 | Discovery > Scan timeout | 1500 ms | How long **Network range** and imports wait for each address. |
 | Discovery > Try waiting devices every | 15 min | How often OADM tries the devices of imports that did not answer (1 to 1440). |
-| Parallel tasks per plugin | 16 | How many devices a task runs on at the same time, for example restarts or AXIS OS upgrades. Takes effect at once. |
+| Parallel tasks per plugin | 32 | How many devices a task runs on at the same time, for example restarts or AXIS OS upgrades. Takes effect at once. |
 | Vulnerabilities > Update the list online | Off | Who updates the list of Axis CVEs of the **Vulnerabilities** column. **Off**: the list that came with your OADM version, nothing goes online. **By the server**: the server fetches it once a day. **By the clients**: a client with internet fetches it and hands it to the server, for a server without internet. Only the public CVE list is fetched, nothing about your devices. **Check now** in the row **List** fetches it at once. |
 
 ## Server
@@ -123,5 +123,5 @@ No passwords or keys are included. The logs name devices by address and serial n
 
 ## Kept by each client
 
-Each client also keeps its own settings on its computer: the servers you used, the device list columns, group by tag,
+Each client also keeps its own settings on its computer: the servers you used, the device list columns, the grouping,
 the size of the tasks pane, the **Client** settings above, and whether the add page uses DNS names.

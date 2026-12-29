@@ -30,12 +30,12 @@ public sealed class SettingsAndPluginServiceTests
 
         var defaults = await host.Settings.GetAsync(new Proto.Empty());
         Assert.Equal(60, defaults.PollingIntervalSeconds);
-        Assert.Equal(32, defaults.ScanParallelism);
+        Assert.Equal(64, defaults.ScanParallelism);
         Assert.Equal(1500, defaults.ScanTimeoutMs);
         Assert.Equal("https://0.0.0.0:5080", defaults.ListenUrl);
         Assert.Equal(30, defaults.ZeroConfSeconds);
         Assert.True(defaults.HasMaxParallelTasksPerPlugin);
-        Assert.Equal(16, defaults.MaxParallelTasksPerPlugin);
+        Assert.Equal(32, defaults.MaxParallelTasksPerPlugin);
         Assert.False(string.IsNullOrEmpty(defaults.ServerName));
 
         var saved = await host.Settings.SetAsync(new Proto.ServerSettings
@@ -103,7 +103,7 @@ public sealed class SettingsAndPluginServiceTests
         }
 
         Assert.Equal(60, (await host.Settings.GetAsync(new Proto.Empty())).PollingIntervalSeconds);
-        Assert.Equal(16, (await host.Settings.GetAsync(new Proto.Empty())).MaxParallelTasksPerPlugin);
+        Assert.Equal(32, (await host.Settings.GetAsync(new Proto.Empty())).MaxParallelTasksPerPlugin);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class SettingsAndPluginServiceTests
     {
         await using var host = await TestServerHost.StartAsync();
         var engine = host.Get<Oadm.Core.Tasks.TaskEngine>();
-        Assert.Equal(16, engine.ServerParallelLimit);
+        Assert.Equal(32, engine.ServerParallelLimit);
 
         await host.Settings.SetAsync(new Proto.ServerSettings { MaxParallelTasksPerPlugin = 5 });
 

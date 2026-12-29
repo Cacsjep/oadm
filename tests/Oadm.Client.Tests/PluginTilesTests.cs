@@ -28,7 +28,10 @@ namespace Oadm.Client.Tests;
 /// </summary>
 public sealed class PluginTilesTests
 {
-    /// <summary>The 22 plugin packages a server lists today (the approved draft): name, id, group, on, description.</summary>
+    /// <summary>
+    /// 22 plugin packages as a server lists them, the switchable bundled ones and one from others (Site reports): name,
+    /// id, group, on, description.
+    /// </summary>
     private static readonly (string Name, string Id, string Group, bool On, string Description)[] Today =
     [
         ("DHCP server", "oadm.dhcp-server", "Servers", true, "Hands out IP addresses and can add new Axis devices automatically."),
@@ -52,7 +55,7 @@ public sealed class PluginTilesTests
         ("Edge Recording Export", "oadm.edge-recording-export", "Maintenance", false, "Downloads the recordings on the cameras’ SD cards to this computer."),
         ("Edge storage", "oadm.edge-storage", "Maintenance", false, "Shows the SD cards of the cameras and formats, checks and encrypts them."),
         ("Web View", "oadm.web-view", "Utilities", true, "Opens the web interface of the devices in tabs, logged in with the stored login."),
-        ("Text overlays", "oadm.overlays", "Extensions", true, "Add, replace or remove text overlays on cameras."),
+        ("Site reports", "acme.site-reports", "Extensions", true, "Writes the devices of each site into a text file."),
     ];
 
     private const string Refusal = "The server is not reachable.";
@@ -121,7 +124,7 @@ public sealed class PluginTilesTests
 
         // The counts follow the search; the filter stays.
         vm.SearchText = "text";
-        Assert.Equal((2, 1, 1, 1), Counts(vm)); // Text recognition and Text overlays
+        Assert.Equal((2, 1, 1, 1), Counts(vm)); // Text recognition and Site reports ("text file")
         Assert.Equal(["Text recognition"], Shown(vm));
         Assert.Equal("9 of 22 on", vm.CountText); // the header counts every plugin
     }

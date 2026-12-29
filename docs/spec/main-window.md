@@ -45,13 +45,14 @@ Layout, top to bottom:
    `ui:ToolbarOverflowPanel`: entries that do not fit (narrow window, live view open) move into a **More** menu (icon
    `more`, right of the toolbar). Right-aligned: the AXIS OS release notes link (icon only, toolbar controls with the
    class `trailing` go here), **Filter** icon button (`ui:FilterButton`, class `active` while a filter is set, see "Filter"
-   below), **Group by tag** icon button (icon `groupBy`, class `active` while on), **Show each
+   below), **Group by** icon button with a menu ([tags.md](tags.md) "Group mode"; icon `groupBy`, class `active` while grouped), **Show each
    compliance check** icon button (icon `squareActivity`, class `active` while on, only while the Compliance column is
-   on), Columns icon button (tooltip "Choose columns") and search box (host parts); everything fits on one line at a
+   on), Columns icon button (tooltip "Choose columns"; a right click on a column header offers
+   **Hide column**, `GridColumnBinder`) and search box (host parts); everything fits on one line at a
    1800 px window width with the rail expanded and the live view closed. One main **Add** button (`IsPrimary`: class
    `main`, flat like every toolbar button) with a menu Discovery, Network range, Add manually, Import from file, Import
    from ADM instead of five buttons ([add-devices.md](add-devices.md)); every toolbar entry is a button with text (only
-   Columns, Filter, Group by tag, Show each compliance check and the release notes link are icons). The empty Devices page shows
+   Columns, Filter, Group by, Show each compliance check and the release notes link are icons). The empty Devices page shows
    a primary **Add devices** button with the same menu.
    **Filter** (decision 2026-12-29; `Devices/DeviceFilters`): Status, Model, Device type (`DeviceKind`), AXIS OS (major
    version), SoC, Architecture, Tag and, while the server has sites, Site. The menu adds a chip in the status line's row and
@@ -63,7 +64,7 @@ Layout, top to bottom:
    leaves or enters it leaves or enters the grid ([device-scope.md](device-scope.md)).
 4. Device grid (virtualized): sortable, column chooser, column order and width persisted per
    client, horizontal scroll, multi-select, right-click context menu: the core actions (Open web
-   interface, Refresh, **Log in**, **Set password**, **Trust new certificate**, **Tags**, **Vulnerabilities** when a selected device has known CVEs), a separator, then one **submenu per task group** (`TaskPluginInfo.group`, sorted
+   interface, **Copy address**, **Copy MAC address**, Refresh, **Log in**, **Change device login**, **Set password**, **Trust new certificate**, **Tags**, **Vulnerabilities** when a selected device has known CVEs), a separator, then one **submenu per task group** (`TaskPluginInfo.group`, sorted
    by name, with a group icon: Applications app, Maintenance settings, Network network, Security key,
    Users users, Video video, Overlays text, others plugin; a group is a submenu even with one entry)
    holding **every** menu Task plugin (`ShowInMenus`), sorted by name, with their icons; a destructive task
@@ -98,11 +99,20 @@ Layout, top to bottom:
    (Unreachable - ...)", at most 5 named, "+N more"). Fake mode accepts every password except "wrong" (10.0.0.23 is
    Credentials required). Tests: `tests/Oadm.Server.Tests/DeviceLoginTests` (+ Perf the device limit in one call),
    `tests/Oadm.Client.Tests/DeviceLoginTests`.
+   **Change device login** (icon `key`, permission `devices.login`) is shown while at least one selected device is not
+   Credentials required (a selection of only those has Log in alone) and applies to all selected devices. It changes only
+   the login OADM stores, never the device. Same dialog, view model (`DeviceLoginMode.ChangeLogin`) and `LogIn` call as
+   Log in: title "Change device login", "Stored only for devices that accept it. Nothing on the device changes.", main
+   button **Change login**; "Save to credential list" and the result rows as in Log in (Certificate changed and Site
+   offline devices show their refusal there).
+   **Copy address** and **Copy MAC address** (icon `copy`, every role) put the address or the MAC address (as its column
+   shows it) of the selected devices on the clipboard, one per line in grid order, each device once (devices of a
+   collapsed group last); one string, no message.
    **Set password** (icon `lock`) is shown only while the selection holds a device with status
    Password not set (e.g. added by the DHCP server's automatic add) and follows the status live; it applies to those
    devices. Dialog `Devices/DeviceSetPasswordWindow` (`DeviceSetPasswordViewModel`, single operation, 460 px, like the add
    page's first-password editor): "10.0.0.40 (AXIS F9111) has no password yet (factory default)." / "3 devices have no
-   password yet (factory default).", User name "root" (fixed, read-only), New password + Confirm password
+   password yet (factory default).", User name "root" or the chosen saved credential's (read-only), New password + Confirm password
    (`ui:PasswordBox`), hint with the passphrase policy from `GetPassphrasePolicies` (`PasswordRules`, the add page's
    rules; several devices: every policy applies, "length" and "complex" together = at least 15 with every class), errors
    below the fields, Cancel / **Set password** (disabled with the reason as tooltip). One `DeviceService.SetFirstPassword`
@@ -141,9 +151,11 @@ Layout, top to bottom:
    name, detail, duration, progress bar + percent only for the running step; rows updated in place) and a
    Log card (level chip, time, device address, message; `TaskService.GetLog`, re-read when the current
    step or the task state changes, new entries appended), built from the shared grid and chip styles; **Cancel task**
-   in its footer while the task runs. Pane buttons: Details, the commands of plugins that fit the selected task
-   (`ITaskAction`, SDK 0.15.0: shown only while one fits, the package is on and the role has its permission; Provisioning's
-   **Run again** on a failed "Provision with" task), Cancel, Delete, a separator, **Delete all** (red, with
+   in its footer while the task runs. The list is multi-select (Shift, Ctrl, Ctrl+A). Pane buttons:
+   Details (one task), the commands of plugins that fit a selected task
+   (`ITaskAction`, SDK 0.15.0: run on the selected tasks they fit, shown only while one fits, the package is on and the role has its permission; Provisioning's
+   **Run again** on a failed "Provision with" task), Cancel (the selected active tasks), Delete (the selected ended ones, also with Del in the list; several ask first, 8
+   server calls at a time, one message for all failures), a separator, **Delete all** (red, with
    confirmation; running tasks are cancelled first; only with "Delete all tasks" and all devices); all work per task.
 
 **Logs page** (rail, bottom; `Logging/LogsViewModel` + `LogsView`): the segmented switch **Server** | **Client** | **Audit**
@@ -229,8 +241,10 @@ the next round skips devices refreshed this way within the pause. Rounds and que
 `RefreshParallelism` = 64 full refreshes at once. The support report shows the last status round and the last full
 refresh round (devices, length). Status and details are two loops on purpose: a full round is about five times longer,
 and the status keeps its pace while it runs. Each device row is read right before its poll. A device that stops
-answering (timeout, refused connection) is asked once more at the end of the round before it turns Unreachable; in an
-outage (more than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
+answering (timeout, refused connection) is asked once more at the end of the round, 64 at a time and with the 15 s a Refresh
+gets (from 500 missed devices on 3 s and 200 at a time), before it turns Unreachable, so a short hiccup of a site's network turns no camera red. Up to `PatientDevices` = 1,000 devices an
+Unreachable one is also asked with 15 s, so a slow one comes back by itself. Only in an outage (at least `OutageMinimum` = 500 devices and more
+than `OutageShare` = 10 % of the round failed) there is no second try (50,000 dead devices: one round of
 13 minutes). More than half of a round failing logs one
 warning "Most devices do not answer (F of P). Check the server's network.", and one information when they answer again; single
 failed polls are Debug only. Tests `DevicePollingRoundTests`, `DevicePollingScheduleTests`.

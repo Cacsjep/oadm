@@ -1,13 +1,12 @@
 namespace Oadm.Core.Tasks;
 
 /// <summary>
-/// The running slots of one task plugin: a FIFO gate like a semaphore whose limit is read live
-/// (the server setting <c>Tasks.MaxParallelPerPlugin</c>, capped by the plugin's MaxParallelDevices)
-/// each time a waiting task could start. A lowered limit lets running tasks finish and starts no new
-/// ones until fewer run; a raised limit starts waiting tasks on the next <see cref="Pump"/>, release
-/// or wait.
+/// The running slots of one task plugin, or of the large transfers of one site: a FIFO gate like a semaphore whose
+/// limit is read live (the server setting <c>Tasks.MaxParallelPerPlugin</c>; for a plugin capped by its
+/// MaxParallelDevices) each time a waiting task could start. A lowered limit lets running tasks finish and starts no
+/// new ones until fewer run; a raised limit starts waiting tasks on the next <see cref="Pump"/>, release or wait.
 /// </summary>
-internal sealed class PluginSlots(Func<int> limit)
+public sealed class LiveSlots(Func<int> limit)
 {
     private readonly Lock _lock = new();
     private readonly LinkedList<TaskCompletionSource> _waiting = new();

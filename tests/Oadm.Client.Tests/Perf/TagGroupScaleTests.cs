@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using Oadm.Client.Devices;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 
 using Xunit.Abstractions;
@@ -58,7 +59,7 @@ public sealed class TagGroupScaleTests : IDisposable
         DevicesViewModel vm = f.Devices;
         int expectedRows = vm.FilteredDevices.Sum(d => Math.Max(1, d.Tags.Count)) + 11; // and a header per group
 
-        ClientScale.Measure(output, $"Group mode on: {ClientScale.Devices:N0} devices x up to 3 tags", TimeSpan.FromSeconds(1), () => vm.GroupByTag = true);
+        ClientScale.Measure(output, $"Group mode on: {ClientScale.Devices:N0} devices x up to 3 tags", TimeSpan.FromSeconds(1), () => vm.Grouping = DeviceGrouping.Tag);
         Assert.Equal(expectedRows, vm.TagGrouping.Rows.Count);
         Assert.Equal(11, vm.TagGrouping.Groups.Count);
         output.WriteLine($"Rows: {vm.TagGrouping.Rows.Count}, groups: {vm.TagGrouping.Groups.Count}");
@@ -105,7 +106,7 @@ public sealed class TagGroupScaleTests : IDisposable
 
             Measure(log, "Group mode on and render (175,000 rows, 11 groups)", TimeSpan.FromSeconds(10), () =>
             {
-                vm.GroupByTag = true;
+                vm.Grouping = DeviceGrouping.Tag;
                 Dispatcher.UIThread.RunJobs();
             });
             int realized = grid.GetVisualDescendants().OfType<DataGridRow>().Count();

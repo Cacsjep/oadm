@@ -40,7 +40,8 @@
               <Grid Grid.Column="1" RowDefinitions="72,Auto,Auto,Auto">
                 <Panel Margin="8,0">
                   <Border Classes="siteLink" Classes.connected="{Binding IsLinkConnected}" Classes.ready="{Binding IsLinkReady}"
-                          Classes.error="{Binding IsLinkError}" />
+                          Classes.error="{Binding IsLinkError}" IsVisible="{Binding !IsLinkConnecting}" />
+                  <ProgressBar Classes="busyLine" VerticalAlignment="Center" IsVisible="{Binding IsLinkConnecting}" />
                   <Border Classes="siteLinkBadge" Classes.connected="{Binding IsLinkConnected}" Classes.ready="{Binding IsLinkReady}"
                           IsVisible="{Binding IsLinkUp}">
                     <ui:OadmIcon Data="{StaticResource Icon.check}" />

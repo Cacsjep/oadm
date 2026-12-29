@@ -34,6 +34,8 @@
   <ItemGroup>
     <!-- Cheap CanRun check on the cached API list (scale to thousands of devices). -->
     <Compile Include="..\Shared\CachedApiCheck.cs" Link="Common\CachedApiCheck.cs" />
+    <!-- One view area per sensor, shared with Scheduled tasks' Save snapshots. -->
+    <Compile Include="..\Shared\SensorViews.cs" Link="Common\SensorViews.cs" />
   </ItemGroup>
 
 </Project>

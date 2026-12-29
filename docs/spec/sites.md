@@ -22,7 +22,8 @@ side.
   pairing code in the app).
 - **Node app** (`Oadm.SiteNode.App`, 800 x 900, fixed size, one page, no tabs), cards:
   - Node status: a picture with the OADM logo (`Oadm.Theme.Controls.OadmMark`, the splash logo without animation, shared
-    with `SplashLogo`) and the server's name, a line with the status below it (grey not linked yet, purple "Ready to
+    with `SplashLogo`) and the server's name, a line with the status below it (grey no address yet or binding closed, a sliding line and
+    "Connecting to <address>" until the first attempt ended, purple "Ready to
     bind" (connected, not bound), green connected and bound, red not connected, lost or error; `LinkKind`), a hexagon
     with the sites icon and the site or computer name; the binding line and node ID with version centered below the
     status; then requests and relays that do not run.
@@ -83,7 +84,9 @@ side.
   worker when every one carries 2,000 dials. One control link attaches per site at a time.
 - `SiteIdentityStore` (`Sites.Identity`, purpose `oadm:site-identity`; dropped with a replaced master key and named in
   the notice), `SiteAdmin` (Remove with or without devices, Replace), `SiteGrpcService`.
-- **Large transfers:** at most 2 per site (streamed bodies over 1 MB or of unknown size, streamed answers except the Web
+- **Large transfers:** per site at most the server setting Parallel tasks per plugin (default 32), read live, so one setting
+  says how many upgrades run and how many upload; 2 for a node without the feature `large-transfers` (older ones: 4 MB
+  connection window, slow devices would stall the whole link; new ones hold 256 slow uploads) (streamed bodies over 1 MB or of unknown size, streamed answers except the Web
   View relay's, `VapixClient.RelayedOption`, and live streams of plugins, `VapixRequestOptions.LiveStream`: Text
   recognition's MJPEG pictures, which run for hours and are limited per site by the plugin, 4 per site). A task waits as long as it takes, its device timeout starts after the wait
   and the tasks pane says "<step> - Waiting for the site link" (`SiteLinkWait`); anyone else waits inside the request's
@@ -154,6 +157,9 @@ side.
   `site_name = 22`, `other_sites = 23`, `problem = 24`); the same MAC address through several routes is one row through
   the site, the others in the Site tooltip; different devices at one address through different routes are separate rows.
   Commit stores `Device.SiteId`.
+- A check that fails at the site link (busy or offline) runs again after 1 and 3 s; then the device is Unreachable with the
+  site's reason ("Site Building B is busy.", `DiscoveredDevice.Problem`), never left at "Checking...". Discovery checks 64
+  devices at a time over all routes, a range scan 64 per site.
 - Import from file reads a Site column (by name); a line without a site that reaches different devices lists all,
   unchecked, with "Answers through Building A and Building B."; an ADM line only uses the route where its MAC answers. The
   waiting list is per (site, address) (`WaitingDeviceStore.Normalize(address, siteId)`, `WaitingDevice.site_name = 15`,

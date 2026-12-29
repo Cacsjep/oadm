@@ -47,13 +47,21 @@ public sealed class SetPasswordNode : IProvisioningNode
                 return DeviceFirstSetupTexts.CredentialGone;
             }
 
-            if (!string.Equals(user, "root", StringComparison.Ordinal))
+            if (!DeviceFirstUser.IsValidUserName(user))
             {
-                return "Choose a password of the user root.";
+                return DeviceFirstUser.UserNameRule;
             }
         }
 
         return null;
+    }
+
+    public string? Warning(JsonElement? settings, ProfileCheckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return NodeSettings.Read<SetPasswordSettings>(settings)?.CredentialId is { } id && context.WeakCredentials?.Contains(id) == true
+            ? PasswordTexts.TooWeakWarning
+            : null;
     }
 
     public async Task<NodeResult> RunAsync(NodeRun run, CancellationToken ct)

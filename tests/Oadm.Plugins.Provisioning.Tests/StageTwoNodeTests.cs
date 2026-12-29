@@ -388,6 +388,59 @@ public sealed class StageTwoNodeTests
         Assert.Empty(h.Ctx.TaskRuns);
     }
 
+    [Fact]
+    public async Task Users_adds_a_saved_credential_through_the_server_without_reading_its_password()
+    {
+        await using var h = await StartedAsync();
+        var camera = Camera(Device(h));
+        var saved = Guid.NewGuid();
+        h.AutoAdd.Credentials[saved] = "service";
+        var viewer = await h.SecretAsync("View-Pass-88");
+        var settings = new UsersSettings([new UserAccount(Role: CameraRole.Operator, Ptz: true, CredentialId: saved), new UserAccount("view1", SecretId: viewer)]);
+        var node = new UsersNode();
+        var context = Kept(h) with { Credentials = new Dictionary<Guid, string>(h.AutoAdd.Credentials) };
+        Assert.Null(node.Check(Harness.Json(settings), context));
+
+        Assert.Equal(NodeResult.Success("Added service and view1."), await RunAsync(h, node, settings, camera));
+        Assert.Contains("user service operator True", h.AutoAdd.Calls);
+        Assert.Equal(2, h.Ctx.TaskRuns.Count);
+    }
+
+    [Fact]
+    public async Task Users_checks_the_saved_credential_of_a_row()
+    {
+        await using var h = await StartedAsync();
+        var node = new UsersNode();
+        var (service, root, dotted, gone) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var context = Kept(h) with { Credentials = new Dictionary<Guid, string> { [service] = "service", [root] = "root", [dotted] = "john.doe" } };
+        string? Check(params UserAccount[] accounts) => node.Check(Harness.Json(new UsersSettings(accounts)), context);
+
+        Assert.Equal("Choose a saved credential.", Check(new UserAccount(CredentialId: Guid.Empty)));
+        Assert.Equal("Choose a saved credential.", Check(new UserAccount(CredentialId: gone)));
+        Assert.Equal("root is the account of Set password.", Check(new UserAccount(CredentialId: root)));
+        Assert.Equal("The user name must be 1 to 14 letters or digits.", Check(new UserAccount(CredentialId: dotted)));
+        Assert.Equal("The account service is there twice.", Check(new UserAccount(CredentialId: service), new UserAccount(CredentialId: service)));
+        Assert.Null(Check(new UserAccount(CredentialId: service)));
+
+        Assert.Equal(NodeResult.Error("Choose a saved credential."), await RunAsync(h, node, new UsersSettings([new UserAccount(CredentialId: gone)]), Camera(Device(h))));
+        Assert.Empty(h.Ctx.TaskRuns);
+    }
+
+    [Fact]
+    public async Task Users_warns_once_when_a_password_is_too_weak_for_AXIS_OS_13()
+    {
+        await using var h = await StartedAsync();
+        var node = new UsersNode();
+        var (weakEntry, strongEntry) = (Guid.NewGuid(), Guid.NewGuid());
+        var (weakTyped, strongTyped) = (Guid.NewGuid(), Guid.NewGuid());
+        var context = ProfileCheckContext.Empty with { WeakCredentials = new HashSet<Guid> { weakEntry }, WeakSecrets = new HashSet<Guid> { weakTyped } };
+        string? Warning(params UserAccount[] accounts) => node.Warning(Harness.Json(new UsersSettings(accounts)), context);
+
+        Assert.Null(Warning(new UserAccount(CredentialId: strongEntry), new UserAccount("op1", SecretId: strongTyped)));
+        Assert.Equal("The password is too weak for AXIS OS 13.", Warning(new UserAccount(CredentialId: weakEntry), new UserAccount("op1", SecretId: weakTyped)));
+        Assert.Equal("The password is too weak for AXIS OS 13.", Warning(new UserAccount("op1", SecretId: weakTyped)));
+    }
+
     // ---- Certificate and 802.1X ----
 
     [Fact]
@@ -636,7 +689,7 @@ public sealed class StageTwoNodeTests
     {
         var registry = NodeRegistry.Default;
         NodeKind[] gone = [NodeKind.AddToOadm, NodeKind.WaitForApproval, NodeKind.SetIp, NodeKind.NetworkSettings]; // converted on load
-        NodeKind[] schedulesOnly = [NodeKind.Restart]; // a Schedules action, never offered in a profile
+        NodeKind[] schedulesOnly = [NodeKind.Restart, NodeKind.Snapshots]; // Schedules actions, never offered in a profile
         Assert.Equal(Enum.GetValues<NodeKind>().Except(gone).Except(schedulesOnly).Order(), registry.All.Select(n => n.Kind).Order());
         Assert.Equal(registry.All.Count, registry.All.Select(n => n.Kind).Distinct().Count());
         foreach (var node in registry.All)

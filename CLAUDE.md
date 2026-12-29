@@ -84,7 +84,9 @@ plugins/               folders, build and tests of a bundled plugin: plugins/REA
                                 ViewerScopes, ActionEngine: the devices' action rules over SOAP, DeviceEvents: a
                                 device's event list, EventStream: the permanent event connection of Device triggers and
                                 License Plate Center, DeviceClock: the clock check before a certificate, LensFocus: the autofocus of every lens, DeviceId: the
-                                Axis device ID roots); Vision/ and Vision.Client/ shared by the vision add-ons (frames,
+                                Axis device ID roots, Pdf/: the fonts and table look of the plugins' PDFs, CameraPicture and SensorViews: a
+                                picture of each sensor's first view area, PluginFolder: the checks of a folder a plugin
+                                writes to); Vision/ and Vision.Client/ shared by the vision add-ons (frames,
                                 engine, previews, stats; the picture overlay, the Stream settings dialog)
 tests/
   Oadm.<Project>.Tests/  one test project per project and per plugin (Oadm.Core.Tests, Oadm.Client.Tests,
@@ -242,7 +244,7 @@ must never break.
   `oadm.app-management` renamed, tabs Applications, Virtual Loan, My loans): loans of the AXIS Virtual Loan Tool and ACAP
   Developer Mode (AXIS OS 13) with the user's own MyAxis sign-in, the host makes the calls and plugins never see the
   session; loan cameras added when ready and removed at the loan's end; Developer Mode only through Axis's signed app.
-- **[Text overlays](docs/spec/overlays.md)** (package `oadm.overlays`, free, on by default; context menu group Overlays:
+- **[Text overlays](docs/spec/overlays.md)** (package `oadm.overlays`, free, always on; context menu group Overlays:
   Add, Replace, Remove matching and, last, Remove all overlays): the text overlays of every sensor (its first view area) on many cameras, Read
   from a camera copies one camera's; text only (image overlays, widgets, privacy masks, other view areas never touched);
   `dynamicoverlay` 1.x checked fresh, text length, size range and free slots (per view area) before the first write;
@@ -297,7 +299,8 @@ must never break.
   recipient."), delete refused while a rule uses one, passwords encrypted and never sent back; output only.
 - **[Scheduled tasks](docs/spec/schedules.md)** (built; package `oadm.schedules`, free, always on, rail page
   Scheduled tasks right above Sites): devices, a time and actions (Upgrade AXIS OS online or from a file, configuration, Restart,
-  certificate, 802.1X, VAPIX commands); one task per device per run; runs as its owner with the owner's current rights and
+  certificate, 802.1X, VAPIX commands, Save snapshots: every sensor to a folder on the server, each run replaces the
+  pictures of the run before); one task per device per run; runs as its owner with the owner's current rights and
   devices, fail closed; never two runs of one schedule; Roll out in stages (1, 2 %, 5 %, 10 %, 20 %, the rest) stops at
   the first failure, offline devices never stop it; one event per run for the rules.
 - **[Sites](docs/spec/sites.md)**: devices in networks the server cannot reach, through an OADM Site Node that only

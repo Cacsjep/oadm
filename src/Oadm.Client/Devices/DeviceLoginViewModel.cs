@@ -11,29 +11,49 @@ using Oadm.Sdk.Client.Validation;
 
 namespace Oadm.Client.Devices;
 
+/// <summary>What the login dialog is opened for; it decides its texts only.</summary>
+public enum DeviceLoginMode
+{
+    /// <summary>"Log in": devices whose stored credentials are rejected (status Credentials required).</summary>
+    LogIn,
+
+    /// <summary>"Change device login": another login OADM stores for any device that accepts it.</summary>
+    ChangeLogin,
+}
+
 /// <summary>
-/// "Log in" dialog (device context menu) for managed devices whose stored credentials are rejected (status
-/// Credentials required): user name, password, "Save to credential list" (administrators only). One server call for
-/// all devices; the devices that accept the login are done, the others stay in the dialog with the reason directly
-/// below the password field. All accepted: the dialog closes.
+/// "Log in" and "Change device login" dialog (device context menu): user name, password, "Save to credential list"
+/// (administrators only). One server call for all devices; the devices that accept the login are done, the others stay
+/// in the dialog with the reason directly below the password field. All accepted: the dialog closes.
 /// </summary>
 public sealed partial class DeviceLoginViewModel : ValidatingViewModel
 {
     /// <summary>Most device addresses named in the result line; the rest is "+N more".</summary>
     public const int MaxNamedDevices = 5;
 
+    /// <summary>Title of the dialog in <see cref="DeviceLoginMode.LogIn"/> and the context menu entry.</summary>
+    public const string LogInTitle = "Log in";
+
+    /// <summary>Title of the dialog in <see cref="DeviceLoginMode.ChangeLogin"/> and the context menu entry.</summary>
+    public const string ChangeLoginTitle = "Change device login";
+
+    /// <summary>The intro of <see cref="DeviceLoginMode.ChangeLogin"/>.</summary>
+    public const string ChangeLoginIntro = "Stored only for devices that accept it. Nothing on the device changes.";
+
     private readonly IOadmApi _api;
     private List<DeviceRowViewModel> _devices;
     private bool _userNameEdited;
 
-    /// <param name="devices">The devices to log in to (those of the selection with status Credentials required).</param>
+    /// <param name="devices">The devices to log in to: "Log in" those of the selection with status Credentials required,
+    /// "Change device login" the whole selection.</param>
     /// <param name="canSaveToCredentialList">The user is an administrator (the credential list is Admin only).</param>
-    public DeviceLoginViewModel(IOadmApi api, IReadOnlyList<DeviceRowViewModel> devices, bool canSaveToCredentialList)
+    public DeviceLoginViewModel(IOadmApi api, IReadOnlyList<DeviceRowViewModel> devices, bool canSaveToCredentialList, DeviceLoginMode mode = DeviceLoginMode.LogIn)
     {
         ArgumentNullException.ThrowIfNull(devices);
         _api = api ?? throw new ArgumentNullException(nameof(api));
         _devices = [.. devices];
         CanSaveToCredentialList = canSaveToCredentialList;
+        Mode = mode;
         Validation
             .Rule(nameof(UserName), () => UserName.Trim().Length == 0 ? "Enter a user name." : null)
             .Rule(nameof(Password), () => Password.Length == 0 ? "Enter the password." : null);
@@ -43,10 +63,22 @@ public sealed partial class DeviceLoginViewModel : ValidatingViewModel
     /// <summary>The devices still to log in to (accepted ones leave the list).</summary>
     public IReadOnlyList<DeviceRowViewModel> Devices => _devices;
 
-    /// <summary>"10.0.0.48 (P3265-V) rejects the stored credentials." / "5 devices reject the stored credentials."</summary>
-    public string Intro => _devices.Count == 1
-        ? $"{Label(_devices[0])} rejects the stored credentials."
-        : string.Create(CultureInfo.CurrentCulture, $"{_devices.Count:N0} devices reject the stored credentials.");
+    public DeviceLoginMode Mode { get; }
+
+    /// <summary>The window's title: "Log in" or "Change device login".</summary>
+    public string Title => Mode == DeviceLoginMode.ChangeLogin ? ChangeLoginTitle : LogInTitle;
+
+    /// <summary>The dialog's main button: "Log in" or "Change login".</summary>
+    public string SubmitText => Mode == DeviceLoginMode.ChangeLogin ? "Change login" : LogInTitle;
+
+    /// <summary>
+    /// "Log in": "10.0.0.48 (P3265-V) rejects the stored credentials." / "5 devices reject the stored credentials.";
+    /// "Change device login": <see cref="ChangeLoginIntro"/>.
+    /// </summary>
+    public string Intro => Mode == DeviceLoginMode.ChangeLogin ? ChangeLoginIntro
+        : _devices.Count == 1
+            ? $"{Label(_devices[0])} rejects the stored credentials."
+            : string.Create(CultureInfo.CurrentCulture, $"{_devices.Count:N0} devices reject the stored credentials.");
 
     [ObservableProperty]
     public partial string UserName { get; set; } = "root";

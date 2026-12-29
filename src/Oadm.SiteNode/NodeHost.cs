@@ -41,6 +41,8 @@ public static class NodeHost
     /// <summary>HTTP/2 streams per link (src/Oadm.SiteNode/README.md, "Links").</summary>
     public const int MaxStreamsPerLink = 4096;
 
+    private const int StreamWindow = 1024 * 1024;
+
     public static WebApplication Build(NodeOptions options, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -85,8 +87,10 @@ public static class NodeHost
         {
             k.AddServerHeader = false;
             k.Limits.Http2.MaxStreamsPerConnection = MaxStreamsPerLink;
-            k.Limits.Http2.InitialConnectionWindowSize = 4 * 1024 * 1024;
-            k.Limits.Http2.InitialStreamWindowSize = 1024 * 1024;
+            // A device that takes its data slowly leaves up to one stream window unread. The connection window holds that for the
+            // most uploads the server's setting allows (256), twice: Kestrel gives window back only once half of it was used.
+            k.Limits.Http2.InitialConnectionWindowSize = ((2 * 256) + 16) * StreamWindow;
+            k.Limits.Http2.InitialStreamWindowSize = StreamWindow;
             k.Limits.Http2.KeepAlivePingDelay = TimeSpan.FromSeconds(15);
             k.Limits.Http2.KeepAlivePingTimeout = TimeSpan.FromSeconds(30);
             // Links stay open as long as both sides answer the HTTP/2 pings: an idle worker link or a node waiting to be

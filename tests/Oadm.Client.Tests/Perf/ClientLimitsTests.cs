@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 
 using Oadm.Client.Devices;
 using Oadm.Client.Tasks;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 
 using Xunit.Abstractions;
@@ -99,7 +100,7 @@ public sealed class ClientLimitsTests(ITestOutputHelper output) : IDisposable
                 newer = [];
                 Time(log, "Group by tag on and render", () =>
                 {
-                    vm.GroupByTag = true;
+                    vm.Grouping = DeviceGrouping.Tag;
                     Dispatcher.UIThread.RunJobs();
                     window.UpdateLayout();
                 });

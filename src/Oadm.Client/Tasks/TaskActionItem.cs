@@ -4,20 +4,20 @@ using Oadm.Sdk.Client;
 
 namespace Oadm.Client.Tasks;
 
-/// <summary>A plugin's command on the selected task (<see cref="ITaskAction"/>) as a button of the tasks pane's header.</summary>
+/// <summary>A plugin's command on the selected tasks it applies to (<see cref="ITaskAction"/>) as a button of the tasks pane's header.</summary>
 public sealed class TaskActionItem
 {
-    internal TaskActionItem(ITaskAction action, TaskActionTask task, Func<TaskActionItem, Task> run)
+    internal TaskActionItem(ITaskAction action, IReadOnlyList<TaskActionTask> tasks, Func<TaskActionItem, Task> run)
     {
         ArgumentNullException.ThrowIfNull(run);
         Action = action ?? throw new ArgumentNullException(nameof(action));
-        Task = task ?? throw new ArgumentNullException(nameof(task));
+        Tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
         RunCommand = new AsyncRelayCommand(() => run(this));
     }
 
     public ITaskAction Action { get; }
 
-    public TaskActionTask Task { get; }
+    public IReadOnlyList<TaskActionTask> Tasks { get; }
 
     public string Text => Action.Text;
 

@@ -111,7 +111,7 @@ internal sealed class DevicesFixture : IDisposable
         Devices = new DevicesViewModel(Store, Catalog, Runner, Api, Dialogs, Launcher,
             mode => new AddDevicesViewModel(Api, Ui, NullLogger<AddDevicesViewModel>.Instance, mode, Settings),
             new Oadm.Client.Devices.Toolbar.DeviceToolbar(Oadm.Client.Devices.Toolbar.BuiltInToolbarPlugins.All, Registry, NullLogger<Oadm.Client.Devices.Toolbar.DeviceToolbar>.Instance),
-            new ColumnLayoutViewModel(Settings), TasksVm, LiveView, NullLogger<DevicesViewModel>.Instance, session);
+            new ColumnLayoutViewModel(Settings), TasksVm, LiveView, NullLogger<DevicesViewModel>.Instance, session, Clipboard);
     }
 
     public IOadmApi Api { get; }

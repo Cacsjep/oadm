@@ -10,16 +10,48 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 ### Added
 
 - Devices: filter the list by status, model, device type, AXIS OS version, SoC, architecture, tag or site.
+- Devices: Change device login in the context menu stores another login for devices that accept it.
+- Devices: Copy address and Copy MAC address in the context menu.
+- Set password works with any saved credential, not only root: in Provisioning, on Add devices and in the context menu.
+- Provisioning: the Users step can take users from the saved credentials.
+- Credentials and the Provisioning steps show when a password is too weak for AXIS OS 13.
+- Web View: save a custom path; saved paths are in the page list for everyone.
+- Action Rule Editor: Generate PDF report of the rules, recipients and schedules of the chosen devices.
+- Scheduled tasks: Save snapshots stores a picture of every camera in a folder on the server.
 
 ### Changed
 
 - Event rules and PKI are at the top of the navigation, apart from the plugins that can be turned off.
+- Text overlays is always on and no longer listed on the Plugins page.
 
 ### Fixed
 
 - Devices: columns can always be resized, also in a small window.
 - Action Rule Editor: Edit shows the event, schedule and recipient the rules have now.
 - Devices: a search that hides the selected devices no longer selects another one.
+
+## [5.6.0] - 2026-12-21
+
+### Added
+
+- Devices and Compliance: Group by is a menu now and also groups by site or by model.
+- Tasks: select several with Shift, Ctrl or Ctrl+A, then cancel or delete them together, also with the Del key.
+- Upgrade AXIS OS: Choose files takes several files, or a folder: each device gets the newest file of its AXIS OS version line, else the newest one.
+- Devices: right-click a column header to hide the column.
+- Devices: the Del key removes the selected devices, after the same question as Remove.
+
+### Changed
+
+- Upgrade AXIS OS runs on up to 32 devices at a time instead of 4; Parallel tasks per plugin sets how many upgrade and upload, also at a site once its site node is updated.
+- Parallel tasks per plugin is 32 by default instead of 16, for servers that still use the default.
+- Finding and adding devices checks, logs in to and adds up to 64 devices at a time.
+- New installations start with the plugins DHCP server, NTP server and Text overlays off; existing servers keep them as they are.
+
+### Fixed
+
+- Devices no longer turn Unreachable in groups after a short network hiccup, and slow ones come back without Refresh.
+- Add devices: a device whose site was busy is checked again and no longer stays at Checking.
+- OADM Site Node: the line at the top moves while the node connects to a server address, and an old error goes when you save a new address.
 
 ## [5.5.2] - 2026-12-13
 

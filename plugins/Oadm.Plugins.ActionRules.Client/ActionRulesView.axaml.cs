@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 
 using Oadm.Plugins.ActionRules.Rules;
 using Oadm.Sdk.Client.Controls;
@@ -185,6 +186,23 @@ public partial class ActionRulesView : UserControl, IRuleDialogs
         };
         await ShowAsync(window).ConfigureAwait(true);
         return ok;
+    }
+
+    public async Task<Stream?> SaveFileAsync(string title, string suggestedName)
+    {
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "pdf",
+            FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+        }).ConfigureAwait(true);
+        return file is null ? null : await file.OpenWriteAsync().ConfigureAwait(true);
     }
 
     private async Task ShowAsync(Window window)

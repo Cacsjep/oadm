@@ -127,6 +127,7 @@ public sealed class SiteDiscoveryInProcessTests
     }
 
     /// <summary>The add page's probe on its real route through the node; the server's own network stays the fake one (no real network in tests).</summary>
+    /// Generous limits: a loaded Windows runner once needed more than 10 s per request through the node (v5.5.2 release run).
     private static void RoutedProbe(IServiceCollection services)
     {
         services.RemoveAll<VapixProbe>();
@@ -134,9 +135,9 @@ public sealed class SiteDiscoveryInProcessTests
         {
             var router = sp.GetRequiredService<DeviceRouter>();
             var local = new FakeAxisNetwork();
-            return new VapixProbe(TimeSpan.FromSeconds(10), (uri, pinning, route) => route.IsLocal
+            return new VapixProbe(TimeSpan.FromSeconds(30), (uri, pinning, route) => route.IsLocal
                 ? local.CreateHandler()
-                : VapixClient.CreateHandler(uri, null, pinning, route: route, router: router, timeout: TimeSpan.FromSeconds(10)));
+                : VapixClient.CreateHandler(uri, null, pinning, route: route, router: router, timeout: TimeSpan.FromSeconds(30)));
         });
     }
 }

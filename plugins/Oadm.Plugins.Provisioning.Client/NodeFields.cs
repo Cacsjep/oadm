@@ -16,6 +16,7 @@ using Oadm.Sdk.Certificates;
 using Oadm.Sdk.Client;
 using Oadm.Sdk.Client.Validation;
 using Oadm.Sdk.Devices;
+using Oadm.Sdk.Plugins;
 
 namespace Oadm.Plugins.Provisioning.Client;
 
@@ -162,6 +163,33 @@ public sealed partial class TextFieldViewModel : NodeFieldViewModel
 }
 
 /// <summary>A list typed with commas ("10.0.0.1, 10.0.0.2"): the value is a JSON array; empty: left out.</summary>
+/// <summary>A folder on the server (Save snapshots), chosen with the server folder picker.</summary>
+public sealed partial class FolderFieldViewModel : NodeFieldViewModel
+{
+    public FolderFieldViewModel(string key, string label, string? folder, IServerFolders? folders, bool readOnly = false)
+        : base(key, label)
+    {
+        Folders = folders;
+        CanChange = !readOnly;
+        Folder = folder ?? string.Empty;
+        Rule(nameof(Folder), () => string.IsNullOrWhiteSpace(Folder) ? ServerFolderTexts.ChooseFolder : null);
+        Ready();
+    }
+
+    [ObservableProperty]
+    public partial string? Folder { get; set; }
+
+    /// <summary>The server's folders for Choose folder.</summary>
+    public IServerFolders? Folders { get; }
+
+    public bool CanChange { get; }
+
+    public override JsonNode? Value => Folder?.Trim() is { Length: > 0 } folder ? JsonValue.Create(folder) : null;
+
+    /// <summary>The server's refusal of the folder, below the field until the folder is changed; null clears it.</summary>
+    public void SetServerError(string? error) => Validation.SetServerError(nameof(Folder), error);
+}
+
 public sealed partial class ListFieldViewModel : NodeFieldViewModel
 {
     private readonly Func<string, string?>? _itemRule;
@@ -323,7 +351,7 @@ public sealed record CredentialChoice(Guid Id, string UserName, DateTimeOffset? 
 }
 
 /// <summary>
-/// The root password of Set password: an entry of the credential list, or a password typed here (twice). A typed password
+/// The first user and password of Set password: an entry of the credential list, or a password of root typed here (twice). A typed password
 /// goes to the server once, with Save (<see cref="SaveProfileRequest.Password"/>), lands in the credential list and is never
 /// shown again: the node keeps only the entry's id. An administrator's eye button shows the chosen entry's stored password
 /// through the host (<see cref="INodeFormServices.RevealCredentialAsync"/>, the Credentials page's call with its audit entry);
@@ -346,15 +374,16 @@ public sealed partial class PasswordFieldViewModel : NodeFieldViewModel
         SelectedCredential = credentials.FirstOrDefault(c => c.Id == credentialId)
             ?? (credentialId is null ? credentials.FirstOrDefault(c => string.Equals(c.UserName, "root", StringComparison.Ordinal)) : null);
         UseCredential = credentials.Count > 0 || credentialId is not null;
-        Rule(nameof(SelectedCredential), () => UseCredential && SelectedCredential is null
-            ? (Credentials.Count == 0 ? ProvisioningTexts.NoRootCredential : ProvisioningTexts.ChooseCredential)
-            : null);
+        Rule(nameof(SelectedCredential), () => !UseCredential ? null
+            : SelectedCredential is null ? (Credentials.Count == 0 ? ProvisioningTexts.NoCredential : ProvisioningTexts.ChooseCredential)
+            : DeviceFirstUser.IsValidUserName(SelectedCredential.UserName) ? null
+            : DeviceFirstUser.UserNameRule);
         Rule(nameof(Password), () => UseCredential ? null : FieldRules.Password(Password));
         Rule(nameof(Confirm), () => UseCredential || Confirm == Password ? null : ProvisioningTexts.PasswordsDiffer);
         Ready();
     }
 
-    /// <summary>The credential list's entries of root.</summary>
+    /// <summary>Every saved credential.</summary>
     public IReadOnlyList<CredentialChoice> Credentials { get; }
 
     /// <summary>True: an entry of the credential list; false: a password typed here.</summary>
@@ -529,7 +558,7 @@ public sealed partial class SecretFieldViewModel : NodeFieldViewModel
 /// <summary>What the editor does for the fields: the file picker with the upload, the camera choice, the commands.</summary>
 public interface INodeFormServices
 {
-    /// <summary>The credential list's root entries.</summary>
+    /// <summary>The saved credentials.</summary>
     IReadOnlyList<CredentialChoice> Credentials { get; }
 
     /// <summary>Whether the eye of the credential choice shows (administrators only, like the Credentials page).</summary>
@@ -546,6 +575,12 @@ public interface INodeFormServices
 
     /// <summary>Lets the user choose files, uploads and keeps them for the profile (<c>storeFile</c>); empty when closed.</summary>
     Task<IReadOnlyList<StoredFile>> ChooseFilesAsync(string title, bool multiple, IReadOnlyList<string> patterns);
+
+    /// <summary>The server's folders for a folder field (Schedules' Save snapshots); null: the folder can only be typed.</summary>
+    IServerFolders? ServerFolders => null;
+
+    /// <summary>A folder field only shows its folder: choosing a folder of the server is an administrator's.</summary>
+    bool FoldersReadOnly => false;
 
     /// <summary>The text of a configuration file kept for a node (<c>readConfigFile</c>), for the file preview.</summary>
     Task<string> ReadConfigFileAsync(Guid fileId, CancellationToken ct) => throw new NotSupportedException("This editor cannot read kept files.");
@@ -818,9 +853,9 @@ public static class FieldRules
         : int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= min && n <= max ? null
         : error;
 
-    /// <summary>The root entries of the credential list.</summary>
-    public static IReadOnlyList<CredentialChoice> RootEntries(IEnumerable<DeviceCredentialName> credentials) =>
-        [.. credentials.Where(c => string.Equals(c.UserName, "root", StringComparison.Ordinal)).Select(c => new CredentialChoice(c.Id, c.UserName, c.Added))];
+    /// <summary>The entries of the credential list.</summary>
+    public static IReadOnlyList<CredentialChoice> Entries(IEnumerable<DeviceCredentialName> credentials) =>
+        [.. credentials.Select(c => new CredentialChoice(c.Id, c.UserName, c.Added))];
 
     /// <summary>A JSON value as a Guid, or null.</summary>
     public static Guid? ToGuid(JsonNode? node) =>

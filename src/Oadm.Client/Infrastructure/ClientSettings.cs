@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
+using Oadm.Client.Tags;
+
 namespace Oadm.Client.Infrastructure;
 
 /// <summary>Client-side settings, stored as JSON in the client data folder.</summary>
@@ -49,7 +51,11 @@ public sealed class ClientSettings
     /// <summary>The client version that stored <see cref="BundledPlugins"/>; a set of a newer client is never cleaned.</summary>
     public string? BundledPluginsVersion { get; set; }
 
-    /// <summary>Device grid group mode: a group per tag.</summary>
+    /// <summary>Device grid: what "Group by" makes groups of; null until chosen (then <see cref="GroupDevicesByTag"/>).</summary>
+    [JsonConverter(typeof(DeviceGroupingJsonConverter))]
+    public DeviceGrouping? DeviceGrouping { get; set; }
+
+    /// <summary>Device grid group mode of clients up to 5.5.2, only read: a group per tag.</summary>
     public bool GroupDevicesByTag { get; set; }
 
     /// <summary>Device grid: one column per compliance check instead of the one Compliance column.</summary>
@@ -58,7 +64,11 @@ public sealed class ClientSettings
     /// <summary>Compliance page: the result text next to each icon (else the icon only, the text on hover).</summary>
     public bool ComplianceShowText { get; set; } = true;
 
-    /// <summary>Compliance page: a group per tag.</summary>
+    /// <summary>Compliance page: what "Group by" makes groups of; null until chosen (then <see cref="ComplianceGroupByTag"/>).</summary>
+    [JsonConverter(typeof(DeviceGroupingJsonConverter))]
+    public DeviceGrouping? ComplianceGrouping { get; set; }
+
+    /// <summary>Compliance page group mode of clients up to 5.5.2, only read: a group per tag.</summary>
     public bool ComplianceGroupByTag { get; set; }
 
     /// <summary>Compliance page: the columns the user turned off (Model, Tags, Result, "check:id").</summary>

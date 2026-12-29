@@ -19,7 +19,7 @@ namespace Oadm.Plugins.ActionRules;
 /// task per device (<see cref="RuleTaskPlugin"/>) started only from the page. Rights: "show" (Operator, Viewer: read),
 /// "manage" (change, on / off, undo; Operator yes), "delete" (Operator yes).
 /// </summary>
-public sealed partial class ActionRulesPlugin : ICorePlugin, IAsyncDisposable
+public sealed partial class ActionRulesPlugin : ICorePlugin, ICorePluginDownloads, IAsyncDisposable
 {
     private readonly DeviceSweepOptions _options;
     private readonly RuleTaskPlugin _task;
@@ -79,16 +79,17 @@ public sealed partial class ActionRulesPlugin : ICorePlugin, IAsyncDisposable
     public string? RequiredPermission(string method) => ActionRulePageTools.Set.RulesMethodOf(method) switch
     {
         ActionRulesMethods.Read or ActionRulesMethods.GetState or ActionRulesMethods.GetProgress or ActionRulesMethods.Templates or ActionRulesMethods.UndoRuns
-            or ActionRulesMethods.Events => PermissionKeys.Show,
-        _ when method == ActionRuleTools.Rules.Method => PermissionKeys.Show,
+            or ActionRulesMethods.Events or ActionRulesMethods.Report => PermissionKeys.Show,
+        _ when method == ActionRuleTools.Rules.Method || method == ActionRuleTools.ReportFile.Method => PermissionKeys.Show,
         ActionRulesMethods.Edit or ActionRulesMethods.Undo or ActionRulesMethods.Deploy or ActionRulesMethods.Build or ActionRulesMethods.RecipientEdit
             or ActionRulesMethods.RecipientDeploy or ActionRulesMethods.RecipientNew or ActionRulesMethods.ScheduleEdit or ActionRulesMethods.ScheduleDeploy => ActionRulesMethods.ManagePermission,
         ActionRulesMethods.Delete or ActionRulesMethods.RecipientDelete or ActionRulesMethods.ScheduleDelete => ActionRulesMethods.DeletePermission,
         _ => null,
     };
 
-    /// <summary>Every run is in the audit log.</summary>
-    public bool IsAudited(string method) => !PluginTool.IsPreviewMethod(method) && RequiredPermission(method) is ActionRulesMethods.ManagePermission or ActionRulesMethods.DeletePermission;
+    /// <summary>Every run and every report is in the audit log.</summary>
+    public bool IsAudited(string method) => method == ActionRulesMethods.Report
+        || (!PluginTool.IsPreviewMethod(method) && RequiredPermission(method) is ActionRulesMethods.ManagePermission or ActionRulesMethods.DeletePermission);
 
     public async Task StartAsync(ICorePluginContext ctx, CancellationToken ct)
     {
@@ -144,6 +145,8 @@ public sealed partial class ActionRulesPlugin : ICorePlugin, IAsyncDisposable
 
                 sweeps.For(caller)?.Start(readIds);
                 return ActionRulesJson.Serialize(await StateAsync(caller, ct).ConfigureAwait(false));
+            case var _ when method == ActionRuleTools.ReportFile.Method:
+                return await ReportToolAsync(caller, payloadJson, ct).ConfigureAwait(false);
             case var _ when method == ActionRuleTools.Rules.Method:
                 var changes = (await Undo.ListAsync(ct).ConfigureAwait(false)).Where(r => Sees(caller, r)).ToList();
                 return ActionRuleTools.Answer(await StateAsync(caller, ct).ConfigureAwait(false), changes, payloadJson);

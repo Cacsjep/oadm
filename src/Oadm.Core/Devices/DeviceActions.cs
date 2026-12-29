@@ -80,10 +80,10 @@ public sealed class DeviceActions(
     }
 
     /// <inheritdoc cref="DeviceFirstPasswordService.SetAsync"/>
-    public Task<IReadOnlyList<DeviceFirstPasswordResult>> SetFirstPasswordAsync(ViewedDevices viewed, string password, CancellationToken ct)
+    public Task<IReadOnlyList<DeviceFirstPasswordResult>> SetFirstPasswordAsync(ViewedDevices viewed, string userName, string password, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(viewed);
-        return firstPasswords.SetAsync(viewed.Ids, password, ct);
+        return firstPasswords.SetAsync(viewed.Ids, userName, password, ct);
     }
 
     /// <inheritdoc cref="DeviceFirstPasswordService.ReadPoliciesAsync(ViewedDevices, CancellationToken)"/>

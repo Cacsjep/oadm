@@ -22,8 +22,9 @@ actions' own tasks decide per device). Details in the plugin's README.
    view are checked at the start of every run through the owner's call; the device tasks then run on the plugin's own task
    runner, only Upgrade AXIS OS online through the owner's runner (their MyAxis sign-in). Why: the action VAPIX commands
    starts VAPIX Commander's task, a page task of another package, which a user's runner refuses for every user.
-2. **Device safety of every action.** Each action starts the existing task of its area with its own checks (API check
-   before the first write, input validated first). Never Network, Users, SD card or any address change; dangerous
+2. **Device safety of every action.** Each action that changes a device starts the existing task of its area with its own
+   checks (API check before the first write, input validated first); Save snapshots only reads the device and needs video,
+   nothing else. Never Network, Users, SD card or any address change; dangerous
    VAPIX commands and commands with a password or file are refused in a schedule (as in Provisioning).
 3. **Never two runs of one schedule at once.** A start that falls due while the schedule's run goes on is skipped and
    logged as its own run row (Skipped). A device already in a running schedule task of the same schedule gets no second.
@@ -51,7 +52,8 @@ actions' own tasks decide per device). Details in the plugin's README.
 
 The nodes of Provisioning (`docs/spec/provisioning.md` "Nodes"), the same code (the node sources are compiled into this
 package too, like Provisioning compiles Device configuration's), the same node list, picker and side panel in the
-editor. Each starts the task of its area; those tasks show in the tasks pane too.
+editor. Each starts the task of its area; those tasks show in the tasks pane too. Restart and Save snapshots are offered
+in Scheduled tasks only, never in Provisioning; Save snapshots starts no task of its own.
 
 | Action | Step name | Task | Starting estimate per device |
 |---|---|---|---|
@@ -59,6 +61,7 @@ editor. Each starts the task of its area; those tasks show in the tasks pane too
 | Upgrade AXIS OS from a file | Upgrade AXIS OS from a file | `oadm.firmware` | 10 min |
 | Apply configuration (`.cfg`) | Apply the configuration | `oadm.device-config.configure` | 1 min |
 | Restart | Restart the device | `oadm.restart` (a new node, not offered in Provisioning) | 3 min |
+| Save snapshots | Save the snapshots | none: the step reads the pictures itself (below) | 1 min |
 | Certificate (PKI HTTPS policy or EST) | Install the certificate | PKI's / EST's | 1 min |
 | 802.1X (PKI policy) | Turn on 802.1X | PKI's | 1 min |
 | VAPIX commands | Run the VAPIX commands | Commander's | 1 min |
@@ -67,6 +70,40 @@ Upgrade AXIS OS online without a valid MyAxis sign-in of the owner: the step fai
 shows a warning on the schedule while the owner's sign-in is missing or expired. A device on the newest version: the
 step is Not needed (success). Not in the first version and never: hardening scan, backup of the configuration
 (decision 2026-11-23); never Network, Users, SD card, Date and time, Autofocus.
+
+## Save snapshots
+
+Agreed 2026-12-28. A picture of every camera on the server, for a look at the site later.
+
+- **What is saved** (multi-sensor decision): every sensor of the camera, its first view area (`GetVideoSourcesAsync`: per
+  sensor the lowest view area, `plugins/Shared/SensorViews.cs`, as for text overlays); extra view areas and a group view
+  are not saved. The highest resolution of the sensor. The JPEG is stored as the camera sends it (the server never decodes
+  pictures). A host that lists no video sources gives view area 1.
+- **Folder**: one folder on the server per action, chosen with the shared `ui:ServerFolderPicker`. Required ("Choose a
+  folder."). The checks of License Plate Center's log folder (`plugins/Shared/PluginFolder.cs`): a full path, it exists
+  (Save never creates one), not inside OADM's `plugin-data`, the host's folder checks
+  (`ICorePluginContext.FolderCheck`) and a write test, on every check and save of the schedule, the refusal directly below
+  the field. A folder another Save snapshots action (of this or another schedule) uses is refused: "Another schedule saves
+  to this folder."
+- **Files**: `<serial>_<sensor>.jpg`, the sensor counted from 1 (`B8A44F32A078_1.jpg`), all in that one folder, no
+  subfolders. The name comes only from the serial (12 hex characters, else the step fails) and the sensor number. A picture
+  is written to a temporary name in the folder and renamed, so no half-written picture stands under its name. A picture
+  larger than 32 MB is refused.
+- **Each run starts fresh**: when a run of the schedule starts (also Run now; never a Skipped or Missed one, never a run
+  whose owner check failed), the pictures of the run before are deleted from the action's folder, before the first device
+  starts: one pass over the folder's file names, only names OADM gives (12 hex characters, `_`, digits, `.jpg`), never
+  anything else. A folder that cannot be read does not stop the run: the devices' steps say why. No days to keep, no size
+  limit.
+- **Results per device**: a device without video is Not needed ("The device has no video."). A sensor whose picture cannot
+  be read: Warning naming the sensors ("Sensor 2: ..."); every sensor failing: Error. A folder that cannot be written
+  (gone, full, no rights): Error "The folder cannot be written: <reason>".
+- **Rights**: only an Administrator saves a schedule with this action ("Only an administrator can save snapshots to a
+  folder."; `ICallContext.IsAdministrator`, SDK 0.20.0), and the owner must still be one at the start of every run, else
+  the run ends Failed with that reason. Others do not see the action in the picker; an existing one shows its folder read
+  only with the reason.
+- **Backup**: the folder setting is part of the schedule (in the backup), the pictures never. No page shows the pictures.
+- **Scale**: one read per sensor, at most the task engine's parallel devices at once; nothing per device is kept after its
+  step; deleting the old pictures is one pass over the folder.
 
 ## A run
 
@@ -107,7 +144,7 @@ step is Not needed (success). Not in the first version and never: hardening scan
   applies only to runs at their time.
 - **Estimate**: devices of the choice now / parallel limit x the time per device (sum of the actions; from this
   schedule's last ended run when it had one, else the table's starting values), plus one per stage for its wait. The
-  parallel limit of the estimate is 16, the setting's default (the SDK does not tell a plugin the setting). Shown
+  parallel limit of the estimate is 32, the setting's default (the SDK does not tell a plugin the setting). Shown
   in the wizard's Overview and on step When. Longer than the time between two runs: a warning directly below When ("A
   run takes about 24 h, longer than the 5 h between runs. A start during a run is skipped."); Save stays possible
   (decision 2026-11-23).
@@ -170,7 +207,8 @@ session). The host logs every call at Debug.
 ## Rights and audit
 
 - Permissions "show" (Operator on, Viewer off) and "manage" (Operator and Viewer off). Save needs "manage" and the
-  right of each action the schedule has, checked against the saving user; Run now needs "manage".
+  right of each action the schedule has, checked against the saving user; Save snapshots also needs an Administrator
+  (above); Run now needs "manage".
 - Users with a device group: their schedules reach only their devices; they see only their own group's schedules
   (owned by a user whose current view is theirs: the owner's call, cached 30 s, decides; a run stores it), administrators
   see all.
@@ -204,3 +242,5 @@ run's failed-device list is capped at 1,000. Run rows kept: 50 per schedule.
 - Parallel limit held with gates; window end cancels queued tasks.
 - The event once per run with its fields; the estimate and its warning.
 - Client: the wizard's steps open in order, errors below fields, Overview lines; headless screenshots of page and wizard.
+- Save snapshots: one and two sensors, no video, a failing sensor, all failing, too large, a folder that cannot be
+  written, file names, what a run deletes, every folder refusal, one folder per action, the Administrator at save and run.

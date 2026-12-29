@@ -303,6 +303,10 @@ public sealed partial class ScheduleEditorViewModel : ValidatingViewModel, INode
 
     bool INodeFormServices.CanRevealCredentials => false;
 
+    IServerFolders? INodeFormServices.ServerFolders => _ctx.ServerFolders;
+
+    bool INodeFormServices.FoldersReadOnly => !_ctx.IsAdministrator;
+
     Task<string> INodeFormServices.RevealCredentialAsync(Guid credentialId, CancellationToken ct) =>
         Task.FromException<string>(new NotSupportedException("A schedule has no passwords."));
 
@@ -310,6 +314,7 @@ public sealed partial class ScheduleEditorViewModel : ValidatingViewModel, INode
     {
         NodeKind.UpgradeOnline => SchedulesTexts.MyAxisNote,
         NodeKind.Restart => SchedulesTexts.RestartNote,
+        NodeKind.Snapshots => SchedulesTexts.SnapshotsNote,
         _ => NodeForms.Note(kind),
     };
 
@@ -323,7 +328,8 @@ public sealed partial class ScheduleEditorViewModel : ValidatingViewModel, INode
         {
             var kinds = Parse<List<ActionKindInfo>>(await _ctx.InvokeAsync(SchedulesMethods.ActionKinds, null, ct).ConfigureAwait(true));
             _kinds = kinds.ToDictionary(k => k.Kind);
-            AddableKinds = [.. kinds.Where(k => ActionKinds.IsAction(k.Kind)).OrderBy(k => NodeLook.Rank(k.Kind))];
+            // Save snapshots writes to a folder of the server: only an administrator adds it.
+            AddableKinds = [.. kinds.Where(k => ActionKinds.IsAction(k.Kind) && (k.Kind != NodeKind.Snapshots || _ctx.IsAdministrator)).OrderBy(k => NodeLook.Rank(k.Kind))];
             _policies = Parse<List<IssuingPolicyInfo>>(await _ctx.InvokeAsync(SchedulesMethods.Policies, null, ct).ConfigureAwait(true));
             _commands = Parse<List<ProfileCommand>>(await _ctx.InvokeAsync(SchedulesMethods.VapixCommands, null, ct).ConfigureAwait(true));
             if (_scheduleId is { } id)
@@ -920,6 +926,12 @@ public sealed partial class ScheduleEditorViewModel : ValidatingViewModel, INode
         _check = check;
         foreach (var node in Nodes)
         {
+            if (node.Fields.OfType<FolderFieldViewModel>().FirstOrDefault() is { } folder)
+            {
+                // The server's refusal of the folder belongs below the field; a field never touched stays without an error.
+                folder.SetServerError(string.IsNullOrWhiteSpace(folder.Folder) && folder.CanChange ? null : check.ActionErrors.GetValueOrDefault(node.Id));
+            }
+
             node.CheckError = check.ActionErrors.GetValueOrDefault(node.Id);
             node.CheckWarning = check.ActionWarnings.GetValueOrDefault(node.Id);
         }

@@ -7,7 +7,7 @@ using Oadm.Contracts.V1;
 
 namespace Oadm.Client.Tags;
 
-/// <summary>A row of the device grid in group mode: a group's header or a device under one of its tags.</summary>
+/// <summary>A row of the device grid in group mode: a group's header or a device in a group.</summary>
 public interface ITagGridRow
 {
     /// <summary>The group the row belongs to (a header: its own group).</summary>
@@ -21,25 +21,44 @@ public interface ITagGridRow
 }
 
 /// <summary>
-/// A group of the device grid in group mode: one tag (header "● Building A · 42 devices" in the tag color) or the
-/// devices without a tag ("No tag", last). One instance per tag, reused across rebuilds. It is also the group's header
+/// A group of the device grid in group mode: one tag (header "Building A · 42 devices" in the tag color), site or model,
+/// or the devices without one (last: "No tag", "This server", "Unknown model"). One instance each, reused across rebuilds.
+/// It is also the group's header
 /// row in the grid's flat list (no device: <see cref="Row"/> is null).
 /// </summary>
 public sealed partial class TagGroupKey : ObservableObject, ITagGridRow, IDeviceGridItem
 {
     public const string NoTagName = "No tag";
+    public const string ThisServerName = "This server";
+    public const string UnknownModelName = "Unknown model";
 
-    internal TagGroupKey(TagInfo? tag)
+    private readonly string? _name;
+
+    internal TagGroupKey(DeviceGrouping grouping, TagInfo? tag = null, string? name = null)
     {
+        Grouping = grouping;
         Tag = tag;
+        _name = name;
     }
 
-    /// <summary>The tag; null for "No tag".</summary>
+    /// <summary>What the group is one of.</summary>
+    public DeviceGrouping Grouping { get; }
+
+    /// <summary>The tag; null for "No tag" and for sites and models.</summary>
     public TagInfo? Tag { get; }
 
-    public bool IsNoTag => Tag is null;
+    /// <summary>The group is about tags: its header has the tag color.</summary>
+    public bool IsTagGroup => Grouping == DeviceGrouping.Tag;
 
-    public string Name => Tag?.Name ?? NoTagName;
+    /// <summary>The devices without a tag, site or model: always the last group.</summary>
+    public bool IsRest => Tag is null && _name is null;
+
+    public string Name => Tag?.Name ?? _name ?? Grouping switch
+    {
+        DeviceGrouping.Site => ThisServerName,
+        DeviceGrouping.Model => UnknownModelName,
+        _ => NoTagName,
+    };
 
     /// <summary>Devices in the group (each device once per group).</summary>
     [ObservableProperty]
@@ -71,7 +90,7 @@ public sealed partial class TagGroupKey : ObservableObject, ITagGridRow, IDevice
     public override string ToString() => HeaderText;
 }
 
-/// <summary>A device under one of its tags (group mode). A device with three tags is three of these.</summary>
+/// <summary>A device in a group (group mode). A device with three tags is three of these, by site or model it is one.</summary>
 public sealed class DeviceTagRow(DeviceRowViewModel row, TagGroupKey group) : IDeviceGridItem, ITagGridRow
 {
     public DeviceRowViewModel Row { get; } = row;
@@ -82,31 +101,29 @@ public sealed class DeviceTagRow(DeviceRowViewModel row, TagGroupKey group) : ID
 }
 
 /// <summary>
-/// Group mode of the device grid: the shown devices as (device x tag) rows, a device with several tags under every one
-/// of them, devices without tags under "No tag". One flat list: each group's header row, then its devices (none while the
+/// Group mode of the device grid: the shown devices by tag, site or model as (device x group) rows, a device with several
+/// tags under every one of them, devices without one in the last group. One flat list: each group's header row, then its devices (none while the
 /// group is collapsed); the grid never groups by itself (its grouped view finds rows by walking a group from the start:
 /// quadratic at 100,000 devices). Rebuilt in O(devices x tags) with one collection reset, only when the shown devices, a
-/// device's tags, the tag names or a group's chevron changed; status and other updates of a row reach the grid through
+/// device's tags (site, model), the tag names or a group's chevron changed; status and other updates of a row reach the grid through
 /// bindings on the shared <see cref="DeviceRowViewModel"/>. Row objects are reused across rebuilds. UI thread only.
 /// </summary>
 public sealed class DeviceTagGrouping
 {
     private readonly Dictionary<TagInfo, TagGroupKey> _keys = [];
-    private readonly TagGroupKey _noTag = new(null);
+    private readonly Dictionary<(DeviceGrouping Grouping, string Name), TagGroupKey> _namedKeys = [];
     private readonly Dictionary<(DeviceRowViewModel Row, TagGroupKey Group), DeviceTagRow> _rows = [];
-    private readonly Dictionary<string, IReadOnlyList<string>> _tagsAtBuild = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, object?> _valuesAtBuild = new(StringComparer.Ordinal);
     private readonly Dictionary<TagGroupKey, int> _order = [];
     private IReadOnlyList<DeviceRowViewModel> _source = [];
     private List<TagGroupKey> _groups = [];
     private Dictionary<TagGroupKey, List<DeviceTagRow>> _members = [];
 
-    public DeviceTagGrouping()
-    {
-        _noTag.PropertyChanged += OnKeyChanged;
-    }
+    /// <summary>What the groups are made of; it takes effect with the next <see cref="Rebuild"/>.</summary>
+    public DeviceGrouping Grouping { get; set; } = DeviceGrouping.Tag;
 
     /// <summary>
-    /// The grid items of group mode in group order (tag name, "No tag" last): each group's header, then its devices in
+    /// The grid items of group mode in group order (by name, the devices without one last): each group's header, then its devices in
     /// source order (none while the group is collapsed).
     /// </summary>
     public RangeObservableCollection<ITagGridRow> Rows { get; } = [];
@@ -122,15 +139,16 @@ public sealed class DeviceTagGrouping
     {
         ArgumentNullException.ThrowIfNull(devices);
         _source = devices;
-        _tagsAtBuild.Clear();
+        _valuesAtBuild.Clear();
         var members = new Dictionary<TagGroupKey, List<DeviceTagRow>>();
         var used = new HashSet<(DeviceRowViewModel, TagGroupKey)>();
         foreach (DeviceRowViewModel device in devices)
         {
-            _tagsAtBuild[device.Id] = device.Tags;
-            if (device.TagChips.Count == 0)
+            object? value = ValueOf(device);
+            _valuesAtBuild[device.Id] = value;
+            if (Grouping != DeviceGrouping.Tag || device.TagChips.Count == 0)
             {
-                Add(device, _noTag);
+                Add(device, NamedKey(value as string));
                 continue;
             }
 
@@ -138,7 +156,7 @@ public sealed class DeviceTagGrouping
             {
                 if (!_keys.TryGetValue(tag, out TagGroupKey? key))
                 {
-                    key = new TagGroupKey(tag);
+                    key = new TagGroupKey(DeviceGrouping.Tag, tag);
                     key.PropertyChanged += OnKeyChanged;
                     _keys[tag] = key;
                 }
@@ -156,12 +174,9 @@ public sealed class DeviceTagGrouping
             }
         }
 
-        List<TagGroupKey> groups = members.Keys.Where(k => !k.IsNoTag).ToList();
-        groups.Sort((a, b) => TagStore.Compare(a.Tag, b.Tag));
-        if (members.ContainsKey(_noTag))
-        {
-            groups.Add(_noTag);
-        }
+        List<TagGroupKey> groups = members.Keys.Where(k => !k.IsRest).ToList();
+        groups.Sort((a, b) => a.IsTagGroup ? TagStore.Compare(a.Tag, b.Tag) : StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name));
+        groups.AddRange(members.Keys.Where(k => k.IsRest));
 
         foreach (TagGroupKey group in groups)
         {
@@ -227,16 +242,18 @@ public sealed class DeviceTagGrouping
     }
 
     /// <summary>
-    /// Whether any of these devices has other tags than at the last rebuild (O(changed ids)): only then the groups change.
+    /// Whether any of these devices has other tags (site, model) than at the last rebuild (O(changed ids)): only then the
+    /// groups change.
     /// </summary>
-    public bool TagsChanged(IEnumerable<string> deviceIds, Func<string, DeviceRowViewModel?> find)
+    public bool GroupsAffected(IEnumerable<string> deviceIds, Func<string, DeviceRowViewModel?> find)
     {
         ArgumentNullException.ThrowIfNull(deviceIds);
         ArgumentNullException.ThrowIfNull(find);
         foreach (string id in deviceIds)
         {
             DeviceRowViewModel? row = find(id);
-            if (_tagsAtBuild.TryGetValue(id, out IReadOnlyList<string>? tags) && row is not null && !ReferenceEquals(tags, row.Tags))
+            // Tags compare by reference (a row keeps its list until its tags change), site and model names by text.
+            if (row is not null && _valuesAtBuild.TryGetValue(id, out object? value) && !Equals(value, ValueOf(row)))
             {
                 return true;
             }
@@ -273,6 +290,27 @@ public sealed class DeviceTagGrouping
         return result;
     }
 
+    /// <summary>What decides the device's groups: its tag list, or the name of its site or model (null without one).</summary>
+    private object? ValueOf(DeviceRowViewModel device) => Grouping switch
+    {
+        DeviceGrouping.Site => device.SiteName,
+        DeviceGrouping.Model => string.IsNullOrEmpty(device.Model) ? null : device.Model,
+        _ => device.Tags,
+    };
+
+    /// <summary>The group of a site or model, or (null) of the devices without one.</summary>
+    private TagGroupKey NamedKey(string? name)
+    {
+        if (!_namedKeys.TryGetValue((Grouping, name ?? ""), out TagGroupKey? key))
+        {
+            key = new TagGroupKey(Grouping, name: name);
+            key.PropertyChanged += OnKeyChanged;
+            _namedKeys[(Grouping, name ?? "")] = key;
+        }
+
+        return key;
+    }
+
     /// <summary>The flat list: each group's header, then its devices unless it is collapsed.</summary>
     private void ShowRows()
     {
@@ -297,7 +335,7 @@ public sealed class DeviceTagGrouping
         }
     }
 
-    /// <summary>By group (tag name order, "No tag" last), the header before the group's devices.</summary>
+    /// <summary>By group (name order, the devices without one last), the header before the group's devices.</summary>
     private sealed class GroupOrder(Dictionary<TagGroupKey, int> order) : System.Collections.IComparer
     {
         public int Compare(object? x, object? y) => Rank(x).CompareTo(Rank(y));

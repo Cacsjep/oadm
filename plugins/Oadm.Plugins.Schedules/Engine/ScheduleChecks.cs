@@ -78,7 +78,11 @@ public static partial class ScheduleChecks
         TimeSpan? LearnedDeviceTime,
         bool CheckPast = true,
         bool StrictDevices = true,
-        int? KnownDeviceCount = null);
+        int? KnownDeviceCount = null)
+    {
+        /// <summary>Why the server cannot save pictures into a folder; null: not checked (tests).</summary>
+        public Func<string, CancellationToken, Task<string?>>? FolderProblem { get; init; }
+    }
 
     public static async Task<ScheduleCheck> CheckAsync(Schedule schedule, ICallContext caller, Inputs inputs, CancellationToken ct)
     {
@@ -145,6 +149,9 @@ public static partial class ScheduleChecks
         else
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
+            var folders = new HashSet<string>(
+                inputs.Others.Where(o => o.Schedule.Id != schedule.Id).SelectMany(o => o.Schedule.Actions ?? []).Select(SnapshotsNode.FolderOf).OfType<string>(),
+                SnapshotsNode.FolderComparer);
             for (var i = 0; i < actions.Count; i++)
             {
                 var action = actions[i];
@@ -160,9 +167,17 @@ public static partial class ScheduleChecks
                     continue;
                 }
 
-                if (node.Check(action.Settings, inputs.Context) is { } error)
+                if (action.Kind == NodeKind.Snapshots && !caller.IsAdministrator)
+                {
+                    errors[action.Id!] = SchedulesInfo.SnapshotsNeedAdministrator;
+                }
+                else if (node.Check(action.Settings, inputs.Context) is { } error)
                 {
                     errors[action.Id!] = error;
+                }
+                else if (SnapshotsNode.FolderOf(action) is { } folder && await FolderErrorAsync(folder, folders, inputs, ct).ConfigureAwait(false) is { } refused)
+                {
+                    errors[action.Id!] = refused;
                 }
                 else if (node.Warning(action.Settings, inputs.Context) is { } warning)
                 {
@@ -195,6 +210,17 @@ public static partial class ScheduleChecks
             Estimate = estimate,
             NextRun = next,
         };
+    }
+
+    /// <summary>A folder of one Save snapshots action only, and one the server can write to.</summary>
+    private static async Task<string?> FolderErrorAsync(string folder, HashSet<string> taken, Inputs inputs, CancellationToken ct)
+    {
+        if (!taken.Add(folder))
+        {
+            return SchedulesInfo.SnapshotsFolderTaken;
+        }
+
+        return inputs.FolderProblem is { } check ? await check(folder, ct).ConfigureAwait(false) : null;
     }
 
     /// <summary>

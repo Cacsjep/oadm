@@ -90,6 +90,12 @@ public static class ActionRulesMethods
     /// <summary><see cref="BuildRequest"/> -> <see cref="RunStarted"/>: creates a new rule on the devices. Right "manage".</summary>
     public const string Build = "build";
 
+    /// <summary>
+    /// Download (<c>ICorePluginDownloads</c>): <see cref="ReportRequest"/> -> the PDF report of the rules of the last read.
+    /// Right "show", audited.
+    /// </summary>
+    public const string Report = "report";
+
     public const string RowsTopic = "rows";
 
     public const string StateTopic = "state";
@@ -121,6 +127,12 @@ public static class RuleTaskActions
     /// <summary>The actions that create something on devices that may not have it yet (no ids per device).</summary>
     public static bool IsDeploy(string? action) => action is Deploy or RecipientDeploy or ScheduleDeploy;
 }
+
+/// <summary>
+/// The report of the rules of the devices <see cref="DeviceIds"/> (null: every device read) as the server read them last.
+/// <see cref="UtcOffsetMinutes"/> is the user's time for the report's date (null: UTC).
+/// </summary>
+public sealed record ReportRequest(IReadOnlyList<Guid>? DeviceIds, int? UtcOffsetMinutes = null);
 
 /// <summary>States of a device row.</summary>
 public static class RowStates

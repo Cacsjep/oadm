@@ -314,6 +314,8 @@ The page reads of the bundled plugins (read only, the page's own rights and devi
   caller's device scope: per rule name the devices that have it and run it (at most 30 names), then one row per device
   and rule (event, conditions, action, the device's recipient and schedule counts). Passwords are empty in the page's
   rows already and never named.
+- `oadm_device_rules_report` (Action Rule Editor, "show"; the device filter): the editor's PDF report of the chosen devices
+  or all, made from the last read, as a file (download `report`).
 - `oadm_device_triggers_list(search, problems)`, `oadm_device_triggers_devices(trigger_id, connection)` (Device triggers,
   "show"): the triggers of the caller's scope with their counts, and one trigger's devices with how OADM receives the
   event from each (the page's Get, so another scope's trigger answers like an unknown one).
@@ -331,7 +333,7 @@ The page reads of the bundled plugins (read only, the page's own rights and devi
 plugin declares `ICorePlugin.Tools` (`McpPluginCoverageTests` reads the source of every bundled plugin); a package
 without a core plugin (a task plugin, an event rule action) is covered by the task tools (`oadm_tasks_catalog`,
 `oadm_task_preview`, `oadm_tasks_get` with its steps and log) and `oadm_rules_catalog`. The exceptions carry their reason:
-Web View (the device's own web interface), System report (its reports belong to one user's session) and the event rule
+System report (its reports belong to one user's session) and the event rule
 action plugins Notifications, Outputs, MQTT, Modbus and OPC UA (`oadm_recipients_list`, `oadm_io_ports`).
 Live View offers its saved views; its video stays in the client.
 
@@ -452,11 +454,12 @@ changes (`will_change`, `unit`) for the Assistant's card. Bundled:
   in `set_passwords` (save: field names; import: command id and field), entered by the user and stored encrypted like the
   page's; without the master key's protector the preview refuses "OADM cannot store passwords for saved commands here.").
 - Live View: `views`, `view_save`, `view_delete` (saved views; no tool opens video).
+- Web View: `paths`, `path_save`, `path_remove` (the saved paths of the page list; no tool opens a web interface).
 
 ### Not over MCP
 
 Live video, Live View tabs, Dashboards live updates, Metadata Monitor and I/O Monitor streams (their state and one read
-are offered, see "Plugins"), continuous pan and tilt (a held button), Web View, System report; Forget server (a client's
+are offered, see "Plugins"), continuous pan and tilt (a held button), the web interface in Web View, System report; Forget server (a client's
 own list); the credential list's passwords (its entries are added and removed by tools); a role's start page; Import from
 ADM ("Open points"). Everything else a user can do is a tool (decision 2026-11-15).
 
@@ -501,7 +504,7 @@ built"; a backup only to an administrator, encrypted with its password, "Adminis
   and `oadm_snapshot_report_report_file(job_id)` (the report PDF of the caller's job, download `downloadReport`),
   `oadm_pki_certificate_file(id, format)` and `oadm_pki_ca_file(previous_id, format)` (PEM or DER of the certificate only,
   downloads `downloadCertificate`, `exportPublic`, `exportPrevious`; Administrator), `oadm_hardening_results_csv` (download
-  `resultsCsv`).
+  `resultsCsv`), `oadm_device_rules_report` (download `report`).
 - Every download over a link is audited "Downloaded file" as the caller ("MCP <key name>", or the user from the
   assistant), once (a source that audits itself, such as `TaskService.DownloadResult`, is not audited twice).
 

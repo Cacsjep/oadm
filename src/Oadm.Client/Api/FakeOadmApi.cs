@@ -40,10 +40,10 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
     {
         PollingIntervalSeconds = 60,
         FullRefreshMinutes = 10,
-        ScanParallelism = 32,
+        ScanParallelism = 64,
         ScanTimeoutMs = 1500,
         ZeroConfSeconds = 30,
-        MaxParallelTasksPerPlugin = 16,
+        MaxParallelTasksPerPlugin = 32,
         WaitingRetryMinutes = 15,
         ClockToleranceSeconds = 2,
         AllowBasicOverHttp = false,
@@ -1162,6 +1162,7 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
         DeviceTriggersPluginId => InvokeDeviceTriggersAsync(method, payloadJson),
         LiveViewPluginId => InvokeLiveViewAsync(method, payloadJson),
         DashboardsPluginId => InvokeDashboardsAsync(method, payloadJson),
+        WebViewPluginId => InvokeWebViewAsync(method, payloadJson),
         EdgeRecordingPluginId => InvokeEdgeRecordingAsync(method, payloadJson, ct),
         EdgeStoragePluginId => InvokeEdgeStorageAsync(method, payloadJson, ct),
         ProvisioningPluginId when method == "state" => Task.FromResult<string?>(ProvisioningReady ? "{\"on\":true,\"ready\":true}" : "{\"on\":false,\"ready\":false}"),
@@ -1638,6 +1639,7 @@ public sealed partial class FakeOadmApi : IOadmApi, IDisposable
             Id = Guid.NewGuid().ToString(),
             UserName = userName,
             Created = Timestamp.FromDateTime(DateTime.UtcNow),
+            TooWeakForAxisOs13 = Oadm.Contracts.Devices.PasswordRules.IsTooWeakForAxisOs13(password),
         };
         _credentials.Add(entry);
         _credentialPasswords[entry.Id] = password;

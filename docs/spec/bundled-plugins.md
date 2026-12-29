@@ -65,8 +65,8 @@ the version and commits it.
   the old version after the upload is never a rollback by itself (the wait goes on, at the timeout the device's status
   decides); an image of the version the device already runs is done only with a proof that it was installed (an upgrade
   that waits for the commit, or the device was away for more than one probe where the status cannot say), else the task
-  fails at the timeout; a cancel after the upload says that the device rolls back by itself and restarts; at most 4
-  devices at a time.
+  fails at the timeout; a cancel after the upload says that the device rolls back by itself and restarts; how many
+  devices upgrade at once is the server setting Parallel tasks per plugin.
 - Upgrade path (README "Upgrade path"): advice only, never refused; "Not recommended" only when an upgrade jumps over
   an LTS track, leaving the device's LTS track is a note in Details (OADM does not know the latest version of a track). A
   major version with breaking changes (13) shows one line with the Axis guide below the list, never one per device.
@@ -75,7 +75,8 @@ the version and commits it.
   before the upload and refuses with "Nothing was changed.".
 - AXIS OS online (built, verified 2026-11-02 on Windows with a real MyAxis account; README "AXIS OS online"): one device table, per
   device a version from axis.com (Recommended = newest on its own track, Latest LTS, Latest active) or a
-  chosen file; choosing on one device changes only that device; the lookup reads only the selected models' public listings (query `online`, 8 models at a time, no
+  chosen file; **Choose files** in the header takes one file per model, or a folder (per device the newest file on its own major version, an 11 stays on 11, else the newest one; up to 3 levels of
+  subfolders, files without a model in the name ignored); choosing on one device changes only that device; the lookup reads only the selected models' public listings (query `online`, 8 models at a time, no
   cache); the server reads URL, size and SHA-256 from axis.com itself and downloads with the starting user's MyAxis
   sign-in ([myaxis.md](myaxis.md), step "Download AXIS OS from axis.com"; a device with a version from axis.com is refused without
   one, before any write; a device with a chosen file never needs it), one read of axis.com per version per run; the
@@ -174,7 +175,7 @@ command**. Command format: `Schema/command-format.md` + `command.schema.json` (t
 ## NTP server (core plugin)
 
 `plugins/Oadm.Plugins.NtpServer` (+ `.Client`), id `oadm.ntp-server`, rail page **NTP server** (group Servers, icon
-`metronome`), on by default. Own RFC 5905 server-mode implementation (SNTPv4 compatible) on UDP 123, no library;
+`metronome`), off by default. Own RFC 5905 server-mode implementation (SNTPv4 compatible) on UDP 123, no library;
 contributes the task **Use OADM as NTP server**.
 
 - Rules that must hold: requests are always answered at once from the current time source state, never waiting for the
@@ -193,7 +194,7 @@ contributes the task **Use OADM as NTP server**.
 ## DHCP server (core plugin)
 
 `plugins/Oadm.Plugins.DhcpServer` (+ `.Client`), id `oadm.dhcp-server`, rail page **DHCP server** (group Servers, icon
-`network`), on by default, starts disabled, not for devices at a site (`siteSupport` none). Own RFC 2131 / 2132
+`network`), off by default, starts disabled, not for devices at a site (`siteSupport` none). Own RFC 2131 / 2132
 implementation, IPv4 only, one interface, no relay agents; static leases, the lease list, and optionally adding Axis
 devices that get an address. Per-OS setup and the manual test plan: plugin `README.md`.
 
@@ -401,15 +402,16 @@ toolbar button, Provisioning management, the Add devices page's "Provisioning" a
 
 `plugins/Oadm.Plugins.Schedules` (+ `.Client`), id `oadm.schedules`, rail page Scheduled tasks (with the built-in entries,
 above Sites), icon `calendarClock`, **free, always on**. Built 2026-11-23: [schedules.md](schedules.md). A schedule has devices, a time and
-actions (the nodes of Provisioning plus Restart); each run gives every device one task "Run <schedule>" with one named
-step per action.
+actions (the nodes of Provisioning plus Restart and Save snapshots); each run gives every device one task "Run <schedule>"
+with one named step per action.
 
 - Rules that must hold: runs as its owner with the owner's current rights and view (`IUserCalls`, SDK 0.16.0), nothing
   runs when one is missing; never two runs of one schedule; Roll out in stages stops at the first failure, devices that
   are not Ok are counted, never tried, never stopping it; parallel tasks follow the server setting; the actions start the
   tasks of their areas with their checks; never Network, Users, SD card; files and secrets in the vault like
-  Provisioning's; one event "Schedule run ended" per run.
-- Rights: "show" and "manage"; saving also needs the right of every action.
+  Provisioning's; one event "Schedule run ended" per run. Save snapshots only reads devices, saves every sensor's first view
+  area into a server folder of its own, and each run deletes only the pictures OADM named there.
+- Rights: "show" and "manage"; saving also needs the right of every action; Save snapshots needs an Administrator.
 - MCP: `oadm_schedules_list`, `_get`, `_runs`, `_actions`, changes with preview and run.
 
 ## VPN Fleet (core plugin)
@@ -573,7 +575,13 @@ many devices. Every settings form uses the bundled action catalog (`Catalog/acti
   AXIS OS 10 appends; built-in schedules are never changed or deleted, a used schedule is deleted only together with its
   rules.
 - Roles: "show" (Operator, Viewer), "Change action rules" (`manage`, Operator yes), "Delete action rules" (`delete`,
-  Operator yes); every change, copy, delete and undo is audited.
+  Operator yes); every change, copy, delete, undo and report download is audited.
+- PDF report (**Generate PDF report**, Rules tab; "show", audited): the download `report`, made from the last read of the
+  chosen devices (no device is asked; "Read the devices first." without one); every rule that is on once, grouped like
+  "What it does", as boxes When / If / Then, the action's settings and its devices (name, address, serial number), then the
+  recipients and schedules those rules use. Never rules that are off, devices not read, or a password (only "Set" or
+  "Empty"). At most 500 rules and 10,000 device rows; the rest is counted. Same look as the other table PDFs
+  (`plugins/Shared/Pdf`). Tool `oadm_device_rules_report` (a file).
 - Device groups: one table per device scope; every device id of a request in the caller's devices or the whole request
   is refused (NOT_FOUND) before anything is read, saved or started; undo runs per group.
 - MCP ([mcp.md](mcp.md)): the read-only tool `oadm_device_rules_list` (the rules the editor read last for the caller's
@@ -634,8 +642,16 @@ Without the OS browser runtime (WebView2, WebKitGTK) the page says what to insta
   tab in 5 s); the logs name
   paths without their query; refused statuses are not contacted; every open is audited. Permissions "oadm.web-view:show" and "oadm.web-view:open" (full device control), both
   off for the built-in Operator by default; without "open" the page says "Your role does not allow opening devices."
-- Device groups: no page methods; the tree lists only the user's devices and `DeviceWebService` takes the device from the
-  user's view, so a tab's requests end when its device leaves the view (its tab closes like a removed device's).
+- Saved paths: **Save** next to the custom path field saves it on the server for all users; saved paths are at the
+  bottom of the page select, below a divider, each with Remove (one click, no question), and open like a typed path. At
+  most 20 on a server, each at most 200 characters, only a path on the device (`DevicePaths.IsOnDevice`, checked on the
+  server too); a path the user already sees gets no second entry. "oadm.web-view:paths" (Operator yes, Viewer no) saves
+  and removes, audited; without it Save and Remove are hidden. Everyone on the page uses the saved paths their device
+  group may see. Tools: `oadm_web_view_paths`, `oadm_web_view_path_save`, `oadm_web_view_path_remove`.
+- Device groups: a saved path is a shared object of the group of the user who saved it
+  ([device-scope.md](device-scope.md)); no method reaches a device; the tree lists only the user's devices and
+  `DeviceWebService` takes the device from the user's view, so a tab's requests end when its device leaves the view (its
+  tab closes like a removed device's).
 - Other pages open a page of a device here (SDK 0.7.0 `ICorePluginClientContext.OpenDevicePage`, e.g. Open app page of
   Applications): the host checks the page, the role, the device and the path (`DevicePageRequest.IsDevicePath`), the
   page opens or reuses the device's tab on that path (its preset when one has the path, else Custom).
@@ -784,7 +800,7 @@ zone from the 313 IANA zones of AXIS OS, daylight saving, time mode: server time
 
 ## Text overlays
 
-`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, on by default, context menu group **Overlays**
+`plugins/Oadm.Plugins.Overlays` (+ `.Client`), package `oadm.overlays`, always on, context menu group **Overlays**
 (icon `text`): **Add overlays** (`oadm.overlays.add`), **Replace overlays** (`oadm.overlays.replace`), **Remove matching
 overlays** (`oadm.overlays.remove-matching`; one dialog each; Read from a camera copies one camera's text overlays into
 it) and, last after a separator (`IsDestructive`), **Remove all overlays** (`oadm.overlays.remove-all`, a confirmation

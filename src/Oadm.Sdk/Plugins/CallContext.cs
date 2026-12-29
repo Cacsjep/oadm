@@ -48,6 +48,12 @@ public interface ICallContext
     Task RequireCurrentDeviceAccessAsync(string permission, Guid deviceId, CancellationToken ct) =>
         throw new UnauthorizedAccessException("Current device authorization is unavailable.");
 
+    /// <summary>
+    /// The user has the Administrator role (SDK 0.20.0), for what only an administrator may do whatever the role editor grants,
+    /// such as choosing a folder of the server. Fail closed: the default answers false.
+    /// </summary>
+    bool IsAdministrator => false;
+
     /// <summary>The user may reach every device (administrators always). False for a user limited to a device group.</summary>
     bool HasAllDevices { get; }
 

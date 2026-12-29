@@ -2,10 +2,9 @@ using System.Globalization;
 using System.Text;
 
 using MigraDoc.DocumentObjectModel;
-using MigraDoc.DocumentObjectModel.Tables;
-using MigraDoc.Rendering;
 
 using Oadm.Contracts.Text;
+using Oadm.Plugins.Shared;
 using Oadm.Server.Logging.Export;
 
 namespace Oadm.Plugins.LicensePlates.Log;
@@ -23,7 +22,7 @@ internal sealed record PlateExportHead(IReadOnlyList<string> Filter, string Serv
 /// The CSV and PDF of the Log tab (docs/spec/license-plate-center.md "Log", decisions 2026-11-27): exactly the rows the filters
 /// and the search show, newest first, at most <see cref="LicensePlateLimits.MaxExportRows"/>, in the columns the user chose
 /// on the Log in their order (the CSV without Picture). The PDF has the look of the Logs page export (A4 landscape, Roboto
-/// through the shared <see cref="LogPdfFonts"/>), with the plate crops while it has at most
+/// through the shared <see cref="PdfBase"/>), with the plate crops while it has at most
 /// <see cref="LicensePlateLimits.MaxPdfPictureRows"/> rows and at most <see cref="MaxPdfColumnsWithPicture"/> other columns;
 /// else Picture is left out and its head says so.
 /// </summary>
@@ -33,12 +32,6 @@ internal static class PlateLogExport
 
     /// <summary>More columns than this beside Picture leave no room for the crop on A4 landscape.</summary>
     public const int MaxPdfColumnsWithPicture = 11;
-
-    private static readonly Color Text = new(0x20, 0x20, 0x20);
-    private static readonly Color Secondary = new(0x6B, 0x6B, 0x6B);
-    private static readonly Color Line = new(0xD9, 0xD9, 0xD9);
-    private static readonly Color Surface = new(0xF2, 0xF2, 0xF2);
-    private static readonly Unit TableWidth = Unit.FromCentimeter(29.7 - 2 * 1.5);
 
     /// <summary>The CSV's columns: the chosen ones without Picture.</summary>
     public static IReadOnlyList<string> CsvKeys(PlateExportHead head)
@@ -165,74 +158,14 @@ internal static class PlateLogExport
         ArgumentNullException.ThrowIfNull(head);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(picture);
-        LogPdfFonts.EnsureInstalled();
         var keys = PdfKeys(rows, head);
-        var document = new Document();
-        document.Info.Title = Title;
-        document.Info.Author = head.ExportedBy;
-        document.Info.Subject = "OADM " + Title;
-        var normal = document.Styles[StyleNames.Normal]!;
-        normal.Font.Name = LogPdfFonts.Family;
-        normal.Font.Size = keys.Count > 12 ? 7 : 8;
-        normal.Font.Color = Text;
-        var footerStyle = document.Styles[StyleNames.Footer]!;
-        footerStyle.Font.Size = 7.5;
-        footerStyle.Font.Color = Secondary;
-
-        var section = document.AddSection();
-        var setup = document.DefaultPageSetup.Clone();
-        setup.PageWidth = Unit.FromCentimeter(29.7);
-        setup.PageHeight = Unit.FromCentimeter(21);
-        setup.Orientation = Orientation.Portrait;
-        setup.TopMargin = Unit.FromCentimeter(1.3);
-        setup.BottomMargin = Unit.FromCentimeter(1.6);
-        setup.LeftMargin = Unit.FromCentimeter(1.5);
-        setup.RightMargin = Unit.FromCentimeter(1.5);
-        setup.FooterDistance = Unit.FromCentimeter(0.7);
-        section.PageSetup = setup;
-
-        var foot = section.Footers.Primary.AddTable();
-        foot.Borders.Visible = false;
-        foot.AddColumn(TableWidth * 0.75);
-        foot.AddColumn(TableWidth * 0.25);
-        var footRow = foot.AddRow();
-        footRow.Cells[0].AddParagraph(Title + " · " + head.ServerName);
-        var pages = footRow.Cells[1].AddParagraph();
-        pages.Format.Alignment = ParagraphAlignment.Right;
-        pages.AddText("Page ");
-        pages.AddPageField();
-        pages.AddText(" of ");
-        pages.AddNumPagesField();
-
-        var title = section.AddParagraph(Title);
-        title.Format.Font.Size = 16;
-        title.Format.Font.Bold = true;
-        title.Format.SpaceAfter = Unit.FromPoint(4);
-        foreach (var line in HeadLines(rows, head))
-        {
-            var p = section.AddParagraph(line);
-            p.Format.Font.Color = Secondary;
-            p.Format.Font.Size = 8.5;
-        }
-
-        section.AddParagraph().Format.SpaceAfter = Unit.FromPoint(6);
+        var document = PdfBase.NewDocument(Title, head.ExportedBy, keys.Count > 12 ? 7 : 8);
+        var section = PdfBase.AddPages(document, Title + " · " + head.ServerName);
+        PdfBase.AddTitle(section, Title, HeadLines(rows, head));
 
         var share = keys.Sum(Weight);
-        var grid = section.AddTable();
-        grid.Borders.Visible = false;
-        grid.LeftPadding = Unit.FromPoint(3);
-        grid.RightPadding = Unit.FromPoint(3);
-        grid.TopPadding = Unit.FromPoint(2);
-        grid.BottomPadding = Unit.FromPoint(2);
-        foreach (var key in keys)
-        {
-            grid.AddColumn(TableWidth * (Weight(key) / share));
-        }
-
-        var header = grid.AddRow();
-        header.HeadingFormat = true;
-        header.Shading.Color = Surface;
-        header.Format.Font.Bold = true;
+        var grid = PdfBase.AddTable(section, keys.Select(k => (Unit)(PdfBase.TableWidth * (Weight(k) / share))));
+        var header = PdfBase.AddHeaderRow(grid);
         for (var i = 0; i < keys.Count; i++)
         {
             var p = header.Cells[i].AddParagraph(LogColumns.Header(keys[i]));
@@ -242,7 +175,7 @@ internal static class PlateLogExport
             }
         }
 
-        var pictureWidth = TableWidth * (Weight(LogColumns.Picture) / share) - Unit.FromPoint(6);
+        var pictureWidth = PdfBase.TableWidth * (Weight(LogColumns.Picture) / share) - Unit.FromPoint(6);
         var inlineReadAs = !keys.Contains(LogColumns.ReadAs);
         var gapAt = GapColumn(keys);
         for (var r = 0; r < rows.Count; r++)
@@ -253,16 +186,14 @@ internal static class PlateLogExport
             }
 
             var read = rows[r];
-            var row = grid.AddRow();
-            row.Borders.Bottom.Color = Line;
-            row.Borders.Bottom.Width = Unit.FromPoint(0.5);
+            var row = PdfBase.AddRow(grid);
             for (var c = 0; c < keys.Count; c++)
             {
                 var key = keys[c];
                 if (read.Gap && c == gapAt)
                 {
                     row.Cells[c].MergeRight = keys.Count - c - 1;
-                    row.Cells[c].AddParagraph(GapText(read, clock)).Format.Font.Color = Secondary;
+                    row.Cells[c].AddParagraph(GapText(read, clock)).Format.Font.Color = PdfBase.Secondary;
                     break;
                 }
 
@@ -282,7 +213,7 @@ internal static class PlateLogExport
                         if (inlineReadAs && read.ReadAs is { Length: > 0 } readAs)
                         {
                             plate.AddLineBreak();
-                            plate.AddFormattedText("read as " + readAs).Color = Secondary;
+                            plate.AddFormattedText("read as " + readAs).Color = PdfBase.Secondary;
                         }
 
                         break;
@@ -301,12 +232,6 @@ internal static class PlateLogExport
             section.AddParagraph("No reads.");
         }
 
-        ct.ThrowIfCancellationRequested();
-        var renderer = new PdfDocumentRenderer { Document = document };
-        renderer.RenderDocument();
-        renderer.PdfDocument.Options.CompressContentStreams = true;
-        using var stream = new MemoryStream();
-        renderer.PdfDocument.Save(stream, closeStream: false);
-        return stream.ToArray();
+        return PdfBase.Render(document, ct);
     }
 }

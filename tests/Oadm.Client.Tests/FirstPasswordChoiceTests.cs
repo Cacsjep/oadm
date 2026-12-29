@@ -24,7 +24,7 @@ namespace Oadm.Client.Tests;
 
 /// <summary>
 /// The credential choice of a first password (the add page's first password editor and the context menu's Set password):
-/// root's entries of the credential list for Administrators, the eye with the Credentials page's rules, the typed fields off
+/// the saved credentials for Administrators, the eye with the Credentials page's rules, the typed fields off
 /// while an entry is chosen, and the entry's id (never its password) to the server.
 /// </summary>
 public sealed class FirstPasswordChoiceTests : IDisposable
@@ -62,7 +62,7 @@ public sealed class FirstPasswordChoiceTests : IDisposable
     // ------------------------------------------------------------------ the choice
 
     [Fact]
-    public async Task An_administrator_chooses_from_the_entries_of_root_oldest_first_with_the_time_they_were_added()
+    public async Task An_administrator_chooses_from_every_saved_credential_oldest_first_with_the_time_they_were_added()
     {
         IOadmApi api = ApiWithList();
         var choice = new FirstPasswordChoice(api, isAdministrator: true);
@@ -71,11 +71,16 @@ public sealed class FirstPasswordChoiceTests : IDisposable
         await choice.LoadAsync(CancellationToken.None);
 
         Assert.True(choice.IsAvailable);
-        Assert.Equal([null, "old-root", "new-root"], choice.Options.Select(o => o.CredentialId));
+        Assert.Equal([null, "operator", "old-root", "new-root"], choice.Options.Select(o => o.CredentialId));
         Assert.Equal(FirstPasswordChoice.TypeNew, choice.Options[0].Label);
-        Assert.Equal("root", choice.Options[1].Label);
-        Assert.Equal(CredentialTexts.Added(Older), choice.Options[1].AddedText);
-        Assert.Equal(CredentialTexts.Added(Newer), choice.Options[2].AddedText);
+        Assert.Equal(["operator", "root"], choice.Options.Skip(1).Take(2).Select(o => o.Label));
+        Assert.Equal(CredentialTexts.Added(Older), choice.Options[2].AddedText);
+        Assert.Equal(CredentialTexts.Added(Newer), choice.Options[3].AddedText);
+        Assert.Equal("root", choice.UserName);
+        choice.Select("operator");
+        Assert.Equal("operator", choice.UserName);
+        Assert.Null(choice.FieldError);
+        choice.Select(null);
         Assert.False(choice.UsesCredential); // the typed password stays the default
         Assert.True(choice.CanReveal);
     }
@@ -97,15 +102,33 @@ public sealed class FirstPasswordChoiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_a_password_of_root_in_the_list_the_choice_stays_hidden()
+    public async Task Without_a_saved_credential_the_choice_stays_hidden()
     {
         var api = Substitute.For<IOadmApi>();
-        api.ListCredentialsAsync(Arg.Any<CancellationToken>()).Returns(new List<CredentialEntry> { new() { Id = "a", UserName = "admin" } });
+        api.ListCredentialsAsync(Arg.Any<CancellationToken>()).Returns(new List<CredentialEntry>());
         var choice = new FirstPasswordChoice(api, isAdministrator: true);
 
         await choice.LoadAsync(CancellationToken.None);
 
         Assert.False(choice.IsAvailable);
+    }
+
+    [Fact]
+    public async Task A_saved_user_name_a_camera_does_not_take_is_an_error_below_the_choice_and_blocks_Set_password()
+    {
+        var api = Substitute.For<IOadmApi>();
+        api.ListCredentialsAsync(Arg.Any<CancellationToken>()).Returns(new List<CredentialEntry> { new() { Id = "a", UserName = "john.doe" } });
+        var vm = new DeviceSetPasswordViewModel(api, Rows(1), isAdministrator: true);
+        await vm.LoadAsync(CancellationToken.None);
+
+        vm.PasswordChoice.Select("a");
+
+        Assert.Equal(Oadm.Sdk.Devices.DeviceFirstUser.UserNameRule, vm.PasswordChoice.FieldError);
+        Assert.False(vm.SetPasswordCommand.CanExecute(null));
+        Assert.Equal("john.doe", vm.UserName);
+        vm.PasswordChoice.Select(null);
+        Assert.Null(vm.PasswordChoice.FieldError);
+        Assert.Equal("root", vm.UserName);
     }
 
     [Fact]
@@ -155,7 +178,7 @@ public sealed class FirstPasswordChoiceTests : IDisposable
         page.ConfirmPassword = "other";
         Assert.False(page.ApplyPasswordCommand.CanExecute(null));
 
-        FirstPasswordOption root = page.PasswordChoice.Options.Single(o => o.CredentialId is not null);
+        FirstPasswordOption root = page.PasswordChoice.Options.Single(o => o.Label == "root");
         page.PasswordChoice.SelectedOption = root;
 
         // A chosen entry replaces the typed password: fields cleared and off, no error, Apply ready.
@@ -299,7 +322,7 @@ public sealed class FirstPasswordChoiceTests : IDisposable
             Assert.True(box.IsEffectivelyVisible);
             Capture(window, outDir, "client-add-password-choice.png");
 
-            page.PasswordChoice.Select(page.PasswordChoice.Options.Single(o => o.CredentialId is not null).CredentialId);
+            page.PasswordChoice.Select(page.PasswordChoice.Options.Single(o => o.Label == "root").CredentialId);
             await page.PasswordChoice.ToggleRevealCommand.ExecuteAsync(null);
             await PumpUntilAsync(() => page.PasswordChoice.IsRevealed);
             List<Oadm.Sdk.Client.Controls.PasswordBox> fields = window.GetVisualDescendants().OfType<Oadm.Sdk.Client.Controls.PasswordBox>().Where(p => p.IsEffectivelyVisible).ToList();

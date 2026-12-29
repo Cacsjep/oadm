@@ -361,7 +361,7 @@ public sealed class FormValidationTests
             var vm = new Oadm.Client.Settings.SettingsViewModel(f.Api, connection,
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<Oadm.Client.Settings.SettingsViewModel>.Instance);
             await vm.LoadAsync();
-            Assert.Equal(16m, vm.MaxParallelTasksPerPlugin);
+            Assert.Equal(32m, vm.MaxParallelTasksPerPlugin);
 
             var window = new Window { Width = 1100, Height = 1100, Content = new Oadm.Client.Settings.SettingsView { DataContext = vm } };
             window.Show();

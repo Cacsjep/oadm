@@ -462,14 +462,14 @@ The Devices page toolbar is made of toolbar plugins. Built in (compiled into the
   no password (the client has none); save picker `IDialogService.SaveFileAsync`, default name
   `oadm-devices-<yyyy-MM-dd>.csv`; nothing to export or a failed save = `ui:MessageWindow`; O(n), tested at the device
   limit.
-- **Remove** (Manage; confirmation, the context menu uses the same flow).
+- **Remove** (Manage; confirmation, the context menu and Del in the device list use the same flow).
 - **Refresh** (Manage, order 5, icon `refresh`, enabled with a selection): `IToolbarContext.RefreshDevicesAsync` = one
   `DeviceService.Refresh` for the whole selection, the server queues a full refresh per device; the context menu entry
   "Refresh" uses the same flow.
 - One generic plugin with a button per task plugin that declares `ShowInToolbar` (Tasks; enabled when it can run on the
   whole selection, otherwise disabled with the reason as tooltip).
 - **AXIS OS - Release Notes** (Plugins, order 1000): an icon-only `ui:ToolbarButton` (icon `externalLink`, class
-  `trailing`: right of the toolbar next to Group by tag and Columns), opens https://help.axis.com/en-us/axis-os-release-notes
+  `trailing`: right of the toolbar next to Group by and Columns), opens https://help.axis.com/en-us/axis-os-release-notes
   in the default browser.
 
 External ones come from `*.Client.dll` like dialogs and pages. `DeviceToolbar` orders them by group, order, id, creates
@@ -533,7 +533,7 @@ what each version added is `website/src/content/docs/dev/compatibility.md`.
   packages keep their own hand-written `plugin.json`: 0.4.0, or the version of the newest member a package uses at run time
   (0.18.0: Application management (`DeviceKinds` for the loan lists) and Hardening scan (`IDeviceInfo.Kind`); 0.16.0: Schedules (`IUserCalls`); 0.15.0: DHCP server (`IDhcpServerLeases`), PKI (`IIssuingPolicies`), Provisioning (`IDeviceAutoAdd` first set up, `TaskAudit`) and the node canvas of Vision Center and Text recognition; 0.13.0, the members for MCP: Applications (ACAP), Upgrade AXIS OS, Network, DHCP server, NTP server, Hardening
   scan (payload schemas or plugin tools), PKI with the EST and 802.1X servers (also `IServerCertificates`), Date and time
-  (`ValidatePayload`), Users (`Secret`), Action Rule Editor, Device configuration and Edge storage (task inputs for agents,
+  (`ValidatePayload`), Users (`Secret`), Web View (plugin tools), Action Rule Editor, Device configuration and Edge storage (task inputs for agents,
   `PagePermissions`); 0.12.0: `PluginJson` or `ByteSize` in Application
   management, Dashboards, Device triggers, Edge recording export, Image Health, I/O
   monitor, Live view, Load test, Metadata monitor, Snapshot report, System report, Text recognition, VAPIX commander and
@@ -627,18 +627,19 @@ restart. Own rail page (not a Settings card); core functionality is always on. C
 - While the server has sites, a tile has the line "Works at sites (UDP 123)" or "Only this server's network".
 
 - Default: the manifest's `enabledByDefault` (`PluginManifest.EnabledByDefault`, `PluginOrigin.EnabledByDefault`).
-  **Off by default: Action Rule Editor, Application management, Dashboards, Device triggers, Edge Recording Export, Edge
-  storage, Hardening scan, Image Health Dashboard, License Plate Center, Load test, I/O Monitor, Live View, Metadata Monitor, Snapshot
+  **Off by default: Action Rule Editor, Application management, Dashboards, Device triggers, DHCP server, Edge Recording Export, Edge
+  storage, Hardening scan, Image Health Dashboard, License Plate Center, Load test, I/O Monitor, Live View, Metadata Monitor, NTP server, Snapshot
   report and VPN Fleet**,
   the optional plugins Text recognition and Vision Center, and inside PKI the EST and 802.1X servers (their
   own Turn on, below). The administrator's choices are the server setting `Plugins.Enabled` (JSON object package id ->
   on; packages without a choice use their default), applied before the core plugins start
   (`Oadm.Server.Plugins.PluginActivation.LoadAsync`).
 - **Always on** (manifest `alwaysOn`, `PluginOrigin.AlwaysOn`): Restart, Autofocus, Upgrade AXIS OS, Date and time, Applications
-  (ACAP), Users, Network settings, PKI, Provisioning, Scheduled tasks, System report, Device configuration, Outputs, Notifications, Modbus, MQTT and OPC UA (core
+  (ACAP), Users, Network settings, PKI, Provisioning, Scheduled tasks, System report, Text overlays, Device configuration, Outputs, Notifications, Modbus, MQTT and OPC UA (core
   functionality). Enabled whatever the stored choice says; `SetEnabled` throws, `SetPackageEnabled` answers
   FAILED_PRECONDITION "<name> is always on.". Every other bundled package is switchable (on by default:
-  VAPIX Commander, NTP server, DHCP server, Web View, Text overlays). Third-party plugins are switchable unless their manifest says
+  VAPIX Commander, Web View). DHCP server and NTP server were on by default up to 5.5.2: a server from before
+  keeps them on (`PluginActivation.KeepEarlierDefaultsAsync`, once, marker `Plugins.DefaultsKept`), only a new one starts without. Third-party plugins are switchable unless their manifest says
   otherwise.
 - Manifest `description` (`PluginOrigin.Description`): one short sentence shown on the Plugins page; every bundled plugin
   has one.

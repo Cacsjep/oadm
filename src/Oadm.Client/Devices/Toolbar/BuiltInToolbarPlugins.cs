@@ -144,6 +144,8 @@ public sealed class RemoveToolbarPlugin : IToolbarPlugin
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var button = new ToolbarButton { Text = "Remove", IconKey = "remove", IsEnabled = ctx.SelectedCount > 0 };
+        ToolTip.SetTip(button, "Remove the selected devices from OADM (Del)");
+        ToolTip.SetShowOnDisabled(button, true);
         ctx.SelectionChanged += (_, _) => button.IsEnabled = ctx.SelectedCount > 0;
         button.Click += async (_, _) => await ConfirmAndRemoveAsync(ctx).ConfigureAwait(true);
         return button;

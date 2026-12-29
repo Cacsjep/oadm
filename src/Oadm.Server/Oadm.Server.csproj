@@ -50,6 +50,11 @@
                       LogicalName="Oadm.Server.Logging.Export.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The PDF fonts, shared with the plugins that make PDFs. -->
+    <Compile Include="..\..\plugins\Shared\Pdf\LogPdfFonts.cs" Link="Logging\Export\LogPdfFonts.cs" />
+  </ItemGroup>
+
   <!-- The search index of the user docs for oadm_docs_search (docs/spec/assistant.md), made from website/ at build time. -->
   <Import Project="Assistant\DocsIndex.targets" />
 

@@ -23,6 +23,7 @@ public static class NodeLook
         NodeKind.Autofocus => "focus",
         NodeKind.VapixCommands => "command",
         NodeKind.Restart => "restart",
+        NodeKind.Snapshots => "snapshot",
         _ => "plugin",
     };
 
@@ -38,6 +39,7 @@ public static class NodeLook
         NodeKind.Certificate or NodeKind.Dot1x => "Oadm.Tag.VioletBrush",
         NodeKind.VapixCommands => "Oadm.Tag.RedBrush",
         NodeKind.Restart => "Oadm.Tag.AmberBrush",
+        NodeKind.Snapshots => "Oadm.Tag.BlueBrush",
         _ => "Oadm.Tag.NeutralBrush",
     };
 
@@ -46,7 +48,7 @@ public static class NodeLook
     [
         NodeKind.SetPassword, NodeKind.UpgradeOnline, NodeKind.UpgradeFiles, NodeKind.Network, NodeKind.DateTime,
         NodeKind.Configuration, NodeKind.Users, NodeKind.Certificate, NodeKind.Dot1x, NodeKind.SdCard, NodeKind.Autofocus,
-        NodeKind.VapixCommands, NodeKind.Restart,
+        NodeKind.VapixCommands, NodeKind.Restart, NodeKind.Snapshots,
     ];
 
     /// <summary>The place of the kind in <see cref="Order"/>; a kind not listed comes last.</summary>
@@ -66,7 +68,7 @@ public static class NodeLook
     /// <summary>The line below the kind's name in the node list.</summary>
     public static string Description(NodeKind kind) => kind switch
     {
-        NodeKind.SetPassword => "The first root password",
+        NodeKind.SetPassword => "The first user and password",
         NodeKind.UpgradeOnline => "The newest AXIS OS from axis.com",
         NodeKind.UpgradeFiles => "AXIS OS from your files, per model",
         NodeKind.Network => "Address, DNS servers and search domain",
@@ -79,6 +81,7 @@ public static class NodeLook
         NodeKind.Autofocus => "Finds the focus",
         NodeKind.VapixCommands => "Commands of the VAPIX Commander library",
         NodeKind.Restart => "Restarts the device",
+        NodeKind.Snapshots => "A picture of every sensor in a folder",
         _ => string.Empty,
     };
 
@@ -89,7 +92,7 @@ public static class NodeLook
         NodeKind.UpgradeOnline or NodeKind.UpgradeFiles => "AXIS OS",
         NodeKind.Network or NodeKind.DateTime or NodeKind.Configuration or NodeKind.Users => "Settings",
         NodeKind.Certificate or NodeKind.Dot1x => "Security",
-        NodeKind.SdCard or NodeKind.Autofocus or NodeKind.VapixCommands or NodeKind.Restart => "Camera",
+        NodeKind.SdCard or NodeKind.Autofocus or NodeKind.VapixCommands or NodeKind.Restart or NodeKind.Snapshots => "Camera",
         _ => "Last steps",
     };
 }

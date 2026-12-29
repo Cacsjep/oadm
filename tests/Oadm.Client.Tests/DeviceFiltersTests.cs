@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 
 using Oadm.Client.Controls;
 using Oadm.Client.Devices;
+using Oadm.Client.Tags;
 using Oadm.Contracts.V1;
 using Oadm.Sdk.Client.Controls;
 
@@ -223,7 +224,7 @@ public sealed class DeviceFiltersTests
             foreach (bool grouped in new[] { false, true })
             {
                 f.Devices.Filters.Clear();
-                f.Devices.GroupByTag = grouped;
+                f.Devices.Grouping = grouped ? DeviceGrouping.Tag : DeviceGrouping.None;
                 Dispatcher.UIThread.RunJobs();
                 f.Devices.SelectInGrid(["3"]);
                 Dispatcher.UIThread.RunJobs();

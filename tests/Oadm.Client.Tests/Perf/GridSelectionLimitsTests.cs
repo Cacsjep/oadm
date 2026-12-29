@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using Oadm.Client.Devices;
+using Oadm.Client.Tags;
 
 using Xunit.Abstractions;
 
@@ -68,7 +69,7 @@ public sealed class GridSelectionLimitsTests(ITestOutputHelper output)
             }
 
             await TimeAsync("Tags arrive for every device (not grouped)", () => f.Store.ApplyBatch([.. tagged.Select(d => new Oadm.Contracts.V1.DeviceChanged { Kind = Oadm.Contracts.V1.DeviceChanged.Types.Kind.Updated, Device = d })]));
-            await TimeAsync("Group by tag on", () => vm.GroupByTag = true);
+            await TimeAsync("Group by tag on", () => vm.Grouping = DeviceGrouping.Tag);
             var changes = ClientScale.MakeDevices(1000, version: 3);
             for (int i = 0; i < changes.Count; i++)
             {

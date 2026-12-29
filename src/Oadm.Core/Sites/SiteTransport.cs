@@ -94,8 +94,8 @@ public sealed class SiteStatesChangedEventArgs(IReadOnlyCollection<Guid> siteIds
 }
 
 /// <summary>
-/// The large transfers of a site (docs/spec/sites.md, Server side: Large transfers): at most a few streamed request bodies or
-/// answers at once per site, so a slow site link keeps room for polls, live view and the heartbeat. Implemented by the
+/// The large transfers of a site (docs/spec/sites.md, Server side: Large transfers): as many streamed request bodies or
+/// answers at once per site as the server setting Parallel tasks per plugin allows. Implemented by the
 /// site transport; the route handler asks it for requests that stream.
 /// </summary>
 public interface ISiteLargeTransfers

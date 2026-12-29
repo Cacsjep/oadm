@@ -93,7 +93,7 @@ used again.
     filter's devices in the caller's view in address order and the first `shown` rows, so a run takes a fixed list.
   - `SetStoredCredentials(device_ids, credential_id)` (Administrator, the rule of `SettingsService.ListCredentials`;
     audited "Set device credentials"): the login of an entry of the credential list, so no password is sent or answered.
-  - `LogIn(device_ids, user_name, password, save_to_credential_list)` (context menu "Log in", `docs/spec/main-window.md`;
+  - `LogIn(device_ids, user_name, password, save_to_credential_list)` (context menu "Log in" and "Change device login", `docs/spec/main-window.md`;
     Operator): per device (`Oadm.Core.Devices.DeviceLoginService`, 8 at a time, 15 s each) the stored address, scheme
     and pinned certificate with the new credential, authenticated `basicdeviceinfo`, the serial must be the record's;
     Certificate changed devices are refused without a request. The accepting devices get the credential in one
@@ -108,14 +108,15 @@ used again.
     with HTTPS keeps its pin, one stored with HTTP is asked over HTTPS, then HTTP). The anonymous
     `getAllUnrestrictedProperties` serial must be the record's ("Another device answers at this address. Nothing was
     changed."), systemready must say `needsetup=yes` right before writing (else "The device already has a password.
-    Nothing was changed.", nothing sent), then pwdgrp.cgi add root like the add page (POST body only); a refusal is "The
+    Nothing was changed.", nothing sent), a user other than root needs AXIS OS 11.5 from the same anonymous read (else or
+    unknown "AXIS OS before 11.5 needs the user root. Nothing was changed."), then pwdgrp.cgi add like the add page (POST body only); a refusal is "The
     device rejected the password: <device text>."; Certificate changed devices are refused without a request. The devices
-    that took it get root + password stored in one transaction, their client dropped and a full refresh queued. Reply
+    that took it get user + password stored in one transaction, their client dropped and a full refresh queued. Reply
     `results` {device_id, ok, message} in request order; `credential_id = 3` instead of the password: an entry of the
   credential list whose stored password the server reads (`Server/Devices/FirstPasswordCredential`: PERMISSION_DENIED
-  unless Administrator, NOT_FOUND `DeviceFirstSetupTexts.CredentialGone`, INVALID_ARGUMENT not root
-  (`DeviceFirstSetupTexts.RootOnly`), a stored password outside 1-64 characters or with accented letters, or both password
-  and credential_id); audit "First password set" {"root", "3 devices, 2 set"} (", from the credential list" with an
+  unless Administrator, NOT_FOUND `DeviceFirstSetupTexts.CredentialGone`, INVALID_ARGUMENT a user name
+  that is not 1 to 14 letters or digits (`DeviceFirstUser.UserNameRule`), a stored password outside 1-64 characters or with accented letters, or both password
+  and credential_id); audit "First password set" {the user name, "3 devices, 2 set"} (", from the credential list" with an
   entry), never
     the password; INVALID_ARGUMENT without devices or for a password that is not 1-64 printable ASCII.
   - `GetPassphrasePolicies(DeviceIds)`: anonymous systemready per device, `policies` {device_id, policy none / length /
@@ -167,7 +168,8 @@ used again.
   FAILED_PRECONDITION factory default or already added, INVALID_ARGUMENT), `Commit(session_id, discovered_ids,
   initial_passwords map = 6, initial_root_password, use_host_name = 3, initial_credential_ids map = 7)` (`use_host_name`: the page's "Use DNS names instead
   of IP addresses"; `initial_credential_ids`: discovered_id -> an entry of the credential list for the first password, the
-  checks of `SetFirstPassword.credential_id`, all before anything is added; reply `device_ids`, `results = 3` with
+  checks of `SetFirstPassword.credential_id`, all before anything is added, and for a user other than root the AXIS OS
+  of every factory-default camera of the add (FAILED_PRECONDITION before anything is stored or written); reply `device_ids`, `results = 3` with
   discovered_id, device_id, status), `Prepare` (unused). All
   three take only the caller's own sessions and devices on the caller's routes (else NOT_FOUND) and refuse a group of
   tags or single devices only (PERMISSION_DENIED); `related_session_ids` of other users are left out. Commit adds for a
@@ -288,7 +290,7 @@ used again.
     FAILED_PRECONDITION over 24 MB or while the same session waits for one already). A server without add-ons
     (UNIMPLEMENTED, an older server): clients hide the card.
 - **`SettingsService`** (`settings.proto`): `Get`, `Set` (field numbers in `docs/spec/settings-backup.md`; 0 or unset keeps
-  the stored value; read-only `server_version = 21` and `key_replaced = 20` in both replies), `ListCredentials`,
+  the stored value; read-only `server_version = 21` and `key_replaced = 20` in both replies), `ListCredentials` (each entry says `too_weak_for_axis_os_13`),
   `AddCredential(user_name, password)` (INVALID_ARGUMENT, RESOURCE_EXHAUSTED over 20 entries; an identical pair returns the
   existing entry; a new entry is tried on the failed devices of every open add session), `RemoveCredential(id)`
   (NOT_FOUND), `RevealCredential(id)` (reply `RevealedCredential { password = 1 }`: the stored password of one entry for

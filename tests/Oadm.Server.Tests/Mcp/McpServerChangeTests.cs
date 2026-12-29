@@ -140,7 +140,7 @@ public sealed class McpServerChangeTests
         {
             ["changes"] = new JsonObject
             {
-                ["scan_parallelism"] = 64,
+                ["scan_parallelism"] = 128,
                 ["allow_basic_over_http"] = true,
                 ["listen_url"] = "https://0.0.0.0:5090",
                 ["zero_conf_seconds"] = before.ZeroConfSeconds, // the same value: no change
@@ -149,7 +149,7 @@ public sealed class McpServerChangeTests
         Assert.Equal(3, preview["will_change"]!.GetValue<int>());
         Assert.True(preview["restart_needed"]!.GetValue<bool>());
         var rows = preview["changes"]!.AsArray().Select(r => (r!["field"]!.GetValue<string>(), r["old"]!.GetValue<string>(), r["new"]!.GetValue<string>())).ToList();
-        Assert.Contains(("scan_parallelism", before.ScanParallelism.ToString(System.Globalization.CultureInfo.InvariantCulture), "64"), rows);
+        Assert.Contains(("scan_parallelism", before.ScanParallelism.ToString(System.Globalization.CultureInfo.InvariantCulture), "128"), rows);
         Assert.Contains(("allow_basic_over_http", "off", "on"), rows);
         var warnings = preview["warnings"]!.ToJsonString();
         Assert.Contains(ServerChangeTools.BasicOverHttpWarning, warnings, StringComparison.Ordinal);
@@ -157,18 +157,18 @@ public sealed class McpServerChangeTests
         Assert.Equal(before.ScanParallelism, (await server.Host.Settings.GetAsync(new Proto.Empty())).ScanParallelism); // nothing written
         var card = Card(server, "oadm_settings_set_preview", preview);
         Assert.Equal("3 settings", card.CountText);
-        Assert.Contains(card.Details, d => d.StartsWith("Addresses scanned at once: ", StringComparison.Ordinal) && d.EndsWith("→ 64", StringComparison.Ordinal));
+        Assert.Contains(card.Details, d => d.StartsWith("Addresses scanned at once: ", StringComparison.Ordinal) && d.EndsWith("→ 128", StringComparison.Ordinal));
         Assert.Contains(ServerChangeTools.ListenUrlWarning, card.Warnings);
 
         var handle = preview["handle"]!.GetValue<string>();
         var run = await server.ToolAsync(key, "oadm_settings_set_run", new JsonObject { ["handle"] = handle });
         Assert.Equal(3, run["saved"]!.AsArray().Count);
         var after = await server.Host.Settings.GetAsync(new Proto.Empty());
-        Assert.Equal((64, true, "https://0.0.0.0:5090", before.ClockToleranceSeconds), (after.ScanParallelism, after.AllowBasicOverHttp, after.ListenUrl, after.ClockToleranceSeconds));
+        Assert.Equal((128, true, "https://0.0.0.0:5090", before.ClockToleranceSeconds), (after.ScanParallelism, after.AllowBasicOverHttp, after.ListenUrl, after.ClockToleranceSeconds));
         await AssertOnceAsync(server, key, "oadm_settings_set_run", handle);
         Assert.Contains(await AuditAsync(server), e => e.Action == AuditActions.SettingsChanged && e.UserName.StartsWith("MCP ", StringComparison.Ordinal));
 
-        var same = await server.ToolAsync(key, "oadm_settings_set_preview", new JsonObject { ["changes"] = new JsonObject { ["scan_parallelism"] = 64 } });
+        var same = await server.ToolAsync(key, "oadm_settings_set_preview", new JsonObject { ["changes"] = new JsonObject { ["scan_parallelism"] = 128 } });
         Assert.Null(same["handle"]);
         Assert.Contains(ServerChangeTools.NoChange, same["warnings"]!.ToJsonString(), StringComparison.Ordinal);
     }

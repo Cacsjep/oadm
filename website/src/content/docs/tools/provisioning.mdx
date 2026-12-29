@@ -21,8 +21,8 @@ task shows in the tasks pane like every other task.
 ## Before you start
 
 - You are an administrator. Operators and viewers do not see the **Provisioning** button by default.
-- For **Set password** from the credential list: a password of the user root on the
-  [Credentials page](../../admin/users/#credentials-page). You can also type one in the profile.
+- For **Set password** from the credential list: a user name and password on the
+  [Credentials page](../../admin/users/#credentials-page). You can also type a password for root in the profile.
 - To hand out addresses to new cameras, OADM's [DHCP server](../dhcp-server/) runs on the network they are plugged into.
   Cameras found by Discovery, Network range, Add manually or an import are provisioned too.
 
@@ -116,11 +116,14 @@ stop the task at that node. An error at Set password always stops the task.
 
 ### Set password
 
-Sets the first root password on the camera. Fixed: always first. An error here always stops the task.
+Sets the first user and password on the camera. Fixed: always first. An error here always stops the task.
 
-- **Root password**: **From the credential list** (choose a **Credential** of the user root) or **Type a password**
-  (**New password** and **Confirm password**, 1 to 64 printable ASCII characters). A typed password is added to the
-  credential list when you save and is never shown again.
+- **First password**: **From the credential list** (the chosen **Credential** gives the user name and the password) or
+  **Type a password** for root (**New password** and **Confirm password**, 1 to 64 printable ASCII characters). A typed
+  password is added to the credential list when you save and is never shown again.
+- The user name must be 1 to 14 letters or digits. A user other than root needs AXIS OS 11.5 or later; on an older
+  camera the step fails and nothing is changed.
+- A warning shows when the password is too weak for AXIS OS 13.
 - Each credential shows when it was added. Administrators see the eye next to it: it shows the stored password, like the
   eye on the **Credentials** page, and every time it is shown goes into the audit log. Click it again to hide it.
 
@@ -232,11 +235,13 @@ Adds more accounts to the camera. OADM's own account is never removed, demoted o
 have several Users nodes.
 
 - **Accounts**: **Add account** adds a row, at most 10.
+  - **Type a name and password** or **From the credential list** (the chosen credential gives both).
   - **User name**: 1 to 14 letters and digits, each name once. root is the account of Set password.
   - **Role**: **Viewer**, **Operator** or **Administrator**.
   - **PTZ control**: the account may move PTZ cameras.
-  - **Password** and **Confirm password**: typed only, 1 to 64 printable ASCII characters. Kept on the server, never
-    shown again.
+  - **Password** and **Confirm password**: for a typed name, 1 to 64 printable ASCII characters. Kept on the server,
+    never shown again.
+- A warning shows when a password is too weak for AXIS OS 13.
 
 Results:
 

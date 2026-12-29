@@ -424,6 +424,9 @@ Every shared control (Coding Rules: "reuse UI components") and what it is for.
   column (the Event rule editor, the Schedules wizard).
 - `GroupedChoice` with `ComboBox.grouped`: every grouped select field. Grey group headers that cannot be chosen, the
   choices indented below them, like the event list of a device.
+- `ComboBox.dividedChoices` (theme only; items with `Text`, `IsDivider`, `IsSelectable`, `RemoveCommand`): a select
+  field with a divider line that cannot be chosen and entries the user can remove, each with an icon-only Remove button
+  at its right end (the page select of Web View).
 - `ICheckChoice` / `CheckChoice` / `CheckChoiceList` with `ComboBox.multiSelect`: every select field with check boxes. The
   closed box names what is ticked through `PlaceholderText`, each entry a check box with an optional grey second line, a
   click keeps the list open; `CheckChoiceList` = "All ..." or chosen items, nothing ticked = none (the NTP server's sites,

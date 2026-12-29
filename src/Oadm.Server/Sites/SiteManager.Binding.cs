@@ -278,7 +278,7 @@ public sealed partial class SiteManager
             }
             else
             {
-                _sites[row.Id] = new SiteEntry(Copy(row), _options.MaxLargeTransfers) { State = SiteState.Online, LastAnswer = Time.GetTimestamp() };
+                _sites[row.Id] = new SiteEntry(Copy(row), LargeTransferLimit) { State = SiteState.Online, LastAnswer = Time.GetTimestamp() };
             }
 
             SiteAddressesChanged();

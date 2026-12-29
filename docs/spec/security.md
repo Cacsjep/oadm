@@ -14,7 +14,10 @@ Part of the OADM spec (`CLAUDE.md` "Feature specs"): read it before you change t
   credential choice (the Add devices page's Set password editor and the context menu's Set password), with the same rules
   in every place: Admin only, every reveal in the audit log, refused while no user exists. Using an entry as a first
   password (`SetFirstPassword.credential_id`, `Commit.initial_credential_ids`) is Admin only as well; the server reads the
-  password, it never travels to the client. A server plugin never reads a stored password. Credentials typed for a login (RetryAuth,
+  password, it never travels to the client. A server plugin never reads a stored password: for a camera user from a
+  saved credential the server itself starts the Users task (`IDeviceAutoAdd.AddUserFromCredentialAsync`, bundled plugins
+  only), and whether a password is too weak for AXIS OS 13 is a flag the server computes
+  (`CredentialEntry.too_weak_for_axis_os_13`, `DeviceCredentialName.TooWeakForAxisOs13`). Credentials typed for a login (RetryAuth,
   the context menu's "Log in") or a first password travel only client -> server.
 - MyAxis sign-ins ([myaxis.md](myaxis.md)): the session cookie of each user, AES-256-GCM like device passwords with the user
   id as associated data (table MyAxisSessions); never in a gRPC answer, a backup or the log; sent only to www.axis.com.
@@ -444,7 +447,7 @@ AuthTokens, AuditEntries) and `Roles`; client `Shell/AppShell`, `LoginViewModel`
   Something loose elsewhere, `plugins/` included, changes nothing for them. Details: `docs/spec/add-ons.md` "Server",
   Loose folders.
 - **Folders a plugin writes to** (SDK 0.17.0): a folder an administrator chooses for a plugin's data (License Plate
-  Center's log) with the client's server folder picker (`ui:ServerFolderPicker`, gRPC `ServerFolderService`,
+  Center's log, Scheduled tasks' Save snapshots) with the client's server folder picker (`ui:ServerFolderPicker`, gRPC `ServerFolderService`,
   Administrator only, `docs/spec/grpc.md`). The client may run on another computer, so it never uses the local folder
   dialog. The service lists folder names and paths only, never files; hidden, system and unreadable folders are left out;
   paths must be full, without "." or ".." parts, control characters or device paths (`\\?\`, `\\.\`), at most 1,024

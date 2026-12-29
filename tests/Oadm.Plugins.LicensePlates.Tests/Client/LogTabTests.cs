@@ -263,7 +263,11 @@ public sealed class LogTabTests
     }
 
     [Fact]
-    public async Task Pictures_are_read_only_for_the_rows_the_grid_shows_four_at_a_time()
+    public Task Pictures_are_read_only_for_the_rows_the_grid_shows_four_at_a_time() =>
+        // One thing at a time, like the UI thread: the log counts its pictures without a lock.
+        Task.Factory.StartNew(ReadPicturesAsync, CancellationToken.None, TaskCreationOptions.None, new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler).Unwrap();
+
+    private static async Task ReadPicturesAsync()
     {
         var ctx = Samples.Context();
         var gate = new TaskCompletionSource();

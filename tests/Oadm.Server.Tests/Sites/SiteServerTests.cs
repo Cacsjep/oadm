@@ -328,13 +328,15 @@ public sealed class SiteServerTests
     }
 
     [Fact]
-    public async Task AtMostTwoLargeTransfersPerSiteTheThirdWaits()
+    public async Task ParallelTasksPerPluginLimitsTheLargeTransfersOfASite()
     {
         await using var server = await SiteServer.StartAsync();
         await using var node = await SiteTestNode.StartAsync(c => c.ServerAddress = server.Address);
         var id = await server.BindAsync(node);
         var router = server.Host.Get<DeviceRouter>();
         var route = DeviceRoute.ViaSite(id);
+
+        await server.Host.Settings.SetAsync(new Proto.ServerSettings { MaxParallelTasksPerPlugin = 2 });
 
         var first = await router.EnterLargeTransferAsync(route, CancellationToken.None);
         var second = await router.EnterLargeTransferAsync(route, CancellationToken.None);
@@ -345,6 +347,14 @@ public sealed class SiteServerTests
         Assert.Null(await router.EnterLargeTransferAsync(DeviceRoute.Local, CancellationToken.None));
         first!.Dispose();
         (await third)!.Dispose();
+
+        // Raised: a waiting transfer starts at once.
+        var next = await router.EnterLargeTransferAsync(route, CancellationToken.None);
+        var waiting = router.EnterLargeTransferAsync(route, CancellationToken.None).AsTask();
+        Assert.False(waiting.IsCompleted);
+        await server.Host.Settings.SetAsync(new Proto.ServerSettings { MaxParallelTasksPerPlugin = 3 });
+        (await waiting.WaitAsync(TimeSpan.FromSeconds(30)))!.Dispose();
+        next!.Dispose();
         second!.Dispose();
         Assert.Equal(0, server.Manager.LargeTransfersRunning(id));
     }

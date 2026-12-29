@@ -14,11 +14,11 @@ for `zero_conf_seconds`). Settings page labels in quotes.
 | `Polling.FullRefreshMinutes` | unused since 4.8 (device details are read in rounds with a 10 min pause, docs/spec/main-window.md); still read and written for backups and older clients, not on the Settings page | `full_refresh_minutes = 6` |
 | `Polling.ClockToleranceSeconds` | 2, 1..3600 | Polling "Allowed clock difference (s)", `optional clock_tolerance_seconds = 13`; read live (`ClockTolerance`), see `docs/spec/main-window.md` "Clock" |
 | `Vulnerabilities.Update` | "off", "server", "clients" | Vulnerabilities "Update the list online" (Off, By the server, By the clients), `optional vulnerability_update = 14`; who fetches the list of Axis CVEs online, see `docs/spec/vulnerabilities.md` |
-| `Scan.Parallelism` | 32 | Discovery "Addresses scanned at once", `scan_parallelism = 2` |
+| `Scan.Parallelism` | 64 | Discovery "Addresses scanned at once", `scan_parallelism = 2` |
 | `Scan.TimeoutMs` | 1500 | Discovery "Scan timeout (ms)" (range scans and the first contact of imported lines), `scan_timeout_ms = 3` |
 | `Discovery.ZeroConfSeconds` | 30, 5..300 | Discovery "Discovery duration (s)": Discovery on the add page ends after this time, `zero_conf_seconds = 8` |
 | `Devices.WaitingRetryMinutes` | 15, 1..1440 | Discovery "Try waiting devices every (min)", `optional waiting_retry_minutes = 10`; `docs/spec/add-devices.md` "Waiting list" |
-| `Tasks.MaxParallelPerPlugin` | 16, 1..256 | Tasks "Parallel tasks per plugin" ("How many devices a task runs on at the same time, e.g. restarts or AXIS OS upgrades."), `optional max_parallel_tasks_per_plugin = 9` |
+| `Tasks.MaxParallelPerPlugin` | 32, 1..256 | Tasks "Parallel tasks per plugin" ("How many devices a task runs on at the same time, e.g. restarts or AXIS OS upgrades."), `optional max_parallel_tasks_per_plugin = 9` |
 | `Devices.AllowBasicOverHttp` | false | Security "Device login", check box "Allow Basic login over HTTP" ("Sends passwords unencrypted. Only for devices without HTTPS."), `optional allow_basic_over_http = 11` |
 | `Server.Name` | the host name | not on the Settings page: users do not change the server name (decision 2026-11-19); the setting, `server_name = 4` and the code stay, still read and written for backups and older clients |
 | `Server.ListenUrl` | `https://0.0.0.0:5080` | Server "Listen URL" ("Takes effect after the server restarts"), `listen_url = 5` |
@@ -107,7 +107,7 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
   shared by the page and `oadm_settings_set_preview`/`_run`, Administrator; decision 2026-11-15, docs/spec/mcp.md "Server
   settings and services as built"); the credential list, backups and the license key stay in the page.
 - Client settings (`client-settings.json` in LocalApplicationData): server address (also `--server`), recent servers,
-  pinned servers, remembered logins, device grid column layout and group mode (`GroupDevicesByTag`), bottom pane state,
+  pinned servers, remembered logins, device grid column layout and group mode (`DeviceGrouping`), bottom pane state,
   `TellAboutNewVersions`, `GpuDecoding`, `ShowVideoDetails`, `AdaptiveFps`, `Appearance`, `AcceptedTerms`.
 - **Tests**: `tests/Oadm.Client.Tests/SettingsPageTests` (search, expander opened by an error, the one Save, alphabetical
   order, operators, result chips, progress rows, screenshots dark and light), `FormValidationTests`, `DeviceClockTests`.
@@ -118,7 +118,9 @@ The layout of 2026-11-19 (`Settings/SettingsView`, `SettingsViewModel`).
   `Settings/CredentialsViewModel` + `CredentialsView`, one card without title): entries (key icon, user name, password
   masked as 8 bullets, eye icon button "Show password" / "Hide password" that loads it with `RevealCredential` and masks
   and forgets it on the second click (the shared `ui:PasswordRevealButton`; Provisioning's Set password has the same eye), copy icon button "Copy password" (clipboard of the window, loaded on demand, not
-  shown), added time, Remove as a red icon button), a separator, then the add form under the heading "Add credential"
+  shown), added time, a warning chip "Too weak for AXIS OS 13" on an entry whose password meets neither of its two profiles (at
+  least 15 characters, or at least 12 with a capital letter, a small letter, a number and a special character; the one
+  rule `PasswordRules.IsTooWeakForAxisOs13`, decided on the server), Remove as a red icon button), a separator, then the add form under the heading "Add credential"
   (user name, password, "Add credential"). Stored encrypted on the server (`CredentialListStore`, table
   `CredentialListEntries`), tried on every discovered device (`docs/spec/add-devices.md`).
 - Rail page **Plugins** (Admin only) turns plugin packages on and off (`docs/spec/plugins.md` "Plugins on and off").

@@ -76,7 +76,7 @@ public class RangeScannerTests
     public async Task DefaultOptionsMatchSpec()
     {
         var options = new RangeScanOptions();
-        Assert.Equal(32, options.Parallelism);
+        Assert.Equal(64, options.Parallelism);
         Assert.Equal(TimeSpan.FromMilliseconds(1500), options.Timeout);
 
         var probe = new TimeoutRecordingProbe();
