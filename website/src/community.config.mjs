@@ -28,8 +28,8 @@ export default {
 	// The dependency check the start page dates: the last successful run of this workflow on main.
 	deps: '.github/workflows/dependencies.yml',
 	about: 'Open AXIS Device Management. Free and open source for Windows, Linux and macOS.',
-	// The numbers the start page shows until the browser has read GitHub's (curl of the GitHub API, 2026-12-12).
-	stats: { total: 2967, version: '5.6.0', stars: 7 },
+	// The numbers the start page shows until the browser has read GitHub's (curl of the GitHub API, 2026-12-29).
+	stats: { total: 3451, version: '5.7.0', stars: 7 },
 	requirements: 'Windows, Linux and macOS · every plugin free',
 	note: 'Independent open-source project. Not affiliated with or endorsed by Axis Communications AB. AXIS is a trademark of Axis AB.',
 	// The start page: sections in this order, the entries of each in natural order.

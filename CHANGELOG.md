@@ -7,6 +7,8 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-29
+
 ### Added
 
 - Devices: filter the list by status, model, device type, AXIS OS version, SoC, architecture, tag or site.
@@ -30,7 +32,7 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 - Action Rule Editor: Edit shows the event, schedule and recipient the rules have now.
 - Upgrade AXIS OS with a factory default sees the device as soon as it is back, shows how long it waits and says what to do next.
 - Trust new certificate works for a device in factory default.
-- Devices: a search that hides the selected devices no longer selects another one.
+- Devices: the selection no longer moves to another device when a selected one is hidden or removed.
 
 ## [5.6.0] - 2026-12-21
 
