@@ -124,9 +124,9 @@ public sealed partial class DevicesViewModel : ObservableObject
         store.Changed += (_, e) =>
         {
             catalog.RequestRefresh();
-            FollowFilters(e);
+            var filteredAgain = FollowFilters(e); // the groups were built with it
             OnSelectedStatusMayHaveChanged();
-            if (IsGrouped && (e.IsReset || TagGrouping.GroupsAffected(e.DeviceIds, store.Find)))
+            if (IsGrouped && !filteredAgain && (e.IsReset || TagGrouping.GroupsAffected(e.DeviceIds, store.Find)))
             {
                 TagGrouping.Rebuild(FilteredDevices);
             }
@@ -930,9 +930,6 @@ public sealed partial class DevicesViewModel : ObservableObject
     /// <summary>The rows shown while a filter is set (<see cref="FilteredDevices"/> as a set); null without a filter.</summary>
     private HashSet<DeviceRowViewModel>? _shownRows;
 
-    /// <summary>Up to this many rows enter or leave a filtered list one by one; more are one change.</summary>
-    private const int SingleRowChanges = 20;
-
     private bool IsShown(DeviceRowViewModel row) => row.Matches(SearchText) && Filters.Matches(row);
 
     /// <summary>What the editor of <paramref name="filter"/> lists: the devices the search and the other filters show.</summary>
@@ -948,39 +945,24 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     /// <summary>
     /// A changed device enters or leaves a filtered list (Status: Unreachable, and the device is back). Only the changed
-    /// ids are looked at.
+    /// ids are looked at; the list changes at most once per batch, so groups are built once.
     /// </summary>
-    private void FollowFilters(DeviceStoreChangedEventArgs e)
+    /// <returns>The list was filtered again.</returns>
+    private bool FollowFilters(DeviceStoreChangedEventArgs e)
     {
         if (_shownRows is not { } shown)
         {
-            return;
+            return false;
         }
 
-        var moved = e.IsReset
-            ? null
-            : e.DeviceIds.Select(_store.Find).OfType<DeviceRowViewModel>().Where(r => IsShown(r) != shown.Contains(r)).ToList();
-        if (moved is null || moved.Count > SingleRowChanges)
+        var moved = e.IsReset || e.DeviceIds.Select(_store.Find).OfType<DeviceRowViewModel>().Any(r => IsShown(r) != shown.Contains(r));
+        if (moved)
         {
             ApplyFilter();
         }
-        else
-        {
-            foreach (var row in moved)
-            {
-                if (shown.Remove(row))
-                {
-                    FilteredDevices.Remove(row);
-                }
-                else
-                {
-                    shown.Add(row);
-                    FilteredDevices.Add(row);
-                }
-            }
-        }
 
         OnPropertyChanged(nameof(StatusLine));
+        return moved;
     }
 
     private void RemoveGoneFromSelection()

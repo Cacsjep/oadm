@@ -24,6 +24,7 @@ public sealed partial class DeviceFilters : ObservableObject
 
     private readonly List<DeviceValueFilter> _all;
     private readonly DeviceValueFilter _site;
+    private readonly Dictionary<DeviceValueFilter, FilterKind> _kinds;
     private readonly Func<DeviceValueFilter, IEnumerable<DeviceRowViewModel>> _candidates;
     private bool _hasSites;
 
@@ -48,6 +49,7 @@ public sealed partial class DeviceFilters : ObservableObject
             filter.Values.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         }
 
+        _kinds = _all.ToDictionary(f => f, Kind);
         Chips = CreateChips();
     }
 
@@ -123,7 +125,7 @@ public sealed partial class DeviceFilters : ObservableObject
         }
     }
 
-    private FilterSet CreateChips() => new([.. _all.Where(f => f != _site || _hasSites).Select(Kind)], ClearValues);
+    private FilterSet CreateChips() => new([.. _all.Where(f => f != _site || _hasSites).Select(f => _kinds[f])], ClearValues);
 
     private FilterKind Kind(DeviceValueFilter filter)
     {

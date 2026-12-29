@@ -135,6 +135,85 @@ public sealed class DeviceFiltersTests
         Assert.Equal(4, f.Devices.FilteredDevices.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_selection_never_moves_to_a_device_nobody_chose(bool grouped)
+    {
+        await HeadlessSession.Shared.Dispatch(() =>
+        {
+            using var f = new DevicesFixture();
+            f.SeedDevices([.. Enumerable.Range(1, 8).Select(i => Make(i.ToString(System.Globalization.CultureInfo.InvariantCulture), "AXIS P3265-V", "11.11.73"))]);
+            f.Devices.Grouping = grouped ? DeviceGrouping.Model : DeviceGrouping.None;
+            var window = new Window { Width = 1800, Height = 900, Content = new DevicesView { DataContext = f.Devices } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Tick(f, "Status", "OK");
+            Dispatcher.UIThread.RunJobs();
+            void Status(string id, DeviceStatus status)
+            {
+                f.Store.Apply(new DeviceChanged { Kind = DeviceChanged.Types.Kind.Updated, Device = Make(id, "AXIS P3265-V", "11.11.73", status) });
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            string[] Selected() => [.. f.Devices.SelectedDevices.Select(d => d.Id).Order()];
+
+            f.Devices.SelectInGrid(["3"]);
+            Dispatcher.UIThread.RunJobs();
+            Status("3", DeviceStatus.Unreachable); // restarted: it leaves the list
+            Assert.Empty(Selected());
+
+            f.Devices.SelectInGrid(["4", "6", "7"]);
+            Dispatcher.UIThread.RunJobs();
+            Status("1", DeviceStatus.Unreachable); // a row above
+            Assert.Equal(["4", "6", "7"], Selected());
+            Status("1", DeviceStatus.Ok); // and back
+            Assert.Equal(["4", "6", "7"], Selected());
+            Status("6", DeviceStatus.Unreachable);
+            Assert.Equal(["4", "7"], Selected());
+
+            // Without a filter: another user removes a device.
+            f.Devices.Filters.Clear();
+            Dispatcher.UIThread.RunJobs();
+            f.Store.Apply(new DeviceChanged { Kind = DeviceChanged.Types.Kind.Removed, Device = Make("4", "AXIS P3265-V", "11.11.73") });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(["7"], Selected());
+            f.Store.Apply(new DeviceChanged { Kind = DeviceChanged.Types.Kind.Removed, Device = Make("7", "AXIS P3265-V", "11.11.73") });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(Selected());
+
+            // Select in the grid clears what hides the device, and its selection stays.
+            Tick(f, "Status", "Unreachable");
+            f.Devices.SearchText = "nothing";
+            Dispatcher.UIThread.RunJobs();
+            f.Devices.SelectInGrid(["2", "5"]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(f.Devices.IsFiltered);
+            Assert.Equal(["2", "5"], Selected());
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public void A_batch_of_status_changes_filters_a_grouped_list_once()
+    {
+        using DevicesFixture f = Create();
+        f.Devices.Grouping = DeviceGrouping.Tag;
+        Tick(f, "Status", "OK");
+        int lists = 0, groups = 0;
+        f.Devices.FilteredDevices.CollectionChanged += (_, _) => lists++;
+        f.Devices.TagGrouping.Rows.CollectionChanged += (_, _) => groups++;
+
+        f.Store.ApplyBatch(
+        [
+            new DeviceChanged { Kind = DeviceChanged.Types.Kind.Updated, Device = Make("1", "AXIS P3265-V", "11.11.73", DeviceStatus.Unreachable, tags: ["Lobby", "North"]) },
+            new DeviceChanged { Kind = DeviceChanged.Types.Kind.Updated, Device = Make("2", "AXIS P3265-V", "12.5.10") },
+        ]);
+
+        Assert.Equal(["2", "3"], Shown(f));
+        Assert.Equal((1, 1), (lists, groups));
+    }
+
     [Fact]
     public void Site_is_a_filter_only_while_the_server_has_sites()
     {

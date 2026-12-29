@@ -59,7 +59,8 @@ Layout, top to bottom:
    opens its editor (`ValueFilterPanel`): the values of the devices the search and the other filters show, with counts,
    counted when it opens; "Unknown", "No tag" and "No site" last. Values of one filter are alternatives, different filters
    and the search must all match. A changed device enters or leaves the list at once (`DevicesViewModel.FollowFilters`, only
-   the changed ids). Export without a selection writes the devices shown. Never kept: a new start shows every device.
+   the changed ids, the list changes once per batch). Whatever changes the rows, the grid keeps exactly the selected devices
+   still shown (`DevicesView.KeepSelection`), never another one. Export without a selection writes the devices shown. Never kept: a new start shows every device.
 3. Status line: "N devices, M selected", with a filter "N of T devices, M selected". A user with a device group sees only the devices of the group; a device that
    leaves or enters it leaves or enters the grid ([device-scope.md](device-scope.md)).
 4. Device grid (virtualized): sortable, column chooser, column order and width persisted per

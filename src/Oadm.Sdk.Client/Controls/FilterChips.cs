@@ -336,6 +336,12 @@ public sealed class FilterBar : WrapPanel
             old.Shown.CollectionChanged -= OnShownChanged;
             old.OpenRequested -= OnOpenRequested;
             old.PropertyChanged -= OnSetChanged;
+            foreach (var chip in _chips.Values)
+            {
+                chip.Detach();
+            }
+
+            _chips.Clear(); // they act on the old set
         }
 
         if (change.NewValue is FilterSet set)
@@ -375,7 +381,8 @@ public sealed class FilterBar : WrapPanel
         var shown = Filters?.Shown.ToList() ?? [];
         foreach (var gone in _chips.Keys.Where(k => !shown.Contains(k)).ToList())
         {
-            _chips.Remove(gone);
+            _chips.Remove(gone, out var chip);
+            chip?.Detach();
         }
 
         Children.Clear();
@@ -419,7 +426,7 @@ public sealed class FilterChipView : Border
         _flyout.Opening += (_, _) => kind.RaiseOpening();
         _flyout.Closed += (_, _) => set.EditorClosed(kind);
         _text.Flyout = _flyout;
-        kind.CloseRequested += (_, _) => _flyout.Hide();
+        kind.CloseRequested += OnCloseRequested;
 
         var remove = new Button { Name = "RemoveFilterButton", Command = set.RemoveCommand, CommandParameter = kind, VerticalAlignment = VerticalAlignment.Center };
         remove.Classes.Add("toolbar");
@@ -434,6 +441,15 @@ public sealed class FilterChipView : Border
 
     /// <summary>The filter this chip shows.</summary>
     public FilterKind Kind { get; }
+
+    private void OnCloseRequested(object? sender, EventArgs e) => _flyout.Hide();
+
+    /// <summary>The bar no longer shows this chip: its kind lives on without it.</summary>
+    internal void Detach()
+    {
+        _flyout.Hide();
+        Kind.CloseRequested -= OnCloseRequested;
+    }
 
     /// <summary>The chip's editor (tests and the bar).</summary>
     public Flyout Editor => _flyout;
