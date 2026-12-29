@@ -7,8 +7,11 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-29
+
 ### Added
 
+- Devices: filter the list by status, model, device type, AXIS OS version, SoC, architecture, tag or site.
 - Devices: Change device login in the context menu stores another login for devices that accept it.
 - Devices: Copy address and Copy MAC address in the context menu.
 - Set password works with any saved credential, not only root: in Provisioning, on Add devices and in the context menu.
@@ -20,7 +23,16 @@ Each entry is one short line in plain words (what the user gets, not how); no ne
 
 ### Changed
 
+- Event rules and PKI are at the top of the navigation, apart from the plugins that can be turned off.
 - Text overlays is always on and no longer listed on the Plugins page.
+
+### Fixed
+
+- Devices: columns can always be resized, also in a small window.
+- Action Rule Editor: Edit shows the event, schedule and recipient the rules have now.
+- Upgrade AXIS OS with a factory default sees the device as soon as it is back, shows how long it waits and says what to do next.
+- Trust new certificate works for a device in factory default.
+- Devices: the selection no longer moves to another device when a selected one is hidden or removed.
 
 ## [5.6.0] - 2026-12-21
 

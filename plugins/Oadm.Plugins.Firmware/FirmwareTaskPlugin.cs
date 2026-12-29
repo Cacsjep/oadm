@@ -20,6 +20,12 @@ public sealed record FirmwareTaskTimings
     /// <summary>Time allowed from the end of the upload until the device answers with the new version.</summary>
     public TimeSpan RestartTimeout { get; init; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// A hard factory default may give the device a new address: how long it may stay silent at the old one before the task
+    /// ends with a warning. Never longer than <see cref="RestartTimeout"/> in all.
+    /// </summary>
+    public TimeSpan HardResetSilence { get; init; } = TimeSpan.FromMinutes(10);
+
     /// <summary>Timeout of one probe request.</summary>
     public TimeSpan ProbeTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
@@ -604,7 +610,19 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
         AxisOsVersion? old, string cancelled, CancellationToken ct)
     {
         // 3. Wait for the restart and verify the version.
-        var backVersionText = await WaitForRestartAsync(ctx, fwmgr, info.Version, expected, payload.FactoryDefaultMode, cancelled, ct).ConfigureAwait(false);
+        var back = await WaitForRestartAsync(ctx, fwmgr, info.Version, expected, payload.FactoryDefaultMode, cancelled, ct).ConfigureAwait(false);
+        if (back is null)
+        {
+            // Hard factory default, silent at the old address: nothing says which version runs.
+            const string NoAnswer = "The device does not answer at its old address.";
+            ctx.SkipStep(Steps.VerifyVersion, NoAnswer);
+            ctx.SkipStep(Steps.ReadCommitState, NoAnswer);
+            ctx.SkipStep(Steps.Commit, NoAnswer);
+            ctx.ReportWarning("The device does not answer at its old address after the hard factory default. It may have a new one. OADM could not check its AXIS OS version.");
+            return;
+        }
+
+        var backVersionText = back.Version;
         AxisOsVersion actual;
         using (var step = ctx.BeginStep(Steps.VerifyVersion))
         {
@@ -636,12 +654,20 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
             ctx.SkipStep(Steps.ReadCommitState, Reason);
             ctx.SkipStep(Steps.Commit, Reason);
             ctx.ReportWarning(payload.FactoryDefaultMode == FactoryDefaultMode.Hard
-                ? "Hard factory default applied: all settings including the IP configuration and the users were reset. Set a password and check the address."
-                : "Soft factory default applied: settings and users were reset (network settings kept). Set a password for the device.");
+                ? "Hard factory default applied: all settings including the IP configuration and the users were reset. " + NextStep(back)
+                : "Soft factory default applied: settings and users were reset (network settings kept). " + NextStep(back));
         }
 
         ctx.Log(TaskLogLevel.Info, Invariant($"AXIS OS {actual} installed (previous {info.Version} kept as rollback image)."));
     }
+
+    /// <summary>What the user does with a reset device, by the names of the device menu.</summary>
+    private static string NextStep(DeviceAnswer back) => back.CertificateChanged
+        ? "The device has a new certificate: choose Trust new certificate, then Set password."
+        : "Choose Set password for the device.";
+
+    /// <summary>The answer of a device that is back: its version, and whether it has another certificate than OADM trusts.</summary>
+    private sealed record DeviceAnswer(string Version, bool CertificateChanged);
 
     /// <summary>Marks every planned step after the current one as Skipped with <paramref name="reason"/>.</summary>
     private static void SkipRemaining(ITaskExecutionContext ctx, string reason)
@@ -832,29 +858,32 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
     /// answer with the old version keeps waiting; at the timeout the firmware manager says whether the device rolled back.
     /// An image of the version the device already runs keeps waiting too, until the install is proven
     /// (<see cref="InstalledAgainAsync"/>); without a proof at the timeout the task fails, never Done.
+    /// A factory default usually gives the device a new certificate, so the probe then accepts another one
+    /// (<see cref="ITaskExecutionContext.ReadAnonymousAsync"/>). Null: silent after a hard factory default
+    /// (<see cref="FirmwareTaskTimings.HardResetSilence"/>), it may have a new address.
     /// </summary>
-    private async Task<string?> WaitForRestartAsync(ITaskExecutionContext ctx, FwmgrClient fwmgr, string oldVersion, AxisOsVersion? expected,
+    private async Task<DeviceAnswer?> WaitForRestartAsync(ITaskExecutionContext ctx, FwmgrClient fwmgr, string oldVersion, AxisOsVersion? expected,
         FactoryDefaultMode mode, string cancelled, CancellationToken ct)
     {
         var start = _time.GetTimestamp();
         var minutes = _timings.RestartTimeout.TotalMinutes.ToString("0.#", CultureInfo.InvariantCulture);
-        var changedVersion = await StepAfterUploadAsync(ctx, Steps.Install, cancelled, async step =>
+        var changed = await StepAfterUploadAsync<DeviceAnswer?>(ctx, Steps.Install, cancelled, async step =>
         {
             while (true)
             {
                 await Task.Delay(_timings.PollInterval, _time, ct).ConfigureAwait(false);
                 var elapsed = _time.GetElapsedTime(start);
-                var version = await TryReadVersionAsync(ctx, ct).ConfigureAwait(false);
-                if (version is null)
+                var answer = await TryReadAsync(ctx, mode, ct).ConfigureAwait(false);
+                if (answer is null)
                 {
                     step.Complete("The device restarts");
                     return null;
                 }
 
-                if (!string.Equals(version, oldVersion, StringComparison.Ordinal))
+                if (answer.CertificateChanged || !string.Equals(answer.Version, oldVersion, StringComparison.Ordinal))
                 {
                     step.Complete("The device restarted");
-                    return version;
+                    return answer;
                 }
 
                 if (elapsed >= _timings.RestartTimeout)
@@ -870,13 +899,15 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
         // install happened (InstalledAgainAsync); any other answers with the old version only while it installs or
         // after a rollback.
         var sameVersion = expected is not null && expected == AxisOsVersion.TryParse(oldVersion);
-        return await StepAfterUploadAsync(ctx, Steps.WaitForDevice, cancelled, async step =>
+        return await StepAfterUploadAsync<DeviceAnswer?>(ctx, Steps.WaitForDevice, cancelled, async step =>
         {
-            if (changedVersion is not null)
+            if (changed is not null)
             {
-                step.Complete($"Answers with AXIS OS {changedVersion}");
-                return changedVersion;
+                step.Complete($"Answers with AXIS OS {changed.Version}");
+                return changed;
             }
+
+            var silentSince = _time.GetTimestamp();
 
             var missedProbes = 1; // in a row; the one that ended "Install AXIS OS"
             var wasAway = false;
@@ -884,11 +915,17 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
             {
                 await Task.Delay(_timings.PollInterval, _time, ct).ConfigureAwait(false);
                 var elapsed = _time.GetElapsedTime(start);
-                var version = await TryReadVersionAsync(ctx, ct).ConfigureAwait(false);
+                var answer = await TryReadAsync(ctx, mode, ct).ConfigureAwait(false);
+                var version = answer?.Version;
+                if (version is not null)
+                {
+                    silentSince = _time.GetTimestamp();
+                }
+
                 var oldAgain = version is not null && string.Equals(version, oldVersion, StringComparison.Ordinal);
                 var stillOld = oldAgain && !sameVersion;
                 var unproven = false;
-                if (oldAgain && sameVersion)
+                if (oldAgain && sameVersion && !answer!.CertificateChanged) // a new certificate proves the reset
                 {
                     var away = missedProbes > 1;
                     wasAway |= away;
@@ -896,10 +933,17 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
                 }
 
                 missedProbes = version is null ? missedProbes + 1 : 0;
-                if (version is not null && !stillOld && !unproven)
+                if (answer is not null && !stillOld && !unproven)
                 {
                     step.Complete($"Answers with AXIS OS {version}");
-                    return version;
+                    return answer;
+                }
+
+                var silent = _time.GetElapsedTime(silentSince);
+                if (mode == FactoryDefaultMode.Hard && answer is null && (silent >= _timings.HardResetSilence || elapsed >= _timings.RestartTimeout))
+                {
+                    step.Complete("No answer at the old address");
+                    return null;
                 }
 
                 if (elapsed >= _timings.RestartTimeout)
@@ -919,7 +963,7 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
                         if (rolledBack == true)
                         {
                             step.Complete($"Answers with AXIS OS {version}");
-                            return version;
+                            return answer;
                         }
 
                         throw new TimeoutException(rolledBack == false
@@ -927,16 +971,18 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
                             : $"The device still runs {oldVersion} {minutes} minutes after the upload: the new version is not running.");
                     }
 
-                    var hint = mode switch
-                    {
-                        FactoryDefaultMode.Hard => " A hard factory default resets the IP configuration, so the device may be at another address.",
-                        FactoryDefaultMode.None => Invariant($" If the new AXIS OS version starts but is not committed, the device rolls back to {oldVersion} by itself {_timings.AutoRollbackMinutes} minutes after booting."),
-                        _ => string.Empty,
-                    };
+                    var hint = mode == FactoryDefaultMode.None
+                        ? Invariant($" If the new AXIS OS version starts but is not committed, the device rolls back to {oldVersion} by itself {_timings.AutoRollbackMinutes} minutes after booting.")
+                        : string.Empty;
                     throw new TimeoutException($"The device did not come back within {minutes} minutes after the AXIS OS upload.{hint}");
                 }
 
-                step.ReportProgress(Percent(elapsed), stillOld || unproven ? InstallsText : "Not answering yet");
+                step.ReportProgress(Percent(elapsed), stillOld || unproven ? InstallsText : mode switch
+                {
+                    FactoryDefaultMode.None => "Not answering yet",
+                    FactoryDefaultMode.Hard => ResetsText(silent, _timings.HardResetSilence),
+                    _ => ResetsText(elapsed, _timings.RestartTimeout),
+                });
             }
         }, ct).ConfigureAwait(false);
     }
@@ -967,6 +1013,10 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
             return wasAway;
         }
     }
+
+    /// <summary>"Resets and restarts, 4 of at most 15 minutes": the user sees that the wait ends.</summary>
+    private static string ResetsText(TimeSpan waited, TimeSpan limit) =>
+        Invariant($"Resets and restarts, {(int)waited.TotalMinutes} of at most {limit.TotalMinutes:0.#} minutes");
 
     private const string InstallsText = "The device installs AXIS OS";
 
@@ -1022,7 +1072,28 @@ public sealed partial class FirmwareTaskPlugin : ITaskPlugin, ITaskPluginQuery
 
     private int Percent(TimeSpan elapsed) => (int)(100 * Math.Min(1.0, elapsed / _timings.RestartTimeout));
 
-    /// <summary>Anonymous basicdeviceinfo (works after a factory default too); null while the device does not answer.</summary>
+    /// <summary>
+    /// The device's answer without a login; null while it does not answer. With a factory default also with a new
+    /// certificate: the connection that trusts only the old one never sees the device again.
+    /// </summary>
+    private async Task<DeviceAnswer?> TryReadAsync(ITaskExecutionContext ctx, FactoryDefaultMode mode, CancellationToken ct)
+    {
+        if (await TryReadVersionAsync(ctx, ct).ConfigureAwait(false) is { } version)
+        {
+            return new DeviceAnswer(version, false);
+        }
+
+        if (mode == FactoryDefaultMode.None)
+        {
+            return null; // the settings stay, and with them the certificate
+        }
+
+        return await ctx.ReadAnonymousAsync(ct).ConfigureAwait(false) is { FirmwareVersion: { Length: > 0 } reset } answer
+            ? new DeviceAnswer(reset, answer.CertificateChanged)
+            : null;
+    }
+
+    /// <summary>Anonymous basicdeviceinfo; null while the device does not answer.</summary>
     private async Task<string?> TryReadVersionAsync(ITaskExecutionContext ctx, CancellationToken ct)
     {
         using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);

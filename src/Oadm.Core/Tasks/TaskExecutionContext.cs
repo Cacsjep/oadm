@@ -126,6 +126,12 @@ internal sealed partial class TaskExecutionContext : ITaskExecutionContext
         Volatile.Write(ref _vapix, client);
     }
 
+    /// <summary>Reads the device without a login (<see cref="ITaskDeviceAddresses.ReadAnonymousAsync"/>); null = a host without it.</summary>
+    public Func<Guid, CancellationToken, Task<AnonymousDeviceAnswer?>>? AnonymousReader { get; init; }
+
+    public Task<AnonymousDeviceAnswer?> ReadAnonymousAsync(CancellationToken ct) =>
+        AnonymousReader?.Invoke(_deviceId, ct) ?? Task.FromResult<AnonymousDeviceAnswer?>(null);
+
     /// <summary>Keeps the task's result file for the user who started it (docs/spec/mcp.md "Files"); logged without its content.</summary>
     public async Task SaveResultFileAsync(string fileName, string contentType, Stream content, CancellationToken ct)
     {

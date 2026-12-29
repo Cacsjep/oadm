@@ -29,7 +29,7 @@
                         Info="Replaces the event that starts the rule. Events from the last read of the devices.">
             <vm:EventChoiceView DataContext="{Binding Event}" IsEnabled="{Binding $parent[vm:ChangeRow].IsChecked}" />
           </vm:ChangeRow>
-          <vm:ChangeRow IsChecked="{Binding ChangeSchedule}" Label="Schedule" Info="The rule is active only while the schedule is. A new schedule is added to the devices that lack it.">
+          <vm:ChangeRow IsChecked="{Binding ChangeSchedule}" Label="Schedule" Error="{Binding ScheduleError}" Info="The rule is active only while the schedule is. A new schedule is added to the devices that lack it.">
             <vm:SchedulePickerView DataContext="{Binding Schedule}" IsEnabled="{Binding $parent[vm:ChangeRow].IsChecked}" />
           </vm:ChangeRow>
           <vm:ChangeRow IsChecked="{Binding ChangeTrigger}" Label="Run"
@@ -47,7 +47,7 @@
 
           <vm:ChangeRow IsChecked="{Binding ChangeRecipient}" Label="Recipient" Hint="{Binding Recipient.Hint}" Error="{Binding RecipientError}"
                         IsVisible="{Binding HasRecipient}" Info="The action takes the settings of each device's own recipient of this name. Checked settings below still win.">
-            <ComboBox ItemsSource="{Binding Recipient.Choices}" SelectedItem="{Binding Recipient.Selected}" IsEnabled="{Binding ChangeRecipient}"
+            <ComboBox ItemsSource="{Binding Recipient.Choices}" SelectedItem="{Binding Recipient.Selected}" PlaceholderText="Choose a recipient" IsEnabled="{Binding ChangeRecipient}"
                       HorizontalAlignment="Stretch" />
           </vm:ChangeRow>
 

@@ -829,9 +829,9 @@ public sealed partial class RolesViewModel : ValidatingViewModel
         [
             new("", "Devices"),
             new(Oadm.Sdk.Client.HostPages.Compliance, "Compliance"),
-            .. _pluginPages.Where(IsTop).Select(p => new StartPageChoice("plugin:" + p.Id, p.DisplayName)), // Scheduled tasks, as in the rail
-            new(Oadm.Sdk.Client.HostPages.Sites, "Sites"),
             new(Oadm.Sdk.Client.HostPages.EventRules, "Event rules"),
+            .. _pluginPages.Where(IsTop).OrderBy(p => p.Id, StringComparer.Ordinal).Select(p => new StartPageChoice("plugin:" + p.Id, p.DisplayName)), // PKI, Scheduled tasks, as in the rail
+            new(Oadm.Sdk.Client.HostPages.Sites, "Sites"),
             .. _pluginPages.Where(p => !IsTop(p)).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(p => new StartPageChoice("plugin:" + p.Id, p.DisplayName)),
             new(Oadm.Sdk.Client.HostPages.Logs, "Logs"),
         ];
@@ -842,7 +842,7 @@ public sealed partial class RolesViewModel : ValidatingViewModel
 
         return choices;
 
-        static bool IsTop(CorePluginInfo page) => page.Id == Shell.MainWindowViewModel.ScheduledTasksPluginId;
+        static bool IsTop(CorePluginInfo page) => Shell.MainWindowViewModel.IsTopPlugin(page.Id);
     }
 
     /// <summary>The name of a start page ("Live View"; a plugin page that is off: its id with "(off)").</summary>

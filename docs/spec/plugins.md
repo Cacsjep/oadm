@@ -81,7 +81,8 @@ The interfaces with their members and comments are the code: `src/Oadm.Sdk/Plugi
   `UpdateCredentialsAsync`, `CreateClientForAsync` (the device at another address, caller disposes),
   `UpdateDeviceAddressAsync` and `UpdateDeviceTlsAsync` (the server verifies serial and certificate first, else
   `DeviceIdentityException` and the record stays; see "Following moved devices" in `docs/spec/discovery.md` and the PKI
-  tasks), `Network` (`IDeviceNetwork`), `Caller`, `ManagedAddressesAsync` (below), `AxisDownloads` (SDK 0.9.0, `IAxisDownloads.DownloadAsync(uri, sha256, size, progress, ct)` -> `AxisDownloadedFile`,
+  tasks), `ReadAnonymousAsync` (SDK 0.20.0: who answers at the address without a login and with any certificate, null for
+  another serial; nothing is trusted), `Network` (`IDeviceNetwork`), `Caller`, `ManagedAddressesAsync` (below), `AxisDownloads` (SDK 0.9.0, `IAxisDownloads.DownloadAsync(uri, sha256, size, progress, ct)` -> `AxisDownloadedFile`,
   failures `AxisDownloadException`: files from axis.com with the starting user's MyAxis sign-in, null for system tasks;
   `docs/spec/myaxis.md` "For plugins").
 - `ICorePluginContext`: `Devices`, `Vapix` (client factory), `Tasks` (start and cancel tasks, `IsActive`: queued or

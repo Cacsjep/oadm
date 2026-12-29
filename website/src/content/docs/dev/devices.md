@@ -255,7 +255,7 @@ A task that changes how OADM reaches the device tells the server, which checks t
 | After | Call |
 |---|---|
 | Changing the password of OADM's own account | `ctx.UpdateCredentialsAsync(user, password, ct)`, then use `ctx.Vapix` again |
-| A factory default | `ctx.MarkCredentialsInvalid()` |
+| A factory default | `ctx.ReadAnonymousAsync(ct)` until the device is back (it has no login and usually a new certificate), then `ctx.MarkCredentialsInvalid()` |
 | Giving the device a new address | `ctx.CreateClientForAsync(newAddress, ct)` to reach it there, then `ctx.UpdateDeviceAddressAsync(newAddress, ct)` |
 | A new HTTPS certificate, or HTTPS off | `ctx.UpdateDeviceTlsAsync("https", fingerprint, ct)` or `("http", null, ct)` |
 

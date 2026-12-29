@@ -34,7 +34,7 @@ logs, enrollments).
 
 ## The PKI page
 
-One rail entry **PKI** (group Security) with fixed tabs (`ui:PageTab` without X): **Certificates** | **Policies** |
+One rail entry **PKI** (above the groups, below Event rules) with fixed tabs (`ui:PageTab` without X): **Certificates** | **Policies** |
 **802.1X server** | **EST server** (`PkiViewModel.Tabs`). Subtitle: "Certificates, their policies, and the 802.1X and EST
 servers."
 

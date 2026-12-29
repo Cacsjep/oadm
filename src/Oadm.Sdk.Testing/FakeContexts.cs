@@ -111,6 +111,12 @@ public sealed class FakeTaskContext : ITaskExecutionContext
     private static global::System.Net.IPAddress? ParseAddress(string? text) =>
         global::System.Net.IPAddress.TryParse(text?.Trim().Trim('[', ']'), out var ip) ? ip : null;
 
+    /// <summary>What <see cref="ReadAnonymousAsync"/> answers (SDK 0.20.0); null = the device does not answer.</summary>
+    public AnonymousDeviceAnswer? AnonymousAnswer { get; set; }
+
+    /// <inheritdoc />
+    public Task<AnonymousDeviceAnswer?> ReadAnonymousAsync(CancellationToken ct) => Task.FromResult(AnonymousAnswer);
+
     /// <summary>Downloads from axis.com (a <see cref="FakeAxisDownloads"/>); null = a host without them or a system task.</summary>
     public IAxisDownloads? AxisDownloads { get; set; }
 

@@ -75,6 +75,24 @@ public static partial class RuleText
         return new EventFilter(Topic(topic), terms.Count == 0 ? null : string.Join(" and ", terms));
     }
 
+    /// <summary>
+    /// The chosen values with the state "on" of an event that is on or off, as a new event is written (also how the edit
+    /// form knows whether choosing a rule's event again would write the same filter).
+    /// </summary>
+    public static IReadOnlyList<NameValue> WithState(IReadOnlyList<NameValue> values, DeviceEvent offered)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(offered);
+        if (!offered.Stateful || offered.StateItem is not { } state || values.Any(v => v.Name == state))
+        {
+            return values;
+        }
+
+        var listed = offered.Data.Concat(offered.Sources).FirstOrDefault(i => i.Name == state)?.Values.Select(v => v.Value).ToList() ?? [];
+        var active = listed.Contains("1") || !listed.Contains("true", StringComparer.OrdinalIgnoreCase) ? "1" : listed.First(v => v.Equals("true", StringComparison.OrdinalIgnoreCase));
+        return [.. values, new NameValue(state, active)];
+    }
+
     /// <summary>The condition "while the schedule is active".</summary>
     public static EventFilter ScheduleCondition(string scheduleId) =>
         Filter(ScheduleIntervalTopic, [new NameValue("id", scheduleId), new NameValue("active", "1")]);

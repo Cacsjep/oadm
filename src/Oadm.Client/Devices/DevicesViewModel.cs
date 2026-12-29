@@ -113,6 +113,8 @@ public sealed partial class DevicesViewModel : ObservableObject
             session.PermissionsChanged += OnPermissionsChanged;
         }
 
+        Filters = new DeviceFilters(CandidatesOf);
+        Filters.Changed += (_, _) => OnFiltersChanged();
         store.Devices.CollectionChanged += OnDevicesChanged;
         store.Loaded += (_, _) =>
         {
@@ -122,8 +124,9 @@ public sealed partial class DevicesViewModel : ObservableObject
         store.Changed += (_, e) =>
         {
             catalog.RequestRefresh();
+            var filteredAgain = FollowFilters(e); // the groups were built with it
             OnSelectedStatusMayHaveChanged();
-            if (IsGrouped && (e.IsReset || TagGrouping.GroupsAffected(e.DeviceIds, store.Find)))
+            if (IsGrouped && !filteredAgain && (e.IsReset || TagGrouping.GroupsAffected(e.DeviceIds, store.Find)))
             {
                 TagGrouping.Rebuild(FilteredDevices);
             }
@@ -192,7 +195,13 @@ public sealed partial class DevicesViewModel : ObservableObject
     /// <summary>Live view side panel, opened from the device icon.</summary>
     public LiveViewViewModel LiveView { get; }
 
-    /// <summary>Rows shown in the grid (search applied). Sorting is done by the grid.</summary>
+    /// <summary>The filters of the list (the Filter button and its chips); a new start of the client shows every device.</summary>
+    public DeviceFilters Filters { get; }
+
+    /// <summary>A filter narrows the list.</summary>
+    public bool IsFiltered => Filters.IsSet;
+
+    /// <summary>Rows shown in the grid (search and filters applied). Sorting is done by the grid.</summary>
     public RangeObservableCollection<DeviceRowViewModel> FilteredDevices { get; } = [];
 
     /// <summary>
@@ -275,6 +284,7 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     partial void OnHasSitesChanged(bool value)
     {
+        Filters.SetHasSites(value);
         if (Columns.Find(SiteColumnKey) is { } option)
         {
             option.IsAvailable = value;
@@ -309,8 +319,9 @@ public sealed partial class DevicesViewModel : ObservableObject
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
 
-    public string StatusLine =>
-        string.Create(CultureInfo.CurrentCulture, $"{_store.Devices.Count} devices, {SelectedDevices.Count} selected");
+    public string StatusLine => IsFiltered
+        ? string.Create(CultureInfo.CurrentCulture, $"{FilteredDevices.Count} of {_store.Devices.Count} devices, {SelectedDevices.Count} selected")
+        : string.Create(CultureInfo.CurrentCulture, $"{_store.Devices.Count} devices, {SelectedDevices.Count} selected");
 
     /// <summary>The server's waiting list of imports: the line "2,412 devices waiting to be added" next to <see cref="StatusLine"/>.</summary>
     public WaitingDevicesState Waiting => _store.Waiting;
@@ -341,6 +352,10 @@ public sealed partial class DevicesViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasSearch));
         ApplyFilter();
+        if (IsFiltered)
+        {
+            OnPropertyChanged(nameof(StatusLine)); // it counts the devices shown
+        }
     }
 
     // ------------------------------------------------------------ commands
@@ -600,19 +615,20 @@ public sealed partial class DevicesViewModel : ObservableObject
 
     /// <summary>
     /// The devices to select in the grid (the Assistant's tables, docs/spec/assistant.md): the view selects their rows in one
-    /// step (<see cref="SelectRequested"/>). A search that hides some of them is cleared first. Without a view (tests) the
+    /// step (<see cref="SelectRequested"/>). A search or filter that hides some of them is cleared first. Without a view (tests) the
     /// selection is set directly. Unknown ids are left out.
     /// </summary>
     public void SelectInGrid(IEnumerable<string> deviceIds)
     {
         ArgumentNullException.ThrowIfNull(deviceIds);
         var rows = deviceIds.Select(_store.Find).OfType<DeviceRowViewModel>().Distinct().ToList();
-        if (HasSearch)
+        if (HasSearch || IsFiltered)
         {
             var shown = FilteredDevices.ToHashSet();
             if (rows.Any(r => !shown.Contains(r)))
             {
                 SearchText = "";
+                Filters.Clear();
             }
         }
 
@@ -759,7 +775,7 @@ public sealed partial class DevicesViewModel : ObservableObject
     internal static readonly FileType AdmFile = new("AXIS Device Manager export", "json", "application/json");
 
     /// <summary>
-    /// Export devices: the selected devices, or every device the search shows when none is selected, as
+    /// Export devices: the selected devices, or every device the search and the filters show when none is selected, as
     /// CSV (<see cref="DeviceListCsv"/>), in the grid's unsorted order. O(n).
     /// </summary>
     internal async Task ExportDevicesAsync()
@@ -846,7 +862,7 @@ public sealed partial class DevicesViewModel : ObservableObject
         }
     }
 
-    /// <summary>The devices an export writes: the selection when there is one, else the search result.</summary>
+    /// <summary>The devices an export writes: the selection when there is one, else what the search and the filters show.</summary>
     internal IReadOnlyList<DeviceRowViewModel> ExportRows()
     {
         if (SelectedDevices.Count == 0)
@@ -865,9 +881,10 @@ public sealed partial class DevicesViewModel : ObservableObject
         switch (e.Action)
         {
             case NotifyCollectionChangedAction.Add when e.NewItems is not null:
-                foreach (DeviceRowViewModel row in e.NewItems.OfType<DeviceRowViewModel>().Where(r => r.Matches(SearchText)))
+                foreach (DeviceRowViewModel row in e.NewItems.OfType<DeviceRowViewModel>().Where(IsShown))
                 {
                     FilteredDevices.Add(row);
+                    _shownRows?.Add(row);
                 }
 
                 break;
@@ -875,6 +892,7 @@ public sealed partial class DevicesViewModel : ObservableObject
                 foreach (DeviceRowViewModel row in e.OldItems.OfType<DeviceRowViewModel>())
                 {
                     FilteredDevices.Remove(row);
+                    _shownRows?.Remove(row);
                     SelectedDevices.Remove(row);
                     if (LiveView.Device?.Id == row.Id)
                     {
@@ -895,16 +913,56 @@ public sealed partial class DevicesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Search over all devices: O(n) matching and at most one collection notification (Reset), none when
+    /// Search and filters over all devices: O(n) matching and at most one collection notification (Reset), none when
     /// the result did not change. The former version used List.Contains inside loops (O(n^2), 25 million
     /// comparisons for 5,000 devices) and one event per added or removed row.
     /// </summary>
     internal void ApplyFilter()
     {
-        string search = SearchText;
-        FilteredDevices.ReplaceAll(string.IsNullOrWhiteSpace(search)
+        bool filtered = IsFiltered;
+        IReadOnlyList<DeviceRowViewModel> rows = string.IsNullOrWhiteSpace(SearchText) && !filtered
             ? _store.Devices
-            : _store.Devices.Where(d => d.Matches(search)).ToList());
+            : _store.Devices.Where(IsShown).ToList();
+        _shownRows = filtered ? [.. rows] : null;
+        FilteredDevices.ReplaceAll(rows);
+    }
+
+    /// <summary>The rows shown while a filter is set (<see cref="FilteredDevices"/> as a set); null without a filter.</summary>
+    private HashSet<DeviceRowViewModel>? _shownRows;
+
+    private bool IsShown(DeviceRowViewModel row) => row.Matches(SearchText) && Filters.Matches(row);
+
+    /// <summary>What the editor of <paramref name="filter"/> lists: the devices the search and the other filters show.</summary>
+    private IEnumerable<DeviceRowViewModel> CandidatesOf(DeviceValueFilter filter) =>
+        _store.Devices.Where(d => d.Matches(SearchText) && Filters.Matches(d, except: filter));
+
+    private void OnFiltersChanged()
+    {
+        OnPropertyChanged(nameof(IsFiltered));
+        ApplyFilter();
+        OnPropertyChanged(nameof(StatusLine));
+    }
+
+    /// <summary>
+    /// A changed device enters or leaves a filtered list (Status: Unreachable, and the device is back). Only the changed
+    /// ids are looked at; the list changes at most once per batch, so groups are built once.
+    /// </summary>
+    /// <returns>The list was filtered again.</returns>
+    private bool FollowFilters(DeviceStoreChangedEventArgs e)
+    {
+        if (_shownRows is not { } shown)
+        {
+            return false;
+        }
+
+        var moved = e.IsReset || e.DeviceIds.Select(_store.Find).OfType<DeviceRowViewModel>().Any(r => IsShown(r) != shown.Contains(r));
+        if (moved)
+        {
+            ApplyFilter();
+        }
+
+        OnPropertyChanged(nameof(StatusLine));
+        return moved;
     }
 
     private void RemoveGoneFromSelection()

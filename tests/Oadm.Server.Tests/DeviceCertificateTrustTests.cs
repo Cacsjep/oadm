@@ -91,6 +91,59 @@ public sealed class DeviceCertificateTrustTests
     }
 
     [Fact]
+    public async Task ADeviceInFactoryDefaultIsTrustedAndThenShowsPasswordNotSet()
+    {
+        await using var host = await TestServerHost.StartAsync();
+        using var old = Certificate("old");
+        using var served = Certificate("reset");
+        var (device, fake) = await ChangedAsync(host, 847, old, served);
+        fake.Password = null; // reset: it refuses the stored login and needs its first password
+
+        // A task sees it without a login and learns that the certificate changed; nothing is trusted by that.
+        var answer = await host.Get<DeviceAddressService>().ReadAnonymousAsync(device.Id, CancellationToken.None);
+        Assert.Equal(new Oadm.Sdk.Plugins.AnonymousDeviceAnswer(fake.Firmware, true), answer);
+        Assert.Empty(fake.CredentialRequests);
+        Assert.Equal(Fingerprint(old), (await host.Get<DeviceRepository>().GetAsync(device.Id, CancellationToken.None))!.CertFingerprintSha256);
+
+        var reply = await host.Devices.TrustNewCertificatesAsync(new Proto.TrustNewCertificatesRequest
+        {
+            Devices = { new Proto.TrustNewCertificate { DeviceId = device.Id.ToString(), Fingerprint = Fingerprint(served) } },
+        });
+
+        var result = Assert.Single(reply.Results);
+        Assert.True(result.Ok, result.Message);
+        await Oadm.Sdk.Testing.Eventually.TrueAsync(
+            async () => await host.Get<DeviceRepository>().GetAsync(device.Id, CancellationToken.None) is { Status: DeviceStatus.PasswordNotSet } d
+                && d.CertFingerprintSha256 == Fingerprint(served) && d.Tags.SequenceEqual(["lobby"]),
+            "the device shows Password not set");
+    }
+
+    [Theory]
+    [InlineData(true)] // another device in factory default
+    [InlineData(false)] // the device has a password, only not the stored one
+    public async Task ARefusedLoginAloneIsNeverTrusted(bool otherSerial)
+    {
+        await using var host = await TestServerHost.StartAsync();
+        using var old = Certificate("old");
+        using var served = Certificate("new");
+        var (device, fake) = await ChangedAsync(host, 848, old, served);
+        fake.Password = otherSerial ? null : "another";
+        fake.AnonymousAnswer = otherSerial ? FakeAxisAnswer.OtherSerial : FakeAxisAnswer.Axis;
+
+        var reply = await host.Devices.TrustNewCertificatesAsync(new Proto.TrustNewCertificatesRequest
+        {
+            Devices = { new Proto.TrustNewCertificate { DeviceId = device.Id.ToString(), Fingerprint = Fingerprint(served) } },
+        });
+
+        Assert.False(Assert.Single(reply.Results).Ok);
+        Assert.Equal(Fingerprint(old), (await host.Get<DeviceRepository>().GetAsync(device.Id, CancellationToken.None))!.CertFingerprintSha256);
+        if (otherSerial)
+        {
+            Assert.Null(await host.Get<DeviceAddressService>().ReadAnonymousAsync(device.Id, CancellationToken.None));
+        }
+    }
+
+    [Fact]
     public async Task AnotherCertificateThanShownLeavesTheDeviceUnchanged()
     {
         await using var host = await TestServerHost.StartAsync();

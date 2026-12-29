@@ -1,6 +1,6 @@
 # PKI (`oadm.pki`)
 
-Core plugin (+ `.Client`), rail page **PKI** (group Security, icon `shield`), always on. Spec: `docs/spec/pki.md`. The
+Core plugin (+ `.Client`), rail page **PKI** (above the groups, icon `shield`), always on. Spec: `docs/spec/pki.md`. The
 package also holds the core plugins **EST server** (`oadm.est`, `Est/`, README there) and **802.1X server** (`oadm.radius`,
 `Radius/`, README there), whose pages are the tabs **EST server** and **802.1X server** of the PKI page (`TabOf`); all of it is
 Apache-2.0 like the rest of OADM (`docs/spec/pki.md` "One plugin"). One server assembly

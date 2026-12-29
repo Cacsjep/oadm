@@ -62,6 +62,10 @@ dialog says so and every device keeps **Choose file**.
 | Soft, reset settings but keep network settings | Settings, users and passwords are reset. The IP address stays. OADM loses access until a new password is set. |
 | Hard, reset everything including the IP address | Everything is reset. A device with a static address falls back to DHCP or 192.168.0.90. |
 
+After a factory default the task ends with a warning that says what to do: **Trust new certificate** if the device has a
+new one, then **Set password**. The device keeps its tags and history in OADM. After a hard factory default the device may
+get a new address; OADM stops waiting when it has not answered at the old one for 10 minutes.
+
 A downgrade always needs a factory default. The device decides itself if it accepts the older version.
 
 ## What OADM checks first

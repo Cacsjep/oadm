@@ -36,6 +36,44 @@ public sealed partial class EventChoiceViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Event), nameof(Hint), nameof(Error))]
     public partial GroupedChoice? SelectedChoice { get; set; }
 
+    /// <summary>The select's text while no event is chosen: what the rules have now when it cannot be chosen (Edit).</summary>
+    [ObservableProperty] public partial string Placeholder { get; private set; } = "Choose an event";
+
+    /// <summary>
+    /// Shows the event the rules have now. It is chosen, with its filters, only when choosing it again would write the same
+    /// filter; otherwise (not offered now, "off" instead of "on", a value the devices do not list) the select shows it as
+    /// grey text and a change needs a choice.
+    /// </summary>
+    /// <param name="filter">The event of every rule.</param>
+    /// <param name="text">The event in words.</param>
+    public void ShowCurrent(ActionEngine.EventFilter filter, string text)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        Placeholder = text;
+        var topic = RuleText.Topic(filter.Topic);
+        if (Choices.FirstOrDefault(c => c.Value is OfferedEvent o && RuleText.Topic(o.Event.Topic) == topic) is not { Value: OfferedEvent { Event: var offered } } choice)
+        {
+            return;
+        }
+
+        SelectedChoice = choice;
+        var terms = RuleText.Terms(filter.Message);
+        foreach (var row in Filters)
+        {
+            var value = terms.FirstOrDefault(t => t.Name == row.Item.Name).Value;
+            row.Selected = row.Options.FirstOrDefault(o => o.Value == value) ?? row.Options[0];
+        }
+
+        // As the server writes it: the chosen values, and "on" for an event that is on or off.
+        if (RuleText.Key(RuleText.Filter(topic, RuleText.WithState(Filter()!.Values, offered))) != RuleText.Key(filter))
+        {
+            SelectedChoice = null;
+        }
+    }
+
+    /// <summary>The rules have different events: the select says how many.</summary>
+    public void ShowDifferent(int count) => Placeholder = string.Create(CultureInfo.CurrentCulture, $"{count:N0} different events");
+
     public OfferedEvent? Event => SelectedChoice?.Value as OfferedEvent;
 
     /// <summary>"Offered by 480 of 500 devices" when not every device has it.</summary>

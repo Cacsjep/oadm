@@ -50,6 +50,33 @@ public sealed partial class SchedulePickerViewModel : ObservableObject
 
     [ObservableProperty] public partial ScheduleChoice? Selected { get; set; }
 
+    /// <summary>The select's text while no schedule is chosen: what the rules have now when it cannot be chosen (Edit).</summary>
+    [ObservableProperty] public partial string Placeholder { get; private set; } = "Choose a schedule";
+
+    /// <summary>
+    /// Shows the schedule the rules have now: Always, or the listed one. One that is not listed (made on the device) or
+    /// different ones show as grey text, and a change needs a choice.
+    /// </summary>
+    public void ShowCurrent(IReadOnlyList<RuleMember> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        var current = rules.Select(r => string.Join('\n', r.Rule.Conditions.Where(c => RuleText.ScheduleId(c) is not null).Select(RuleText.Key).Order(StringComparer.Ordinal)))
+            .Distinct(StringComparer.Ordinal).ToList();
+        if (current.Count != 1)
+        {
+            Selected = null;
+            Placeholder = string.Create(CultureInfo.CurrentCulture, $"{current.Count:N0} different schedules");
+            return;
+        }
+
+        Selected = Choices.FirstOrDefault(c => (c.Id is null ? string.Empty : RuleText.Key(RuleText.ScheduleCondition(c.Id))) == current[0]);
+        if (Selected is null)
+        {
+            var names = rules[0].Device.ScheduleNames;
+            Placeholder = string.Join(", ", rules[0].Rule.Conditions.Select(RuleText.ScheduleId).OfType<string>().Select(id => names.GetValueOrDefault(id, id)));
+        }
+    }
+
     /// <summary>A new schedule from the schedule form, created on the devices that lack it.</summary>
     [RelayCommand]
     private async Task NewScheduleAsync()
@@ -113,6 +140,37 @@ public sealed partial class RecipientPickerViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Shows the recipient whose settings (all but passwords) every rule has. A rule keeps a copy of the settings, no link,
+    /// so without such a recipient, or with several, none is chosen.
+    /// </summary>
+    public void ShowCurrent(IReadOnlyList<RuleMember> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        HashSet<string>? names = null;
+        foreach (var rule in rules)
+        {
+            var same = rule.Device.Recipients
+                .Where(r => r.Template == Kind && r.Parameters.All(p => RuleText.IsSecret(p.Name) || rule.Rule.Get(p.Name) == p.Value))
+                .Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+            if (names is null)
+            {
+                names = same;
+            }
+            else
+            {
+                names.IntersectWith(same);
+            }
+
+            if (names.Count == 0)
+            {
+                break;
+            }
+        }
+
+        Selected = names is { Count: 1 } ? Choices.FirstOrDefault(c => c.Name == names.First()) : null;
+    }
+
     /// <summary>Lists the recipients of <paramref name="kind"/> on the devices (none without a kind); keeps the choice by name.</summary>
     public void Build(string? kind)
     {
@@ -130,7 +188,8 @@ public sealed partial class RecipientPickerViewModel : ObservableObject
             Choices.ReplaceAll(_enterSettings ? [new RecipientChoice("Enter the settings", null), .. names] : [.. names]);
         }
 
-        Selected = Choices.FirstOrDefault(r => r.Name == keep) ?? Choices.FirstOrDefault();
+        // Edit never picks one by itself: the first of the list would look like the one the rules use.
+        Selected = Choices.FirstOrDefault(r => r.Name == keep) ?? (_enterSettings ? Choices.FirstOrDefault() : null);
         OnPropertyChanged(nameof(HasChoices));
         OnPropertyChanged(nameof(Hint));
     }

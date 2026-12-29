@@ -203,8 +203,9 @@ public sealed class ShellNavigationTests
             new CorePluginInfo { Id = "oadm.ntp", DisplayName = "NTP server", Group = "Servers" },
             new CorePluginInfo { Id = "oadm.vapix-commander", DisplayName = "VAPIX Commander", Group = "Automation" },
             new CorePluginInfo { Id = "oadm.schedules", DisplayName = "Scheduled tasks", Group = "Automation" },
+            new CorePluginInfo { Id = "oadm.pki", DisplayName = "PKI", Group = "Security" }, // always on too: above Scheduled tasks
         ]);
-        Assert.Equal(["devices", "plugin:oadm.schedules", "plugin:oadm.ntp", "plugin:oadm.vapix-commander"], vm.NavItems.Select(n => n.Key).ToArray());
+        Assert.Equal(["devices", "plugin:oadm.pki", "plugin:oadm.schedules", "plugin:oadm.ntp", "plugin:oadm.vapix-commander"], vm.NavItems.Select(n => n.Key).ToArray());
     }
 
     [Fact]
@@ -217,7 +218,7 @@ public sealed class ShellNavigationTests
         vm.SyncCorePluginPages(
         [
             new CorePluginInfo { Id = "oadm.snapshot-report", DisplayName = "Snapshot report", Group = "Reporting" },
-            new CorePluginInfo { Id = "oadm.pki", DisplayName = "PKI", Group = "Security" },
+            new CorePluginInfo { Id = "oadm.vpn-fleet", DisplayName = "VPN Fleet", Group = "Security" },
             new CorePluginInfo { Id = "oadm.ntp", DisplayName = "NTP server", Group = "Servers" },
             new CorePluginInfo { Id = "third.party", DisplayName = "Something", Group = "NoSuchGroup" },
             new CorePluginInfo { Id = "oadm.dhcp", DisplayName = "DHCP server", Group = "Servers" },
@@ -225,7 +226,7 @@ public sealed class ShellNavigationTests
         ]);
 
         NavItemViewModel[] pages = [.. vm.NavItems.Skip(1)];
-        Assert.Equal(["NTP server", "DHCP server", "PKI", "Hardening scan", "Snapshot report", "Something"], pages.Select(p => p.Title).ToArray());
+        Assert.Equal(["NTP server", "DHCP server", "VPN Fleet", "Hardening scan", "Snapshot report", "Something"], pages.Select(p => p.Title).ToArray());
         Assert.Equal(["Servers", "Security", "Reporting", "Extensions"], pages.Where(p => p.ShowGroupHeader).Select(p => p.GroupTitle!).ToArray());
         Assert.Equal([true, false, false, false, false, false], pages.Select(p => p.HasSeparatorBefore).ToArray()); // expanded: headers
 

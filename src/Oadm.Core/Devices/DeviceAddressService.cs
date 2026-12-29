@@ -73,7 +73,15 @@ public sealed partial class DeviceAddressService : ITaskDeviceAddresses
     /// <exception cref="DeviceIdentityException">
     /// The device does not answer with the new scheme, reports another serial number or presents another certificate.
     /// </exception>
-    public async Task UpdateTlsAsync(Guid deviceId, string scheme, string? expectedFingerprintSha256, CancellationToken ct)
+    public Task UpdateTlsAsync(Guid deviceId, string scheme, string? expectedFingerprintSha256, CancellationToken ct) =>
+        UpdateTlsAsync(deviceId, scheme, expectedFingerprintSha256, acceptFactoryDefault: false, ct);
+
+    /// <summary>
+    /// <see cref="UpdateTlsAsync(Guid, string, string?, CancellationToken)"/>; with <paramref name="acceptFactoryDefault"/> (the
+    /// user confirmed the certificate) also for a device in factory default: it refuses the stored login, so its answer
+    /// without a login must carry the serial number and systemready must say that it needs its first password.
+    /// </summary>
+    public async Task UpdateTlsAsync(Guid deviceId, string scheme, string? expectedFingerprintSha256, bool acceptFactoryDefault, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scheme);
         var https = string.Equals(scheme.Trim(), Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
@@ -87,7 +95,17 @@ public sealed partial class DeviceAddressService : ITaskDeviceAddresses
             ?? throw new KeyNotFoundException($"Device {deviceId} not found.");
 
         using var client = await _clients.CreateUncachedAsync(device, device.Address, https ? Uri.UriSchemeHttps : Uri.UriSchemeHttp, expected, ct).ConfigureAwait(false);
-        await VerifySerialAsync(client, device, https ? "over HTTPS" : "over HTTP", ct).ConfigureAwait(false);
+        try
+        {
+            await VerifySerialAsync(client, device, https ? "over HTTPS" : "over HTTP", ct).ConfigureAwait(false);
+        }
+        catch (DeviceIdentityException ex) when (acceptFactoryDefault && VapixAuthenticationException.Find(ex) is not null)
+        {
+            if (!await IsInFactoryDefaultAsync(client, device, ct).ConfigureAwait(false))
+            {
+                throw;
+            }
+        }
 
         string? fingerprint = null;
         CertificateInfo? certificate = null;
@@ -337,6 +355,56 @@ public sealed partial class DeviceAddressService : ITaskDeviceAddresses
         {
             throw new DeviceIdentityException(
                 $"The device {where} has serial number {info.SerialNumber}, not {device.Serial}. The OADM device record is unchanged.");
+        }
+    }
+
+    /// <summary>The managed device, by its answer without a login, and it has no password yet.</summary>
+    private async Task<bool> IsInFactoryDefaultAsync(VapixClient client, Device device, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(VerifyTimeout);
+        try
+        {
+            var properties = await client.GetUnrestrictedPropertiesAsync(timeout.Token).ConfigureAwait(false);
+            return IsSerialOf(device, properties)
+                && (await client.GetSystemReadyAsync(timeout.Token).ConfigureAwait(false)).NeedSetup == true;
+        }
+        catch (Exception ex) when (ex is VapixException or HttpRequestException or IOException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            return false;
+        }
+    }
+
+    private static bool IsSerialOf(Device device, IReadOnlyDictionary<string, string> properties) =>
+        DeviceSerial.TryNormalize(properties.GetValueOrDefault("SerialNumber"), out var serial) && string.Equals(serial, device.Serial, StringComparison.Ordinal);
+
+    /// <inheritdoc />
+    public async Task<Sdk.Plugins.AnonymousDeviceAnswer?> ReadAnonymousAsync(Guid deviceId, CancellationToken ct)
+    {
+        if (await _devices.GetAsync(deviceId, ct).ConfigureAwait(false) is not { } device)
+        {
+            return null;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(VerifyTimeout);
+        try
+        {
+            using var client = _clients.ConnectAnonymous(device, VerifyTimeout);
+            var properties = await client.GetUnrestrictedPropertiesAsync(timeout.Token).ConfigureAwait(false);
+            if (!IsSerialOf(device, properties))
+            {
+                return null;
+            }
+
+            var changed = IsPinned(device) && client.CertificateFingerprint is { } fingerprint
+                && !string.Equals(fingerprint, CertificatePinning.Normalize(device.CertFingerprintSha256!), StringComparison.Ordinal);
+            return new Sdk.Plugins.AnonymousDeviceAnswer(properties.GetValueOrDefault("Version"), changed);
+        }
+        catch (Exception ex) when (ex is VapixException or HttpRequestException or IOException or Sites.SiteException
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            return null;
         }
     }
 

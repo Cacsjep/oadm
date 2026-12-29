@@ -110,7 +110,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _logger = logger;
         IsNavExpanded = clientSettings.Current.NavRailExpanded;
 
-        // Top: Devices, Compliance, Scheduled tasks, Sites, then one entry per core plugin page (added on connect).
+        // Top: Devices, Compliance, Event rules, PKI, Scheduled tasks, Sites (always on: TopOrder), then one entry per core plugin page (added on connect).
         // Bottom: Users, Credentials and Plugins (administrators only), Logs, Settings, About.
         _devicesItem = new NavItemViewModel(HostPages.Devices, "Devices", "devices", devices);
         NavItems.Add(_devicesItem);
@@ -123,13 +123,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         if (eventRules is not null)
         {
-            // Built-in page in the Automation group, before the plugin pages of that group; shown while the role may see
-            // event rules.
-            _eventRulesItem = new NavItemViewModel(HostPages.EventRules, "Event rules", "zap", eventRules)
-            {
-                GroupTitle = RailGroups.Title(CorePluginGroup.Automation),
-                GroupOrder = RailGroups.Order(CorePluginGroup.Automation),
-            };
+            // Built-in page below Compliance (no group: it cannot be turned off), shown while the role may see event rules.
+            _eventRulesItem = new NavItemViewModel(HostPages.EventRules, "Event rules", "zap", eventRules);
             SyncEventRulesItem();
         }
 
@@ -703,6 +698,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The entries above the first group, in this order: what is always on (decision 2026-12-29). Everything under a group
+    /// header is a plugin that can be turned off.
+    /// </summary>
+    private static readonly string[] TopOrder =
+    [
+        HostPages.Devices, HostPages.Compliance, HostPages.EventRules, "plugin:" + PkiPluginId, "plugin:" + ScheduledTasksPluginId, HostPages.Sites,
+    ];
+
+    /// <summary>The page of this plugin sits with the built-in entries, not in its group (PKI, Scheduled tasks).</summary>
+    internal static bool IsTopPlugin(string pluginId) => TopOrder.Contains("plugin:" + pluginId, StringComparer.Ordinal);
+
+    /// <summary>Puts an entry of <see cref="TopOrder"/> at its place among those shown.</summary>
+    private void InsertTopItem(NavItemViewModel item)
+    {
+        int order = Array.IndexOf(TopOrder, item.Key);
+        NavItems.Insert(NavItems.TakeWhile(n => n.GroupTitle is null && Array.IndexOf(TopOrder, n.Key) < order).Count(), item);
+    }
+
     /// <summary>The Compliance entry (right below Devices) shows while the role may see compliance.</summary>
     private void SyncComplianceItem()
     {
@@ -715,7 +729,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         bool shown = NavItems.Contains(_complianceItem);
         if (wanted && !shown)
         {
-            NavItems.Insert(Math.Min(NavItems.IndexOf(_devicesItem) + 1, NavItems.Count), _complianceItem);
+            InsertTopItem(_complianceItem);
             OpenStartPage();
         }
         else if (!wanted && shown)
@@ -746,8 +760,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         bool shown = NavItems.Contains(_eventRulesItem);
         if (wanted && !shown)
         {
-            NavItems.Insert(Math.Min(1, NavItems.Count), _eventRulesItem);
-            OrderCorePluginPages();
+            InsertTopItem(_eventRulesItem);
+            UpdateNavGroups();
             OpenStartPage();
         }
         else if (!wanted && shown)
@@ -774,9 +788,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         bool shown = NavItems.Contains(_sitesItem);
         if (wanted && !shown)
         {
-            var above = NavItems.FirstOrDefault(n => n.Key == "plugin:" + ScheduledTasksPluginId)
-                ?? (_complianceItem is not null && NavItems.Contains(_complianceItem) ? _complianceItem : _devicesItem);
-            NavItems.Insert(Math.Min(NavItems.IndexOf(above) + 1, NavItems.Count), _sitesItem);
+            InsertTopItem(_sitesItem);
             UpdateNavGroups();
             OpenStartPage();
         }
@@ -990,7 +1002,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CorePluginGroup group = Enum.TryParse(plugin.Group, ignoreCase: true, out CorePluginGroup parsed) && Enum.IsDefined(parsed)
             ? parsed
             : CorePluginGroup.Extensions;
-        bool top = string.Equals(plugin.Id, ScheduledTasksPluginId, StringComparison.Ordinal);
+        bool top = IsTopPlugin(plugin.Id);
         var item = new NavItemViewModel("plugin:" + plugin.Id, plugin.DisplayName,
             string.IsNullOrEmpty(plugin.IconKey) ? "plugin" : plugin.IconKey,
             new CorePluginPageViewModel(plugin.Id, plugin.DisplayName, view, page?.HasOwnCards == true,
@@ -1002,10 +1014,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
         if (top)
         {
-            // Scheduled tasks sits with the built-in entries: right above Sites, else below Compliance or Devices.
-            NavItems.Insert(_sitesItem is not null && NavItems.Contains(_sitesItem)
-                ? NavItems.IndexOf(_sitesItem)
-                : NavItems.IndexOf(_complianceItem is not null && NavItems.Contains(_complianceItem) ? _complianceItem : _devicesItem) + 1, item);
+            InsertTopItem(item);
         }
         else
         {
@@ -1015,6 +1024,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The package of Scheduled tasks, whose page sits with the built-in entries above Sites (decision 2026-11-25).</summary>
     internal const string ScheduledTasksPluginId = "oadm.schedules";
+
+    /// <summary>The PKI page.</summary>
+    internal const string PkiPluginId = "oadm.pki";
 
     private static int IndexIn(IReadOnlyList<CorePluginInfo> listed, string pluginId)
     {

@@ -97,6 +97,8 @@ internal sealed class RecordingContext : ITaskExecutionContext
     /// <summary>The MyAxis downloads of the user who started the task; null: the host offers none.</summary>
     public IAxisDownloads? AxisDownloads { get; set; }
 
+    public Task<AnonymousDeviceAnswer?> ReadAnonymousAsync(CancellationToken ct) => Task.FromResult((Vapix as FakeAxisDevice)?.Anonymous());
+
     public void ReportProgress(int percent, string? message = null) => Reports.Add((percent, message));
 
     public void PlanSteps(params string[] names) => Steps.Plan(names);
@@ -152,6 +154,9 @@ internal sealed class FakeAxisDevice : IVapixClient
     public int CommitsWhileBooting { get; set; }
     public AfterUpgrade After { get; set; } = AfterUpgrade.Restart;
     public int DownProbes { get; set; } = 3;
+
+    /// <summary>The reset made a new certificate: the connection that trusts the old one fails after the restart.</summary>
+    public bool NewCertificate { get; set; }
 
     /// <summary>
     /// Probes that get lost right after the upgrade while the device still installs (a timeout, a site link): it then
@@ -342,10 +347,17 @@ internal sealed class FakeAxisDevice : IVapixClient
         {
             Version = NewVersion;
             _restarted = true;
+            if (NewCertificate)
+            {
+                throw new HttpRequestException("The certificate changed");
+            }
         }
 
         return Unrestricted(Version);
     }
+
+    /// <summary>What the host reads without a login and with any certificate.</summary>
+    public AnonymousDeviceAnswer? Anonymous() => _restarted ? new AnonymousDeviceAnswer(Version, NewCertificate) : null;
 
     private HttpResponseMessage Unrestricted(string version) =>
         Json($$"""{"apiVersion":"1.3","data":{"propertyList":{"ProdNbr":"{{ProdNbr}}","Version":"{{version}}","SerialNumber":"B8A44F631339"} } }""");

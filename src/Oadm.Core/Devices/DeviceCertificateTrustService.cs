@@ -26,7 +26,8 @@ public sealed record DeviceCertificateTrustResult(Guid DeviceId, bool Ok, string
 /// presents now: the TLS handshake with the old pin fails before any request, so nothing (no login) reaches the device.
 /// <see cref="TrustAsync"/> pins only the fingerprint the user confirmed: <see cref="DeviceAddressService.UpdateTlsAsync"/>
 /// connects pinned to it, checks the serial number with the stored credentials, stores the certificate and queues a
-/// refresh. Another certificate by then, another serial or a refused login leave the record unchanged.
+/// refresh. A device in factory default has no login to check: its answer without one must carry the serial number and say
+/// that it needs its first password. Another certificate by then, another serial or a refused login leave the record unchanged.
 /// </summary>
 public sealed partial class DeviceCertificateTrustService(
     DeviceRepository devices,
@@ -144,7 +145,7 @@ public sealed partial class DeviceCertificateTrustService(
 
         try
         {
-            await addresses.UpdateTlsAsync(device.Id, Uri.UriSchemeHttps, fingerprint, ct).ConfigureAwait(false);
+            await addresses.UpdateTlsAsync(device.Id, Uri.UriSchemeHttps, fingerprint, acceptFactoryDefault: true, ct).ConfigureAwait(false);
             clients.Invalidate(device.Id);
             LogTrusted(device.Serial, device.Address, fingerprint);
             return new DeviceCertificateTrustResult(device.Id, true);

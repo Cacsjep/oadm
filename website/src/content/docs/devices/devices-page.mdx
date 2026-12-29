@@ -40,13 +40,19 @@ within 3 s is asked once more before it shows Unreachable. Large installations n
 ## Toolbar
 
 - **Add**: [Add devices](../add/).
-- **Export**: the selected devices, or every device the search shows, as CSV.
+- **Export**: the selected devices, or every device the search and filters show, as CSV.
 - **Provisioning**: [Provisioning](../../tools/provisioning/).
 - **Remove** (or the Del key in the list) and **Refresh** for the selection.
 - **Restart**, **Upgrade AXIS OS**, **Assign IP address** and **System report** for the selection.
-- On the right: AXIS OS release notes, **Group by** (tag, site or model), columns and search. The search also finds tags.
+- On the right: AXIS OS release notes, **Filter**, **Group by** (tag, site or model), columns and search. The search also finds tags.
 
 Entries that do not fit move into the **More** menu.
+
+### Filter
+
+Filter by status, model, device type, AXIS OS version, SoC, architecture, tag or site. Tick one or more values; the number
+behind each is how many devices have it. Several filters narrow the list together. Click a filter above the list to
+change it, **Clear filters** shows every device again. OADM starts without a filter.
 
 ## Context menu
 
@@ -61,7 +67,8 @@ Right-click one or more devices:
 - **Set password**: only for factory-default devices. Type a new password for `root`, or an administrator picks a user
   and password from the credential list (a user other than `root` needs AXIS OS 11.5 or later).
 - **Trust new certificate**: only for devices with **Certificate changed**. Shows the certificate each device presents
-  now; **Trust** keeps the device with its tags and history. Trust it only if you know why it changed.
+  now; **Trust** keeps the device with its tags and history. Trust it only if you know why it changed,
+  for example after a factory default.
 - **Vulnerabilities**: only when a selected device has known CVEs. See [Vulnerabilities](#vulnerabilities).
 - One submenu per group with the [device tasks](../../tasks/overview/). An entry the selection cannot run is grey;
   hover it to see why.

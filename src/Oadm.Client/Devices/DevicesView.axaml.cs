@@ -234,30 +234,87 @@ public partial class DevicesView : UserControl
     {
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _viewModel?.IsGrouped == true)
         {
+            if (DeviceGrid.SelectedItems.Count < LargeSelection)
+            {
+                KeepSelection();
+                return;
+            }
+
             ReplaceItemsSource(onlyLargeSelection: true);
         }
     }
 
     /// <summary>
-    /// The plain grid's rows were replaced (a search, a device list change) while many rows are selected: the grid looks up
-    /// every selected row in the whole new list (quadratic: with 100,000 selected and sorted rows a search took 14 s and
-    /// clearing it 19 s). This handler runs before the grid's: the selection comes off now and the rows still shown go back
-    /// right after the grid took the new rows (in one step, <see cref="GridRangeSelect"/>): about 0.2 s.
+    /// The plain grid's rows change (a search, a filter, a device added or removed). This handler runs before the grid's,
+    /// whose rows are still the old ones here (its view keeps its own copy until its handler runs).
     /// </summary>
     private void OnFilteredRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Reset
-            || _viewModel is not { IsGrouped: false } vm
-            || !ReferenceEquals(DeviceGrid.ItemsSource, vm.FilteredDevices)
-            || DeviceGrid.SelectedItems.Count < LargeSelection
-            || TopLevel.GetTopLevel(this) is not WindowBase { IsVisible: true })
+        if (_viewModel is { IsGrouped: false } vm
+            && ReferenceEquals(DeviceGrid.ItemsSource, vm.FilteredDevices)
+            && TopLevel.GetTopLevel(this) is WindowBase { IsVisible: true })
+        {
+            KeepSelection();
+        }
+    }
+
+    /// <summary>
+    /// Before the grid takes changed rows: right after it did, exactly the rows selected now that are still shown are
+    /// selected again. On its own the grid selects another row when a selected one goes, and one row only when rows change
+    /// above it: an action or Export would then take a device nobody chose. Several changes of one job count from the
+    /// selection before the first.
+    /// A large selection comes off now and goes back in one step (<see cref="GridRangeSelect"/>, about 0.2 s): the grid
+    /// looks up every selected row in the whole new list (quadratic: with 100,000 selected and sorted rows a search took
+    /// 14 s and clearing it 19 s).
+    /// </summary>
+    private void KeepSelection()
+    {
+        if (_restoreSelection is not null)
         {
             return;
         }
 
-        // The grid's rows are still the old ones here (its view keeps its own copy until its handler runs).
-        var selection = TakeSelectionOff(exact: true);
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => selection.PutBack(GridRows), Avalonia.Threading.DispatcherPriority.Send);
+        if (DeviceGrid.SelectedItems.Count >= LargeSelection)
+        {
+            var taken = TakeSelectionOff(exact: true);
+            _restoreSelection = () => taken.PutBack(GridRows);
+        }
+        else
+        {
+            var chosen = DeviceGrid.SelectedItems.Cast<object>().ToHashSet();
+            _restoreSelection = () => SelectOnly(chosen);
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(RestoreSelection, Avalonia.Threading.DispatcherPriority.Send);
+    }
+
+    private Action? _restoreSelection;
+
+    /// <summary>Puts a kept selection back now (<see cref="KeepSelection"/>); nothing when none waits.</summary>
+    private void RestoreSelection()
+    {
+        var restore = _restoreSelection;
+        _restoreSelection = null;
+        restore?.Invoke();
+    }
+
+    private void SelectOnly(HashSet<object> chosen)
+    {
+        foreach (var row in DeviceGrid.SelectedItems.Cast<object>().Where(r => !chosen.Contains(r)).ToList())
+        {
+            DeviceGrid.SelectedItems.Remove(row);
+        }
+
+        if (DeviceGrid.SelectedItems.Count == chosen.Count || GridRows is not { } rows)
+        {
+            return;
+        }
+
+        var selected = DeviceGrid.SelectedItems.Cast<object>().ToHashSet();
+        foreach (var row in rows.Cast<object>().Where(r => chosen.Contains(r) && !selected.Contains(r)).ToList())
+        {
+            DeviceGrid.SelectedItems.Add(row);
+        }
     }
 
     /// <summary>
@@ -289,6 +346,8 @@ public partial class DevicesView : UserControl
             _liveView.PropertyChanged -= OnLiveViewPropertyChanged;
             _liveView = null;
         }
+
+        RestoreSelection();
 
         // The view model lives longer than this view (a logout closes the window): nothing of the view stays in its events.
         _addRefusal?.Dispose();
@@ -339,6 +398,7 @@ public partial class DevicesView : UserControl
     /// </summary>
     private void OnSelectRequested(object? sender, IReadOnlyList<DeviceRowViewModel> rows)
     {
+        RestoreSelection(); // the search or filter just cleared: its selection would come back over this one
         var paused = GridSelection.Pause(DeviceGrid);
         DeviceGrid.SelectedItems.Clear();
         var selection = new TakenSelection(DeviceGrid, [.. rows], paused, all: false);

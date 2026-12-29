@@ -567,6 +567,58 @@ public sealed class FirmwareTaskPluginTests
         Assert.Equal("The device restarts", StepRun.Detail(ctx.Steps, "Install AXIS OS"));
     }
 
+    [Theory]
+    [InlineData(FactoryDefaultMode.Soft)]
+    [InlineData(FactoryDefaultMode.Hard)]
+    public async Task A_reset_device_with_a_new_certificate_is_seen_as_soon_as_it_is_back(FactoryDefaultMode mode)
+    {
+        var (ctx, device, payload, _) = Setup(mode: mode);
+        device.NewCertificate = true;
+
+        await Run(ctx, payload, new FakeDevice(), SteppedPlugin(), CancellationToken.None);
+
+        Assert.Equal(device.DownProbes + 1, device.Probes); // not until the timeout
+        Assert.Equal("Answers with AXIS OS 12.11.77", StepRun.Detail(ctx.Steps, "Wait for the device to come back"));
+        Assert.Equal("Verify version: Done", StepRun.Lines(ctx.Steps)[8]);
+        Assert.EndsWith("choose Trust new certificate, then Set password.", Assert.Single(ctx.Warnings), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_new_certificate_without_a_factory_default_is_never_accepted()
+    {
+        var (ctx, device, payload, _) = Setup();
+        device.NewCertificate = true;
+
+        await Assert.ThrowsAsync<TimeoutException>(() => Run(ctx, payload, new FakeDevice(), SteppedPlugin(), CancellationToken.None));
+        Assert.Equal(0, device.Commits);
+    }
+
+    [Fact]
+    public async Task A_silent_device_after_a_hard_factory_default_ends_with_a_warning_and_claims_no_version()
+    {
+        var (ctx, device, payload, _) = Setup(mode: FactoryDefaultMode.Hard);
+        device.After = AfterUpgrade.NeverBack;
+
+        await Run(ctx, payload, new FakeDevice(), SteppedPlugin(), CancellationToken.None);
+
+        Assert.Equal(1 + (10 * 60 / 5), device.Probes); // one ends Install AXIS OS, then 10 minutes, one every 5 s
+        Assert.Equal(
+            Then("Upload AXIS OS to the device: Done", "Install AXIS OS: Done", "Wait for the device to come back: Done", "Verify version: Skipped", "Read commit state: Skipped", "Commit AXIS OS: Skipped", "Completed: Done"),
+            StepRun.Lines(ctx.Steps));
+        Assert.Equal("The device does not answer at its old address after the hard factory default. It may have a new one. OADM could not check its AXIS OS version.", Assert.Single(ctx.Warnings));
+        Assert.DoesNotContain(ctx.Logs, l => l.Message.Contains("installed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_silent_device_after_a_soft_factory_default_fails_because_its_address_stays()
+    {
+        var (ctx, device, payload, _) = Setup(mode: FactoryDefaultMode.Soft);
+        device.After = AfterUpgrade.NeverBack;
+
+        var ex = await Assert.ThrowsAsync<TimeoutException>(() => Run(ctx, payload, new FakeDevice(), SteppedPlugin(), CancellationToken.None));
+        Assert.Equal("The device did not come back within 15 minutes after the AXIS OS upload.", ex.Message);
+    }
+
     [Fact]
     public async Task Times_out_when_the_device_never_restarts()
     {

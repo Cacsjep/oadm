@@ -395,6 +395,14 @@ public interface ITaskExecutionContext
         throw new NotSupportedException("This context cannot change the device connection.");
 
     /// <summary>
+    /// Reads without a login what answers at the device's address, also with another HTTPS certificate than the one OADM
+    /// trusts (SDK 0.20.0): is a device back after a factory default, which removes OADM's login and usually makes a new
+    /// certificate? Null while nothing answers, or when what answers has another serial number. No login is sent, and
+    /// nothing is trusted or stored: a changed certificate stays the user's decision. Default (older hosts): null.
+    /// </summary>
+    Task<AnonymousDeviceAnswer?> ReadAnonymousAsync(CancellationToken ct) => Task.FromResult<AnonymousDeviceAnswer?>(null);
+
+    /// <summary>
     /// The license of the plugin's package (plugin.json <c>license</c>): check <see cref="IPluginLicense.IsValid"/>,
     /// <see cref="IPluginLicense.Has"/> or <see cref="IPluginLicense.Limit"/> before work that needs it. Null on hosts
     /// without licenses.
@@ -450,6 +458,11 @@ public interface ITaskExecutionContext
     Task SaveResultFileAsync(string fileName, string contentType, Stream content, CancellationToken ct) =>
         throw new NotSupportedException("This host keeps no result files.");
 }
+
+/// <summary>What the device says without a login (<see cref="ITaskExecutionContext.ReadAnonymousAsync"/>, SDK 0.20.0).</summary>
+/// <param name="FirmwareVersion">The AXIS OS version it runs; null when it does not say.</param>
+/// <param name="CertificateChanged">It presents another HTTPS certificate than the one OADM trusts.</param>
+public sealed record AnonymousDeviceAnswer(string? FirmwareVersion, bool CertificateChanged);
 
 /// <summary>The limits of a task's result file (<see cref="ITaskExecutionContext.SaveResultFileAsync"/>).</summary>
 public static class TaskResultFile

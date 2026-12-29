@@ -11,6 +11,11 @@
              xmlns:sdkdev="using:Oadm.Sdk.Devices"
                       x:Class="Oadm.Client.Devices.DevicesView"
              x:DataType="dev:DevicesViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="c:ValueFilter">
+      <c:ValueFilterPanel />
+    </DataTemplate>
+  </UserControl.DataTemplates>
   <!-- Rows: title, then the shared TasksPaneLayout (device card above, splitter, tasks pane below). -->
   <Grid x:Name="LayoutRoot" RowDefinitions="Auto,*">
     <c:PageTitleBar Grid.Row="0" Title="Devices" Margin="0,0,0,16" />
@@ -36,6 +41,7 @@
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
             <!-- Toolbar links marked "trailing" (AXIS OS release notes) -->
             <StackPanel x:Name="TrailingToolbarPanel" Orientation="Horizontal" Spacing="4" />
+            <ui:FilterButton x:Name="DeviceFilterButton" IsIconOnly="True" Classes.active="{Binding IsFiltered}" Filters="{Binding Filters.Chips}" />
             <tags:GroupByButton x:Name="GroupByButton" Classes="toolbar iconOnly" Grouping="{Binding Grouping}" HasSites="{Binding HasSites}">
               <ui:OadmIcon Data="{StaticResource Icon.groupBy}" />
             </tags:GroupByButton>
@@ -48,13 +54,16 @@
           </StackPanel>
         </Grid>
 
-        <!-- "N devices, M selected", then the import's waiting list while it is not empty (opens the Waiting devices dialog) -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="2,14,0,8" IsVisible="{Binding !Work.IsActive}">
+        <!-- "N devices, M selected", then the import's waiting list while it is not empty (opens the Waiting devices dialog),
+             then the filter chips while a filter is set -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*" Margin="2,14,0,8" IsVisible="{Binding !Work.IsActive}">
           <TextBlock Classes="secondary" Text="{Binding StatusLine}" VerticalAlignment="Center" />
-          <Button x:Name="WaitingLink" Classes="link" Margin="16,0,0,0" Padding="0" VerticalAlignment="Center"
+          <Button x:Name="WaitingLink" Grid.Column="1" Classes="link" Margin="16,0,0,0" Padding="0" VerticalAlignment="Center"
                   IsVisible="{Binding Waiting.HasAny}" Command="{Binding OpenWaitingCommand}" Content="{Binding Waiting.Text}"
                   ToolTip.Tip="Added once they answer" />
-        </StackPanel>
+          <!-- The chips are higher than the text: they reach into the row's margins, so the grid stays where it is. -->
+          <ui:FilterBar x:Name="DeviceFilterBar" Grid.Column="2" Margin="16,-8,0,-8" Filters="{Binding Filters.Chips}" />
+        </Grid>
         <ui:ProgressRow Grid.Row="1" Margin="2,10,0,4" Text="{Binding Work.Text}" IsActive="{Binding Work.IsActive}" IsVisible="{Binding Work.IsActive}" />
 
         <Panel Grid.Row="2">

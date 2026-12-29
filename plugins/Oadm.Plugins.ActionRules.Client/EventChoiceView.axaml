@@ -6,7 +6,7 @@
   <!-- An event of a new rule: the grouped event select, how many devices offer it, and its filters. -->
   <StackPanel Spacing="8">
     <StackPanel Spacing="4">
-      <ComboBox Classes="grouped" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" PlaceholderText="Choose an event"
+      <ComboBox Classes="grouped" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" PlaceholderText="{Binding Placeholder}"
                 MaxDropDownHeight="420" HorizontalAlignment="Stretch" />
       <!-- A condition's error directly below its select, like the event rule editor's condition rows. -->
       <TextBlock Classes="error small" Text="{Binding Error}" TextWrapping="Wrap"

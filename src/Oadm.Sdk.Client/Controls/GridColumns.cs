@@ -8,6 +8,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -172,7 +173,9 @@ public sealed class GridColumnLayout
 /// <summary>
 /// The view glue of a <see cref="GridColumnLayout"/> (SDK 0.17.0): applies the saved visibility, order and widths to a
 /// <see cref="DataGrid"/> (columns matched by their <c>Tag</c>; saved widths as star weights, so the grid keeps filling its
-/// width) and captures the user's reorder and resize. A right click on a column's header offers <see cref="HideText"/>.
+/// width) and captures the user's reorder and resize. While the columns do not fit the grid at their minimum widths, they
+/// have pixel widths: the grid scrolls sideways and every column can still be resized (a <see cref="DataGrid"/> refuses
+/// every resize while star columns do not fit). A right click on a column's header offers <see cref="HideText"/>.
 /// </summary>
 public sealed class GridColumnBinder : IDisposable
 {
@@ -183,8 +186,16 @@ public sealed class GridColumnBinder : IDisposable
     private readonly GridColumnLayout _layout;
     private readonly Func<string, bool>? _hidden;
     private readonly IReadOnlySet<string> _fixedWidth;
+    private readonly Dictionary<DataGridColumn, PixelColumn> _pixels = [];
+    private DataGridRowsPresenter? _rows;
+    private bool _useSavedWidths;
     private bool _listens;
     private bool _disposed;
+
+    /// <summary>A star column that has a pixel width while the columns do not fit.</summary>
+    /// <param name="Star">The star width it gets back.</param>
+    /// <param name="Pixels">The pixel width it was given; another one now: the user resized it.</param>
+    private sealed record PixelColumn(DataGridLength Star, double Pixels);
 
     private GridColumnBinder(DataGrid grid, GridColumnLayout layout, Func<string, bool>? hidden, IReadOnlySet<string> fixedWidth)
     {
@@ -210,6 +221,7 @@ public sealed class GridColumnBinder : IDisposable
         grid.AddHandler(InputElement.ContextRequestedEvent, binder.OnContextRequested, RoutingStrategies.Tunnel);
         grid.DetachedFromVisualTree += binder.OnDetached;
         grid.AttachedToVisualTree += binder.OnAttached;
+        grid.LayoutUpdated += binder.OnLayoutUpdated;
         return binder;
     }
 
@@ -242,6 +254,7 @@ public sealed class GridColumnBinder : IDisposable
         _grid.RemoveHandler(InputElement.ContextRequestedEvent, OnContextRequested);
         _grid.DetachedFromVisualTree -= OnDetached;
         _grid.AttachedToVisualTree -= OnAttached;
+        _grid.LayoutUpdated -= OnLayoutUpdated;
     }
 
     private static string? KeyOf(DataGridColumn column) => column.Tag as string;
@@ -316,8 +329,86 @@ public sealed class GridColumnBinder : IDisposable
         }
     }
 
+    private void OnLayoutUpdated(object? sender, EventArgs e) => FitColumns();
+
+    /// <summary>
+    /// Pixel widths while the visible columns do not fit at their minimum widths, star widths while they do. A column the
+    /// user resized counts with its width, so widening one never makes the others jump. O(columns) per layout, and it
+    /// changes nothing while the state is right.
+    /// </summary>
+    private void FitColumns()
+    {
+        _rows ??= _grid.GetVisualDescendants().OfType<DataGridRowsPresenter>().FirstOrDefault();
+        if (!_listens || _rows is null || LayoutInformation.GetPreviousMeasureConstraint(_rows) is not { Width: > 0 } space || double.IsInfinity(space.Width))
+        {
+            return;
+        }
+
+        var visible = _grid.Columns.Where(c => c.IsVisible).ToList();
+        var stars = visible.Where(c => c.Width.IsStar).ToList();
+        if (_pixels.Count == 0)
+        {
+            if (stars.Count > 0 && visible.Sum(c => c.ActualWidth) > space.Width + Tolerance)
+            {
+                ToPixels(stars);
+            }
+
+            _useSavedWidths = false; // only the first layout: later the widths on the screen count
+            return;
+        }
+
+        if (visible.Sum(NeededWidth) <= space.Width + Tolerance)
+        {
+            ToStars();
+        }
+        else if (stars.Count > 0)
+        {
+            ToPixels(stars); // a column the chooser just showed
+        }
+    }
+
+    private const double Tolerance = 0.5;
+
+    private bool IsResized(DataGridColumn column) =>
+        _pixels.TryGetValue(column, out var pixel) && (!column.Width.IsAbsolute || Math.Abs(column.Width.Value - pixel.Pixels) > Tolerance);
+
+    private double NeededWidth(DataGridColumn column) =>
+        column.Width.IsStar || (_pixels.ContainsKey(column) && !IsResized(column)) ? column.MinWidth : column.ActualWidth;
+
+    private void ToPixels(List<DataGridColumn> stars)
+    {
+        foreach (var column in stars)
+        {
+            // The first layout: the widths the user left (they do not fit as stars, which would all shrink to the minimum).
+            var saved = _useSavedWidths && KeyOf(column) is { } key ? _layout.Find(key)?.Width ?? 0 : 0;
+            var width = Math.Max(saved > 0 ? saved : column.ActualWidth, column.MinWidth);
+            _pixels[column] = new PixelColumn(column.Width, width);
+            column.Width = new DataGridLength(width);
+        }
+    }
+
+    /// <summary>Every column gets its star width back; one the user made 1.5 times as wide 1.5 times its share.</summary>
+    private void ToStars()
+    {
+        foreach (var (column, pixel) in _pixels.ToList())
+        {
+            column.Width = IsResized(column)
+                ? new DataGridLength(pixel.Star.Value * column.ActualWidth / pixel.Pixels, DataGridLengthUnitType.Star)
+                : pixel.Star;
+        }
+
+        _pixels.Clear();
+    }
+
     private void Apply()
     {
+        foreach (var (column, pixel) in _pixels)
+        {
+            column.Width = pixel.Star;
+        }
+
+        _pixels.Clear();
+        _useSavedWidths = true;
         var ordered = _grid.Columns
             .Select(c => (Column: c, Option: KeyOf(c) is { } key ? _layout.Find(key) : null))
             .Where(x => x.Option is not null)
